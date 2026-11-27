@@ -1,14 +1,18 @@
 let ownersMap = new Map();
+let clubsMap = new Map();
 let originalData = [];
-let sortColumnIndex = 7; // Standard: Restzeit-Spalte
-let sortDirection = 1;   // 1 = aufsteigend, -1 = absteigend
+let sortColumnIndex = 6; // Standard: Restzeit-Spalte (Index 6 nach Umstrukturierung)
+let sortDirection = -1;  // -1 = absteigend (wenigste Zeit zuerst)
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         addDebug("Seite geladen, lade Besitzerdaten...");
         await loadOwnersData();  // Besitzer laden, füllt globalOwnersMap
 
-        addDebug("Besitzerdaten geladen, lade InjuriesMap...");
+        addDebug("Besitzerdaten geladen, lade Vereinsdaten...");
+        await loadClubsData();
+
+        addDebug("Vereinsdaten geladen, lade InjuriesMap...");
         await loadInjuriesMap();
         await loadNotInLigaMap();
         addDebug(`InjuriesMap geladen: ${window.injuriesMap?.size || 0} Einträge`);
@@ -20,6 +24,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         addDebug("Fehler beim Laden: " + error.message);
     }
 });
+
+/**
+ * Lädt die Vereinsdatenbank und baut die clubsMap auf.
+ */
+async function loadClubsData() {
+    try {
+        addDebug("Lade Vereinsdatenbank...");
+        const response = await fetch(DATA_URLS.clubs);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const clubsData = await response.json();
+        // Format: [{id, name, ...}, ...]
+        clubsMap = new Map();
+        (Array.isArray(clubsData) ? clubsData : []).forEach(club => {
+            if (club?.id !== undefined && club?.id !== null && club?.name) {
+                clubsMap.set(String(club.id), club.name);
+            }
+        });
+        addDebug(`Vereine geladen: ${clubsMap.size}`);
+    } catch (error) {
+        addDebug("Fehler beim Laden der Vereinsdaten: " + error.message);
+        clubsMap = new Map();
+    }
+}
 
 /**
  * Normalisiert die Rohdaten der Transfermarkt-Liste zu einem Array.
@@ -68,13 +96,35 @@ async function loadTransferMarktData() {
 
         ownersMap = window.globalOwnersMap || new Map();
         originalData = data; // Rohdaten merken
-        renderTable(sortedData());
+
+        // WICHTIG: InjuriesMap muss vor applyAllFilters() vollständig geladen sein
+        if (typeof loadInjuriesMap === 'function') {
+            try {
+                await loadInjuriesMap();
+                addDebug(`InjuriesMap nach Transfermarkt-Laden gesichert: ${window.injuriesMap?.size || 0} Einträge`);
+            } catch (e) {
+                addDebug("InjuriesMap-Sicherung fehlgeschlagen: " + e.message);
+            }
+        }
+
+        // Initiale Sortierung nach Restzeit setzen (Index 7 nach der neuen Struktur)
+        sortColumnIndex = 7;
+        sortDirection = 1; // 1 = aufsteigend (kürzeste Zeit oben)
+
+        applyAllFilters(); // Filter anwenden, das rendert auch die Tabelle
 
         hideLoading();
         showContent();
 
         // Sortier-Events nur einmal nach dem Laden setzen!
         initSortEvents();
+        
+        // Header-Klasse für initiale Sortierung setzen
+        const header = document.querySelectorAll('#transferTable th')[sortColumnIndex];
+        if (header) {
+            header.classList.add('sorted-asc');
+            header.setAttribute('aria-sort', 'ascending');
+        }
     } catch (error) {
         hideLoading();
         throw error;
@@ -84,24 +134,50 @@ async function loadTransferMarktData() {
 /**
  * Initialisiert Click-Events für alle th-Header,
  * damit alle Spalten mit Typ sortiert werden können.
-*/
+ */
 function initSortEvents() {
-    document.querySelectorAll('#transferTable th').forEach((th, idx) => {
+    document.querySelectorAll('#transferTable th[data-sort]').forEach(th => {
+        const idx = [...th.parentNode.children].indexOf(th);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sort-control';
+        button.textContent = th.textContent;
+        th.replaceChildren(button);
+        th.setAttribute('aria-sort', 'none');
         th.style.cursor = 'pointer';
         th.addEventListener('click', () => {
             if (sortColumnIndex === idx) {
                 sortDirection *= -1; // Richtung wechseln
             } else {
                 sortColumnIndex = idx;
-                sortDirection = 1; // Default: aufsteigend
+                sortDirection = idx === 6 ? -1 : 1; // Restzeit default absteigend, sonst aufsteigend
             }
-            renderTable(sortedData());
+            // Visuelles Feedback für Sortierung
+            document.querySelectorAll('#transferTable th[data-sort]').forEach(h => {
+                h.classList.remove('sorted-asc', 'sorted-desc');
+                h.setAttribute('aria-sort', 'none');
+            });
+            th.classList.add(sortDirection === 1 ? 'sorted-asc' : 'sorted-desc');
+            th.setAttribute('aria-sort', sortDirection === 1 ? 'ascending' : 'descending');
+            applyAllFilters();
         });
     });
 }
 
 /**
- * Erstellt die HTML-Tabelle mit Spielerinformationen.
+ * CSS-Klasse für Status-Dot basierend auf Status
+ */
+function getStatusDotClass(status) {
+    const s = String(status || '').toUpperCase().trim();
+    if (!s || s === 'UNBEKANNT') return 'status-dot--unbekannt'; // grau
+    if (s === 'AKTIV') return 'status-dot--aktiv'; // grün
+    if (s === 'AUFBAUTRAINING' || s === 'AUFBAU') return 'status-dot--aufbau'; // gelb
+    // alles andere rot (VERLETZT, GESPERRT, NICHT_IN_LIGA, ROTE_KARTE, etc.)
+    return 'status-dot--verletzt';
+}
+
+/**
+ * Erstellt die HTML-Tabelle mit Spielerinformationen (wie playerDbTable.js).
  */
 function renderTable(data) {
     const tbody = document.querySelector('#transferTable tbody');
@@ -109,180 +185,174 @@ function renderTable(data) {
 
     data.forEach(item => {
         const row = document.createElement('tr');
-
-        // Verein (rechtsbündig)
-        const clubCell = document.createElement('td');
-        clubCell.className = 'club';
-        const clubLogo = document.createElement('img');
-        clubLogo.src = DATA_URLS.logos + getLogoFileName(item.verein);
-        clubLogo.alt = `Club ${item.verein}`;
-        clubLogo.width = 30;
-        clubLogo.height = 30;
-        clubCell.appendChild(clubLogo);
-
-        // Spieler
-        const playerCell = document.createElement('td');
-        playerCell.className = 'player';
-        const playerInfo = document.createElement('div');
-        playerInfo.className = 'player-info';
-        const nameLink = document.createElement('a');
-        nameLink.href = getPlayerUrl(item.playerID);
-        nameLink.className = 'player-name';
-        nameLink.textContent = item.playerName;
-        const playerId = document.createElement('div');
-        playerId.className = 'player-id';
-        playerId.textContent = `ID: ${item.playerID}`;
-        playerInfo.appendChild(nameLink);
-        playerInfo.appendChild(playerId);
-        playerCell.appendChild(playerInfo);
-
-        // Status (aus injuriesMap, Key: comunioPlayerId, oder item.status)
-        const statusCell = document.createElement('td');
-        statusCell.className = 'status-logo';
-        const statusWrapper = document.createElement('div');
-        statusWrapper.style.display = 'flex';
-        statusWrapper.style.flexDirection = 'column';
-        statusWrapper.style.alignItems = 'center';
+        row.style.cursor = 'pointer';
 
         // Status zentral aus utils: NotInLigaDB -> NICHT_IN_LIGA, sonst InjuriesDB
         const statusData = getPlayerStatusEntry(item.playerID);
-        let statusValue = statusData?.status || item.status || null;
+        let statusValue = statusData?.status || item.status || 'AKTIV';
         if (!statusValue || String(statusValue).toLowerCase() === 'unbekannt' || statusValue === '') {
             statusValue = 'AKTIV';
         }
-
-        const statusIcon = document.createElement('div');
-        statusIcon.textContent = getStatusIndicator(statusValue) || '❓';
-        const statusText = document.createElement('small');
-        statusText.textContent = getStatusDisplayName(statusValue) || 'Aktiv';
-        // Hover-Tooltip mit den Details aus der InjuriesDB (wie auf player.html)
-        statusWrapper.title = (statusData && statusData.notInLiga)
+        const statusTooltip = (statusData && statusData.notInLiga)
             ? buildNotInLigaTooltip(statusData)
             : buildInjuryStatusTooltip(statusData, statusValue);
-        statusWrapper.appendChild(statusIcon);
-        statusWrapper.appendChild(statusText);
-        statusCell.appendChild(statusWrapper);
+        const statusDotClass = getStatusDotClass(statusValue);
 
-        // Position
-        const positionCell = document.createElement('td');
-        positionCell.className = 'position';
+        // Vereinslogo & Name
+        const clubId = item.verein || '0';
+        const clubName = clubsMap?.get(clubId) || 'Unbekannt';
+        const logoFile = getLogoFileName(clubId);
+        const logoHtml = `<img src="logos/${logoFile}" class="club-logo" alt="${clubName}" title="${clubName}" style="width: 28px; height: 28px; border-radius: 50%; margin-right: 8px; vertical-align: middle;">`;
+        const playerName = item.playerName || 'Unbekannt';
+        const playerId = item.playerID || '';
+        const playerUrl = getPlayerUrl(playerId);
+
+        // Position Logo
         const posLogoFile = getLogoPositionFilename(item.position);
-        const img = document.createElement('img');
-        img.src = `logos/${posLogoFile}`;
-        img.className = 'club-logo';
-        img.alt = item.position;
-        img.title = item.position;
-        img.width = 30;
-        img.height = 30;
-        positionCell.appendChild(img);
+        const positionHtml = `<img src="logos/${posLogoFile}" class="pos-logo" alt="${item.position}" title="${item.position}" style="width: 30px; height: 30px;">`;
 
-        // Punkte (zentriert)
-        const pointsCell = document.createElement('td');
-        pointsCell.className = 'points';
-        pointsCell.style.textAlign = 'center';
-        pointsCell.textContent = item.punkte || 0;
+        // Punkte
+        const points = item.punkte || 0;
 
-        // Preis & Marktwert kombiniert (Zwei Zeilen)
-        const priceCell = document.createElement('td');
-        priceCell.className = 'price';
-        priceCell.style.textAlign = 'right';
+        // Preis & Marktwert
+        const preis = Number(item.preis) || 0;
+        const wert = Number(item.wert) || 0;
+        const preisFormatted = formatCurrency(preis);
+        const wertFormatted = formatCurrency(wert);
+        const isGoodDeal = wert > preis;
 
-        const priceSpan = document.createElement('div');
-        priceSpan.textContent = formatCurrency(item.preis);
-        if (item.wert > item.preis) {
-            priceSpan.style.fontWeight = 'bold';
-            priceSpan.style.color = 'green';
-        }
-        priceCell.appendChild(priceSpan);
-
-        const valueSpan = document.createElement('div');
-        valueSpan.style.fontSize = '0.85em';
-        valueSpan.style.opacity = '0.8';
-        valueSpan.textContent = `(${formatCurrency(item.wert)})`;
-        priceCell.appendChild(valueSpan);
-
-        // Besitzer (zentriert)
-        const ownerCell = document.createElement('td');
-        ownerCell.className = 'owner';
-        ownerCell.style.textAlign = 'center';
+        // Besitzer
         const ownerName = ownersMap.get(item.playerID) || ownersMap.get(Number(item.playerID)) || "Computer";
-        if (ownerName === 'Computer') {
-            ownerCell.textContent = ownerName;
-        } else {
-            const ownerLink = document.createElement('a');
-            ownerLink.href = getUseruebersichtUrl(ownerName);
-            ownerLink.className = 'owner-name';
-            ownerLink.textContent = ownerName;
-            ownerCell.appendChild(ownerLink);
-        }
+        const ownerHtml = ownerName === 'Computer'
+            ? 'Computer'
+            : `<a href="${getUseruebersichtUrl(ownerName)}" class="owner-name news-link--user">${ownerName}</a>`;
 
-        // Restzeit (rechtsbündig)
-        const timeCell = document.createElement('td');
-        timeCell.className = 'time';
-        timeCell.style.textAlign = 'right';
+        // Restzeit
         const remainingTime = calculateRemainingTime(item.remainingDate);
-        timeCell.textContent = remainingTime;
-        if (remainingTime === 'Abgelaufen') {
+        let timeClass = '';
+        if (remainingTime === '0h 0m') {
             row.classList.add('expired');
-            timeCell.className = 'expired';
+            timeClass = 'expired';
         } else {
             const match = remainingTime.match(/(\d+)h/);
             const hoursLeft = match ? parseInt(match[1]) : 72;
-            if (hoursLeft > 24) {
-                timeCell.classList.add('time-high');
-            } else if (hoursLeft > 5) {
-                timeCell.classList.add('time-medium');
-            } else {
-                timeCell.classList.add('time-low');
-            }
+            if (hoursLeft > 24) timeClass = 'time-high';
+            else if (hoursLeft > 5) timeClass = 'time-medium';
+            else timeClass = 'time-low';
         }
 
-        row.appendChild(clubCell);
-        row.appendChild(playerCell);
-        row.appendChild(statusCell);
-        row.appendChild(positionCell);
-        row.appendChild(pointsCell);
-        row.appendChild(priceCell);
-        row.appendChild(ownerCell);
-        row.appendChild(timeCell);
+        row.innerHTML = `
+            <td data-sort="${statusValue}" style="width: 50px; text-align: center; white-space: nowrap; vertical-align: middle;" title="${escapeHtml(statusTooltip)}">
+                <span class="status-dot ${statusDotClass}" style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0;" title="${escapeHtml(statusTooltip)}"></span>
+            </td>
+            <td data-sort="${playerName}" style="text-align: left; white-space: nowrap; vertical-align: middle;">
+                <div style="display: flex; align-items: center; gap: var(--space-2); min-width: 0;">
+                    ${logoHtml}
+                    <div style="min-width: 0;">
+                        <a href="${playerUrl}" class="player-link news-link--player" style="font-weight: 700; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">${playerName}</a>
+                    </div>
+                </div>
+            </td>
+            <td data-sort="${item.position || ''}" style="width: 60px; text-align: center; vertical-align: middle;">${positionHtml}</td>
+            <td data-sort="${points}" style="width: 70px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums;">${points}</td>
+            <td class="sparkline-cell hide-mobile" data-player-id="${playerId}" style="width: 200px; text-align: center; vertical-align: middle; padding-top: 6px;"></td>
+            <td data-sort="${preis}" style="width: 140px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;">
+                <div style="font-weight: 700; color: ${isGoodDeal ? 'var(--good)' : 'var(--ink)'};">${preisFormatted}</div>
+                <div style="font-size: var(--fs-xs); color: var(--muted); opacity: 0.8;">(${wertFormatted})</div>
+            </td>
+            <td data-sort="${ownerName}" style="width: 120px; text-align: center; vertical-align: middle; white-space: nowrap;">${ownerHtml}</td>
+            <td data-sort="${getTimeLeftForSort(item.remainingDate)}" style="width: 100px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;" class="${timeClass}">${remainingTime}</td>
+        `;
         tbody.appendChild(row);
     });
+
+    renderTableSparklines(data);
+}
+
+/**
+ * Rendert die Sparklines für die Punkte der letzten 5 Spiele.
+ */
+async function renderTableSparklines(players) {
+    try {
+        const db = await getPointsDb();
+        const pointsMap = db && db.pointsMap ? db.pointsMap : db;
+        players.forEach(player => {
+            const playerId = player.playerID;
+            const cell = document.querySelector(`.sparkline-cell[data-player-id="${playerId}"]`);
+            if (!cell) return;
+            const found = pointsMap[String(playerId)] ?? pointsMap[playerId] ?? pointsMap[Number(playerId)];
+            const entries = Array.isArray(found) ? found : (found ? Object.entries(found).map(([key, v]) => ({ ...v, key })) : []);
+            if (entries.length === 0) {
+                cell.innerHTML = '<span class="muted" style="font-size: var(--fs-2xs);">—</span>';
+                return;
+            }
+            entries.sort((a, b) => Number(a.key) - Number(b.key));
+            const last5 = entries.slice(-5);
+            const values = last5.map(e => Number(e.points) || 0);
+            const maxV = Math.max(...values, 1);
+            const minV = Math.min(...values, 0);
+            const range = Math.max(maxV - minV, 1);
+            const barCount = last5.length;
+            const barGap = 4;
+            const availableWidth = 140;
+            const barWidth = Math.max(8, Math.floor((availableWidth - (barCount - 1) * barGap) / barCount));
+            const totalWidth = barCount * barWidth + (barCount - 1) * barGap;
+            const barsHtml = values.map((v, i) => {
+                const h = Math.max(4, (v - minV) / range * 24);
+                const x = i * (barWidth + barGap);
+                const tip = `${last5[i].key}. Spieltag - ${v} Punkte`;
+                return `<rect x="${x}" y="${30 - h}" width="${barWidth}" height="${h}" fill="var(--accent)" rx="2"><title>${tip}</title></rect>`;
+            }).join('');
+            const labelsHtml = last5.map((e, i) => {
+                const x = i * (barWidth + barGap) + barWidth / 2;
+                return `<text x="${x}" y="40" text-anchor="middle" font-size="8px" fill="var(--muted)" font-family="Urbanist, sans-serif">${Number(e.points) || 0}</text>`;
+            }).join('');
+            cell.innerHTML = `<svg width="${totalWidth}" height="42" viewBox="0 0 ${totalWidth} 42" xmlns="http://www.w3.org/2000/svg">${barsHtml}${labelsHtml}</svg>`;
+        });
+    } catch (e) {
+        addDebug('Sparkline-Fehler: ' + e.message);
+    }
+}
+
+/**
+ * Escape HTML für Tooltips
+ */
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = String(text);
+    return div.innerHTML;
 }
 
 /**
  * Sortiert die Daten nach Spalte und Typ.
+ * Indizes: 0=Status, 1=Spieler, 2=Position, 3=Punkte, 4=Trend, 5=Preis/Marktwert, 6=Besitzer, 7=Restzeit
  */
 function sortedData(arr = null) {
     const data = (arr || originalData).slice();
     return data.sort((a, b) => {
         switch (sortColumnIndex) {
-            case 0: return cmpStr(a.verein, b.verein);
-            case 1: return cmpStr(a.playerName, b.playerName);
-            
-            case 2: { // Status: Ausfälle/Verletzte zusammenfassen, Aktive ans Ende
+            case 0: { // Status
                 const injuryA = getPlayerStatusEntry(a.playerID);
                 const injuryB = getPlayerStatusEntry(b.playerID);
-                
                 const statusA = (injuryA?.status || a.status || 'AKTIV').trim().toUpperCase();
                 const statusB = (injuryB?.status || b.status || 'AKTIV').trim().toUpperCase();
-
                 if (statusA === statusB) return 0;
                 if (statusA === 'AKTIV') return 1 * sortDirection;
                 if (statusB === 'AKTIV') return -1 * sortDirection;
-
                 return sortDirection * statusA.localeCompare(statusB);
             }
-            
-            case 3: return cmpStr(a.position, b.position);
-            case 4: return cmpNum(a.punkte, b.punkte);
-            case 5: return cmpNum(a.preis, b.preis); // Preis (enthält auch Marktwert)
+            case 1: return cmpStr(a.playerName, b.playerName);
+            case 2: return cmpStr(a.position, b.position);
+            case 3: return cmpNum(a.punkte, b.punkte);
+            case 5: return cmpNum(a.preis, b.preis);
             case 6: { // Besitzer
                 const ownerA = ownersMap.get(a.playerID) || ownersMap.get(Number(a.playerID)) || "Computer";
                 const ownerB = ownersMap.get(b.playerID) || ownersMap.get(Number(b.playerID)) || "Computer";
                 return cmpStr(ownerA, ownerB);
             }
             case 7: // Restzeit
-                return sortDirection * (getTimeLeftForSort(a.setOnMarket) - getTimeLeftForSort(b.setOnMarket));
+                return sortDirection * (getTimeLeftForSort(a.remainingDate) - getTimeLeftForSort(b.remainingDate));
             default: return 0;
         }
     });
@@ -321,7 +391,7 @@ function calculateRemainingTime(dateString) {
     const deadline = getDeadlineDate(dateString);
     const now = new Date();
 
-    if (deadline <= now) return 'Abgelaufen';
+    if (deadline <= now) return '0h 0m'; // Geändert von 'Abgelaufen'
 
     const diffMS = deadline - now;
     const hours = Math.floor(diffMS / (1000 * 60 * 60));
@@ -339,23 +409,21 @@ function getTimeLeftForSort(dateString) {
  * Zeigt einen Lade-Spinner und versteckt den Inhaltsbereich.
  */
 function showLoading() {
-    document.getElementById('loading').style.display = 'block';
-    document.getElementById('content').style.display = 'none';
-    document.getElementById('error').style.display = 'none';
+    window.UI?.showLoading?.();
 }
 
 /**
  * Versteckt den Lade-Spinner.
  */
 function hideLoading() {
-    document.getElementById('loading').style.display = 'none';
+    window.UI?.hideLoading?.();
 }
 
 /**
  * Zeigt den Hauptinhalt.
  */
 function showContent() {
-    document.getElementById('content').style.display = 'block';
+    window.UI?.showContent?.();
 }
 
 /**
@@ -363,6 +431,5 @@ function showContent() {
  * @param {string} message Fehlermeldungstext
  */
 function showError(message) {
-    document.getElementById('error').style.display = 'block';
-    document.getElementById('errorMessage').textContent = message;
+    window.UI?.showError?.(message);
 }

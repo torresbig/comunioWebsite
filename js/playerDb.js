@@ -3,27 +3,63 @@ let clubsMap = new Map();
 let ownersMap = new Map();
 let filteredPlayers = [];
 let lastUpdateTime = null;
+let playerDbReady;
 // Globale Map für Spieler-Status aus injuriesDB
 window.injuriesMap = new Map();
 
 document.addEventListener('DOMContentLoaded', async () => {
-    try {
-          addDebug("Seite geladen, starte Besitzerdaten-Ladevorgang...");
-        await loadOwnersData();           // zuerst Besitzer laden
-        
-        addDebug("Besitzerdaten geladen, starte restliche Daten...");
-        await loadData();                 // dann weitere Daten laden und verarbeiten
-        
-        setupSorting();
-    } catch (error) {
-        showError("Laden fehlgeschlagen: " + error.message);
-        addDebug("Fehler beim Laden: " + error.message);
+    // Overlay muss auch während des Ladens bereits geschlossen werden können.
+    const layer = document.getElementById('playerDetailLayer');
+    const closeBtn = document.getElementById('playerDetailClose');
+    if (closeBtn) closeBtn.addEventListener('click', closePlayerDetailLayer);
+    if (layer) {
+        layer.addEventListener('click', (e) => {
+            if (e.target === layer) closePlayerDetailLayer();
+        });
     }
-    
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && layer && !layer.hidden) closePlayerDetailLayer();
+    });
+
+    playerDbReady = (async () => {
+        try {
+            addDebug("Seite geladen, starte Besitzerdaten-Ladevorgang...");
+            await loadOwnersData();
+            addDebug("Besitzerdaten geladen, starte restliche Daten...");
+            await loadData();
+            setupSorting();
+        } catch (error) {
+            showError("Laden fehlgeschlagen: " + error.message);
+            addDebug("Fehler beim Laden: " + error.message);
+        }
+    })();
+    await playerDbReady;
+
     // Option "Nicht-in-Liga-Spieler anzeigen" (NotInLigaDB) - funktioniert auch
     // mit dem alten HTML-Stand (#hideNonLeague = ausblenden)
     const showNonLeagueToggle = getShowNonLeagueToggle();
     if (showNonLeagueToggle) showNonLeagueToggle.addEventListener('change', applyFilters);
+
+    // Pill-Button Event für Nicht-in-Liga (Standard: inaktiv / aus)
+    const pillHideNonLeague = document.getElementById('pillHideNonLeague');
+    if (pillHideNonLeague) {
+        pillHideNonLeague.addEventListener('click', () => {
+            const wasActive = pillHideNonLeague.classList.contains('pill--active');
+            const nowActive = !wasActive;
+            pillHideNonLeague.classList.toggle('pill--active', nowActive);
+            pillHideNonLeague.classList.toggle('pill--inactive', !nowActive);
+            pillHideNonLeague.setAttribute('aria-pressed', String(nowActive));
+            pillHideNonLeague.setAttribute('aria-checked', String(nowActive));
+            applyFilters();
+            updateFilterInfo();
+        });
+    }
+
+    // Form-Submit verhindern (Filter werden über Events gesteuert)
+    const filterForm = document.getElementById('filterForm');
+    if (filterForm) {
+        filterForm.addEventListener('submit', (e) => e.preventDefault());
+    }
 
 
 
@@ -118,6 +154,8 @@ function processData(clubsData, playersData, usersData, playerToUserMap, injurie
     if (notInLigaCountLabel) notInLigaCountLabel.textContent = notInLigaPlayers.length ? `(${notInLigaPlayers.length})` : '';
     addDebug(`Spieler verarbeitet: ${allPlayers.length} (davon ${notInLigaPlayers.length} nicht in Liga)`);
 
+    updateKPIs();
+
     ownersMap = window.globalOwnersMap || new Map();
 
     addDebug(`Besitzerzuordnungen: ${ownersMap.size}`);
@@ -134,8 +172,33 @@ function processData(clubsData, playersData, usersData, playerToUserMap, injurie
         }
 
         initClubFilter();
-    initOwnerFilter();
+        initPositionFilter();
+        initStatusFilter();
+        initOwnerFilter();
     addDebug("Datenverarbeitung abgeschlossen.");
+}
+
+function updateKPIs() {
+    const totalPlayers = allPlayers.length;
+    const totalValue = allPlayers.reduce((sum, p) => sum + (p.data?.wert || 0), 0);
+    const avgValue = totalPlayers > 0 ? totalValue / totalPlayers : 0;
+
+    // Nicht aktive Spieler zählen (Status ungleich AKTIV)
+    let notActive = 0;
+    allPlayers.forEach(player => {
+        if (getPlayerStatus(player.id) !== 'AKTIV') notActive++;
+    });
+
+    const fmt = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+    const elTotal = document.getElementById('kpiTotalPlayers');
+    const elValue = document.getElementById('kpiTotalValue');
+    const elAvg = document.getElementById('kpiAvgValue');
+    const elNotActive = document.getElementById('kpiNotActivePlayers');
+    if (elTotal) elTotal.textContent = totalPlayers;
+    if (elValue) elValue.textContent = '€' + fmt(totalValue);
+    if (elAvg) elAvg.textContent = '€' + fmt(avgValue);
+    if (elNotActive) elNotActive.textContent = notActive;
 }
 
 function initClubFilter() {
@@ -172,48 +235,68 @@ function initOwnerFilter() {
     });
 }
 
+function initPositionFilter() {
+    const positionFilter = document.getElementById('position');
+    positionFilter.innerHTML = '<option value="">Alle Positionen</option>';
+    const uniquePositions = [...new Set(allPlayers.map(player => player.position).filter(Boolean))].sort();
+    uniquePositions.forEach(position => {
+        const option = document.createElement('option');
+        option.value = position;
+        option.textContent = position;
+        positionFilter.appendChild(option);
+    });
+}
+
+function initStatusFilter() {
+    const statusFilter = document.getElementById('status');
+    statusFilter.innerHTML = '<option value="">Alle Status</option>';
+    const statuses = getKnownInjuryStatuses();
+    if (allPlayers.some(player => player.unknown === true)) {
+        statuses.push('UNBEKANNT');
+    }
+    statuses.forEach(status => {
+        const option = document.createElement('option');
+        option.value = status;
+        option.textContent = getStatusDisplayName(status);
+        statusFilter.appendChild(option);
+    });
+}
+
 function showLoading() {
-    document.getElementById('loading').style.display = 'block';
-    document.getElementById('content').style.display = 'none';
-    document.getElementById('error').style.display = 'none';
+    window.UI?.showLoading?.();
 }
 
 function hideLoading() {
-    document.getElementById('loading').style.display = 'none';
+    window.UI?.hideLoading?.();
 }
 
 function showContent() {
-    document.getElementById('content').style.display = 'block';
+    window.UI?.showContent?.();
 }
 
 function showError(message) {
-    hideLoading();
-    const errorDiv = document.getElementById('error');
-    document.getElementById('errorMessage').textContent = message;
-    errorDiv.style.display = 'block';
+    window.UI?.showError?.(message);
 }
 
 
 
 /**
  * Liefert das Steuerelement fuer die Anzeige der Nicht-in-Liga-Spieler.
- * Unterstuetzt #showNonLeague (anzeigen) und den alten Stand #hideNonLeague.
- * @returns {HTMLInputElement|null}
+ * Unterstuetzt den Pill-Button #pillHideNonLeague.
+ * @returns {HTMLElement|null}
  */
 function getShowNonLeagueToggle() {
-    return document.getElementById('showNonLeague') || document.getElementById('hideNonLeague');
+    return document.getElementById('pillHideNonLeague') || null;
 }
 
 /**
  * Sollen Spieler aus der NotInLigaDB mit angezeigt werden?
- * Ohne Steuerelement oder bei inaktivem Haekchen: nur Liga-Spieler.
+ * Standard: inaktiv (false) – nur Liga-Spieler.
  * @returns {boolean}
  */
 function isShowNonLeagueEnabled() {
-    const toggle = document.getElementById('showNonLeague');
-    if (toggle) return !!toggle.checked;
-    const legacyToggle = document.getElementById('hideNonLeague');
-    if (legacyToggle) return !legacyToggle.checked;
+    const pill = document.getElementById('pillHideNonLeague');
+    if (pill) return pill.getAttribute('aria-pressed') === 'true' || pill.classList.contains('pill--active');
     return false;
 }
 
@@ -295,6 +378,7 @@ function applyFilters() {
     });
     renderTable(filteredPlayers);
     updateDbStats();
+    updateFilterInfo();
     addDebug("Filter angewendet.");
 }
 
@@ -304,14 +388,34 @@ function resetFilters() {
     document.getElementById('status').value = '';
     document.getElementById('club').value = '';
     document.getElementById('owner').value = '';
-    const showNonLeagueReset = document.getElementById('showNonLeague');
-    if (showNonLeagueReset) showNonLeagueReset.checked = false;
-    const legacyHideReset = document.getElementById('hideNonLeague');
-    if (legacyHideReset) legacyHideReset.checked = true;
+    // Pill-Button zurücksetzen (Standard: inaktiv)
+    const pill = document.getElementById('pillHideNonLeague');
+    if (pill) {
+        pill.classList.remove('pill--active');
+        pill.classList.add('pill--inactive');
+        pill.setAttribute('aria-pressed', 'false');
+    }
     applyFilters();
-    addDebug("Filter zurückgesetzt.");
+    updateFilterInfo();
+    addDebug("Filter zurueckgesetzt.");
 }
 
+// Aktualisiert die Filter-Info-Zeile und Pill-Zaehler
+function updateFilterInfo() {
+    const infoCount = document.getElementById('playerDbInfoCount');
+    if (infoCount) {
+        infoCount.textContent = filteredPlayers.length;
+    }
+    const pill = document.getElementById('pillHideNonLeague');
+    if (pill) {
+        const countSpan = pill.querySelector('.pill__count');
+        if (countSpan) {
+            // Anzahl der Nicht-in-Liga-Spieler in der gesamten Liste
+            const notInLigaCount = allPlayers.filter(p => p.notInLiga).length;
+            countSpan.textContent = notInLigaCount;
+        }
+    }
+}
 function setupEventListeners() {
     document.getElementById('search').addEventListener('input', applyFilters);
     document.getElementById('position').addEventListener('change', applyFilters);
@@ -319,5 +423,378 @@ function setupEventListeners() {
     document.getElementById('club').addEventListener('change', applyFilters);
     document.getElementById('owner').addEventListener('change', applyFilters);
     document.getElementById('resetFilters').addEventListener('click', resetFilters);
+}
+
+// ============================================================
+// Spieler-Detail-Layer (Overlay) – öffnet sich auf Spielerzeile-Klick
+// ============================================================
+let currentDetailPlayerId = null;
+
+function closePlayerDetailLayer() {
+    const layer = document.getElementById('playerDetailLayer');
+    if (layer) layer.hidden = true;
+    document.body.style.overflow = '';
+    currentDetailPlayerId = null;
+}
+
+
+
+async function showPlayerDetailLayer(playerId) {
+    const layer = document.getElementById('playerDetailLayer');
+    const loading = document.getElementById('playerDetailLoading');
+    const content = document.getElementById('playerDetailContent');
+    if (!layer) return;
+    currentDetailPlayerId = String(playerId);
+
+    // Scrollsperre für Hintergrund aktivieren
+    document.body.style.overflow = 'hidden';
+
+    layer.hidden = false;
+    if (loading) loading.hidden = false;
+    if (content) { content.hidden = true; content.innerHTML = ''; }
+
+    try {
+        await playerDbReady;
+        if (currentDetailPlayerId !== String(playerId)) return;
+        const player = allPlayers.find(p => String(p.id) === String(playerId));
+        if (!player) throw new Error(`Spieler nicht im Pool gefunden: ${playerId}`);
+        const model = await buildPlayerDetailModel(player);
+        if (currentDetailPlayerId !== String(player.id)) return; // veralteter Klick
+        if (loading) loading.hidden = true;
+        if (content) {
+            content.innerHTML = renderPlayerDetailHtml(player, model);
+            content.hidden = false;
+            initPlayerCharts(player, model);
+        }
+    } catch (e) {
+        if (currentDetailPlayerId !== String(playerId)) return;
+        addDebug('Fehler beim Aufbau der Spieler-Details: ' + e.message);
+        if (loading) loading.hidden = true;
+        if (content) {
+            content.innerHTML = `<div class="card p-4 text-center"><p class="muted">Details konnten nicht geladen werden.</p></div>`;
+            content.hidden = false;
+        }
+    }
+}
+
+// ---------- lokale Hilfsfunktionen (nicht auf playerDb.html geladen, daher hier definiert) ----------
+function localToLineupNumber(value) {
+    return value !== null && value !== undefined && value !== '' && !isNaN(Number(value)) ? Number(value) : null;
+}
+
+function localFmtEuroShort(value) {
+    const amount = localToLineupNumber(value);
+    if (amount === null) return '—';
+    if (amount >= 1000000) return (amount / 1000000).toFixed(2).replace('.', ',') + ' Mio. €';
+    if (amount >= 1000) return (amount / 1000).toFixed(0).replace('.', ',') + ' Tsd. €';
+    return amount.toFixed(0).replace('.', ',') + ' €';
+}
+
+function localCalcPlayerAge(birthday) {
+    if (!birthday || birthday === 'N/A') return null;
+    try {
+        const parts = birthday.split('.');
+        if (parts.length === 3) {
+            const b = new Date(parts[2], parts[1] - 1, parts[0]);
+            const now = new Date();
+            let age = now.getFullYear() - b.getFullYear();
+            const m = now.getMonth() - b.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
+            return age;
+        }
+    } catch (e) { return null; }
+    return null;
+}
+
+function localEscapeHtml(text) {
+    if (text == null) return '';
+    const div = document.createElement('div');
+    div.textContent = String(text);
+    return div.innerHTML;
+}
+
+function localPdTile(label, valueHtml, tone) {
+    if (valueHtml === null || valueHtml === undefined || valueHtml === '' || valueHtml === '—') return '';
+    return `<div class="pd-tile${tone ? ` tone-${tone}` : ''}"><small>${localEscapeHtml(label)}</small><b>${valueHtml}</b></div>`;
+}
+
+// ---------- Detail-Modell ----------
+async function buildPlayerDetailModel(player) {
+    const data = player.data || {};
+    const sd = data.spielerDaten || {};
+    const stats = data.stats || {};
+    const statusEntry = getPlayerStatusEntry(player.id, { unknown: player.unknown === true });
+    const status = (statusEntry && statusEntry.status) ? statusEntry.status : 'AKTIV';
+    const clubId = data.verein || '0';
+    const clubName = player.notInLiga ? 'Nicht in Liga' : (clubsMap.get(clubId) || 'Unbekannt');
+    const logoFile = getLogoFileName(clubId);
+    const wert = localToLineupNumber(data.wert);
+    const lastWert = localToLineupNumber(data.lastWert);
+    const wertDelta = (wert !== null && lastWert !== null) ? wert - lastWert : null;
+    const trend = getPlayerValueTrend(player);
+
+    const hints = [];
+    if (player.notInLiga) hints.push('Nicht mehr in der Liga');
+    if (player.retired) hints.push('Karriere beendet');
+    if (player.unknown) hints.push('Keine Daten in der Datenbank');
+
+    const seasonTiles = [
+        localPdTile('Punkte', data.punkte !== null && data.punkte !== undefined ? String(data.punkte) : null, (Number(data.punkte) || 0) > 0 ? 'positive' : ''),
+        localPdTile('Ø-Punkte', stats.punkteDurchschnitt ? Number(stats.punkteDurchschnitt).toFixed(1).replace('.', ',') : null),
+        localPdTile('Spiele', stats.playedGames !== null && stats.playedGames !== undefined ? String(stats.playedGames) : null),
+        localPdTile('Tore', stats.tore !== null && stats.tore !== undefined ? String(stats.tore) : null),
+        localPdTile('Vorlagen', stats.assists !== null && stats.assists !== undefined ? String(stats.assists) : null),
+        localPdTile('11 des Tages', data.elfDesSpieltages ? `${data.elfDesSpieltages} ×` : null)
+    ].join('');
+
+    const marketTiles = [
+        localPdTile('Marktwert', localFmtEuroShort(wert) + ' ' + unicodeTrend(trend), trend === 'up' ? 'positive' : trend === 'down' ? 'negative' : ''),
+        localPdTile('Vorheriger Wert', wertDelta !== null ? localFmtEuroShort(lastWert) : null),
+        localPdTile('Realer Wert', localToLineupNumber(data.realWert) !== null ? localFmtEuroShort(data.realWert) : null),
+        localPdTile('Transfermarkt', localToLineupNumber(data.transfermarktDoDe?.marktwert) !== null ? localFmtEuroShort(data.transfermarktDoDe.marktwert) : null)
+    ].join('');
+
+    const infoTiles = [
+        localPdTile('Hauptposition', sd.hauptposition || player.position || null),
+        localPdTile('Nationalität', sd.nationalitaet ? localEscapeHtml(sd.nationalitaet) : null),
+        localPdTile('Alter', localCalcPlayerAge(sd.geburtstag)),
+        localPdTile('Größe', sd.groesse ? `${localEscapeHtml(sd.groesse)} m` : null),
+        localPdTile('Trikot-Nr.', localToLineupNumber(sd.trikotNummer) !== null ? String(sd.trikotNummer) : null),
+        localPdTile('Fuß', sd.fuss ? localEscapeHtml(sd.fuss) : null),
+        localPdTile('Länderspiele', localToLineupNumber(sd.laenderspiele) !== null ? String(sd.laenderspiele) : null),
+        localPdTile('Datenstand', data.lastUpdate ? localEscapeHtml(data.lastUpdate) : null)
+    ].join('');
+
+    // Effizienz: Wert pro Punkt (Vergleichswert)
+    const punkte = Number(data.punkte || 0);
+    const wertProPunkt = wert !== null && punkte > 0 ? (wert / punkte) : 0;
+    const effizienzTiles = [
+        localPdTile('Wert pro Punkt', wertProPunkt > 0
+            ? wertProPunkt >= 1000000
+                ? `${(wertProPunkt / 1000000).toFixed(2).replace('.', ',')} Mio. €`
+                : wertProPunkt >= 1000
+                ? `${(wertProPunkt / 1000).toFixed(0).replace('.', ',')} Tsd. €`
+                : `${wertProPunkt.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
+            : '—', wertProPunkt > 0 ? 'positive' : '')
+    ].join('');
+
+    // Marktwerte-Verlauf (Sparkline) aus MarktwerteJson
+    let sparklineHtml = '';
+    try {
+        const mvResp = await fetch(DATA_URLS.marktwerte);
+        if (mvResp.ok) {
+            const mvData = await mvResp.json();
+            const arr = mvData.marktwerte || mvData || [];
+            const entry = arr.find(e => String(e.id || e.playerId || e.comunioPlayerId) === String(player.id));
+            const vals = entry?.data?.normal?.map(e => Number(e.wert)).filter(n => Number.isFinite(n)) || [];
+            if (vals.length >= 2) {
+                const maxV = Math.max(...vals, 1);
+                const minV = Math.min(...vals, 0);
+                const range = Math.max(maxV - minV, 1);
+                const w = 300, h = 60, p = 4;
+                const pts = vals.map((v, i) => {
+                    const x = p + (i / (vals.length - 1)) * (w - 2 * p);
+                    const y = h - p - ((v - minV) / range) * (h - 2 * p);
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                });
+                const color = vals[vals.length - 1] >= vals[0] ? 'var(--good)' : 'var(--bad)';
+                sparklineHtml = `<div class="pd-group"><div class="pd-group-title">Marktwerte-Verlauf</div><div class="pd-sparkline"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length - 1].split(',')[0]}" cy="${pts[pts.length - 1].split(',')[1]}" r="2.5" fill="${color}"/></svg></div></div>`;
+            }
+        }
+    } catch (e) { /* sparkline optional */ }
+
+    // Einzelner, breiter Marktwert-Chart mit 15/30-Tage-Umschaltung
+    const chartsHtml = `
+        <div class="pd-chart-single">
+            <div class="pd-chart-card">
+                <div class="pd-chart-card__head">
+                    <div class="pd-chart-card__title">Marktwertverlauf</div>
+                    <div class="pd-chart-period" role="group" aria-label="Zeitraum wählen">
+                        <button type="button" class="pd-chart-period-btn pd-chart-period-btn--active" data-days="15">15 Tage</button>
+                        <button type="button" class="pd-chart-period-btn" data-days="30">30 Tage</button>
+                    </div>
+                </div>
+                <div class="pd-chart-line"><canvas class="pd-chart-canvas" id="pd-chart-marktwerte-${player.id}"></canvas></div>
+                <div class="pd-chart-card__sub">Marktwertverlauf aus der Marktwerte-Datenbank</div>
+            </div>
+        </div>
+    `;
+
+    // Externe Links
+    const extLinks = [];
+    if (data?.ligainsider?.playerLink) extLinks.push(['Ligainsider', data.ligainsider.playerLink]);
+    if (data?.transfermarktDoDe?.link) extLinks.push(['Transfermarkt', data.transfermarktDoDe.link]);
+    if (data?.comAnalystics?.link) extLinks.push(['com-analytics', data.comAnalystics.link]);
+    const linksHtml = extLinks.length
+        ? `<div class="pd-group"><div class="pd-group-title">Externe Profile</div><div class="pd-links">${extLinks.map(([label, url]) => `<a class="pd-link-btn" href="${localEscapeHtml(url)}" rel="noopener" target="_blank">${localEscapeHtml(label)} ↗</a>`).join('')}</div></div>`
+        : '';
+
+    return {
+        status, clubName, logoFile,
+        positionBadge: `<img src="logos/${getLogoPositionFilename(player.position)}" class="pos-logo" alt="${localEscapeHtml(sd.hauptposition || player.position || '')}">`,
+        statusClass: getStatusClass(status),
+        seasonTiles, marketTiles, infoTiles, effizienzTiles, linksHtml, sparklineHtml, chartsHtml,
+        wert, lastWert, wertDelta, trend,
+        hintsHtml: hints.length ? `<div class="pd-notice">${localEscapeHtml(hints.join(' · '))}</div>` : ''
+    };
+}
+
+// ---------- Rendering des Overlay-Inhalts ----------
+function renderPlayerDetailHtml(player, model) {
+    const { status, clubName, logoFile, positionBadge, statusClass, seasonTiles, marketTiles, infoTiles, effizienzTiles, linksHtml, sparklineHtml, chartsHtml, wert, wertDelta, trend, hintsHtml } = model;
+    const trendDir = trend === 'up' ? 'trend-up' : trend === 'down' ? 'trend-down' : 'trend-eq';
+    const wertDeltaHtml = wertDelta !== null
+        ? ` <span class="pd-delta ${wertDelta > 0 ? 'tone-positive' : wertDelta < 0 ? 'tone-negative' : 'tone-flat'}">(${wertDelta > 0 ? '+' : wertDelta < 0 ? '−' : '±'}${localFmtEuroShort(Math.abs(wertDelta))})</span>`
+        : '';
+    const owner = ownersMap.get(player.id) || 'Computer';
+
+    return `
+    <div class="pd-head">
+        <img class="pd-logo" src="logos/${logoFile}" alt="${localEscapeHtml(clubName)}">
+        <div class="pd-head-info">
+            <div class="pd-name">${localEscapeHtml(player.name)}</div>
+            <div class="pd-meta">
+                ${positionBadge}
+                <span class="status-chip ${statusClass}">${localEscapeHtml(getStatusDisplayName(status))}</span>
+                <div class="pd-club-owner">
+                    <span class="pd-owner">Besitzer: ${localEscapeHtml(owner)}</span>
+                </div>
+            </div>
+            ${hintsHtml}
+        </div>
+        <div class="pd-head-actions">
+            <a class="btn btn--primary" href="${getPlayerUrl(player.id)}">Spielerprofil →</a>
+        </div>
+    </div>
+    <div class="pd-hero">
+        <div class="pd-hero-value">${localFmtEuroShort(wert)} ${unicodeTrend(trend)}<span class="trend-mini ${trendDir}"></span>${wertDeltaHtml}</div>
+        <div class="pd-hero-label">Marktwert</div>
+    </div>
+    <div class="pd-groups">
+        <div class="pd-group"><div class="pd-group-title">Saison</div><div class="pd-tiles">${seasonTiles}</div></div>
+        <div class="pd-group"><div class="pd-group-title">Marktwerte</div><div class="pd-tiles">${marketTiles}</div></div>
+        <div class="pd-group"><div class="pd-group-title">Stammdaten</div><div class="pd-tiles">${infoTiles}</div></div>
+        <div class="pd-group"><div class="pd-group-title">Effizienz</div><div class="pd-tiles">${effizienzTiles}</div></div>
+        ${sparklineHtml}
+        ${chartsHtml}
+        ${linksHtml}
+    </div>
+    <div class="pd-footer">
+        <a class="pd-link-btn pd-link-primary" href="${getPlayerUrl(player.id)}">Alle Details & Statistiken anzeigen →</a>
+    </div>`;
+}
+
+// ---------- Chart-Initialisierung für den Spieler-Detail-Layer ----------
+
+async function initPlayerCharts(player, model) {
+    const mvCanvas = document.getElementById(`pd-chart-marktwerte-${player.id}`);
+    if (!mvCanvas || typeof Chart === 'undefined') return;
+
+    let points = [];
+    try {
+        const mvResp = await fetch(DATA_URLS.marktwerte);
+        if (mvResp.ok) {
+            const mvData = await mvResp.json();
+            const arr = mvData.marktwerte || mvData || [];
+            const entry = arr.find(e => String(e.id || e.playerId || e.comunioPlayerId) === String(player.id));
+            const normal = entry?.data?.normal || [];
+            points = normal
+                .map(e => ({ date: String(e.date || ''), value: Number(e.wert) }))
+                .filter(p => Number.isFinite(p.value));
+        }
+    } catch (e) { addDebug('Marktwerte-Chart Fehler: ' + e.message); }
+
+    if (points.length < 2) {
+        mvCanvas.parentElement.innerHTML = '<div class="pd-chart-empty muted" style="padding-top: var(--space-3); text-align: center;">Keine Marktwertdaten verfügbar.</div>';
+        return;
+    }
+
+    const formatEuro = (v) => {
+        if (!Number.isFinite(v)) return '—';
+        if (v >= 1000000) return (v / 1000000).toFixed(2).replace('.', ',') + ' Mio. €';
+        if (v >= 1000) return Math.round(v / 1000).toLocaleString('de-DE') + ' Tsd. €';
+        return v.toLocaleString('de-DE') + ' €';
+    };
+    const shortDate = (d) => {
+        const parts = String(d || '').split('.');
+        return parts.length >= 3 ? `${parts[0]}.${parts[1]}.${parts[2]}` : d;
+    };
+
+    let chart = null;
+    let currentDays = 15;
+
+    const render = (days) => {
+        const slice = points.slice(-days);
+        const labels = slice.map(p => p.date);
+        const values = slice.map(p => p.value);
+        if (chart) {
+            chart.destroy();
+            chart = null;
+        }
+        chart = new Chart(mvCanvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Marktwert',
+                    data: values,
+                    borderColor: '#0a84ff',
+                    backgroundColor: 'rgba(10, 132, 255, 0.15)',
+                    borderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: '#0a84ff',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 1,
+                    fill: true,
+                    tension: 0.35
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => items.length ? `Datum: ${items[0].label}` : '',
+                            label: (item) => `Marktwert: ${formatEuro(item.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#b6bfcd', font: { size: 11 }, callback: (v) => formatEuro(v) }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#b6bfcd', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8, callback: function (val) { return shortDate(this.getLabelForValue(val)); }
+                        }
+                    }
+                },
+                animation: { duration: 400 }
+            }
+        });
+    };
+
+    render(currentDays);
+
+    // Umschaltung 15 / 30 Tage
+    const wrapper = mvCanvas.closest('.pd-chart-single');
+    if (wrapper) {
+        const periodBtns = wrapper.querySelectorAll('.pd-chart-period-btn');
+        periodBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const days = Number(btn.dataset.days) || 15;
+                if (days === currentDays) return;
+                currentDays = days;
+                periodBtns.forEach(b => b.classList.toggle('pd-chart-period-btn--active', b === btn));
+                render(currentDays);
+            });
+        });
+    }
 }
 

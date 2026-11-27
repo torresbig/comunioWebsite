@@ -1,127 +1,166 @@
 <!DOCTYPE html>
-<html lang="de">
-
+<html lang="de" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>⚽ Comunio Ultraz - News</title>
-    <link rel="stylesheet" href="css/debugPanel.css">
-    <link rel="stylesheet" href="css/styleMenueHamburger.css">
-    <link rel="stylesheet" href="css/siteHeader.css?v=20260832">
-    <link rel="stylesheet" href="css/playerTable.css">
-    <link rel="stylesheet" href="css/newsSite.css?v=20261023-storno2">
-    <link rel="stylesheet" href="css/pageBackground.css">
-    <link rel="stylesheet" href="css/filterDesign.css">
-    <link rel="stylesheet" href="css/modernTheme.css?v=20261023-storno2">
-    <style>
-       
-    </style>
+    <title>Comunio Ultra - News</title>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="cirrel-full.css?v=20261143">
 </head>
-
-<body class="page-news">
-    <!-- Debug Button -->
-    <button id="floatingDebugBtn" title="Debug">🐞</button>
-    <div id="floatingDebugPanel">
-        <div id="floatingDebugPanelHeader">
-            Debug-Informationen
-            <button id="floatingDebugPanelClose" title="Schließen">×</button>
-        </div>
-        <div id="floatingDebugContent"></div>
-    </div>
-
-    <!-- Hamburger-Menü -->
-    <div class="hamburger-menu">
-        <button class="hamburger-button" id="hamburgerButton">
-            <div class="hamburger-line"></div>
-            <div class="hamburger-line"></div>
-            <div class="hamburger-line"></div>
-        </button>
-        <div class="hamburger-dropdown" id="hamburgerDropdown">
-            <!-- Menü wird durch js/hamburgerMenu.js aus js/config.js (HAMBURGER_MENU_CONFIG) dynamisch generiert -->
-        </div>
-    </div>
-
-    <!-- ===== NAVBAR HEADER ===== -->
-    <div class="site-header">
-        <div class="site-header-inner">
-            <div class="site-header-center">
-                <h1 class="site-header-title">News</h1>
+<body class="app">
+    <div class="bg"><i></i><i></i><i></i><i></i></div>
+    <aside class="side" id="sidebar">
+        <div class="side__head">
+            <div class="brand">
+                <button type="button" class="mark" aria-label="Comunio">C</button>
+                <div class="brand__text"><b>Comunio</b><span>Ultra</span></div>
             </div>
         </div>
-    </div>
-
-
-
-
-
-
-    <div class="container">
-    <!-- Bereich für die letzte Aktualisierung direkt über der Filter-Section -->
-<div id="last-update-info" class="last-update-info"></div>
-
-
-
-        <!-- Filter Section (einklappbar) -->
-        <div class="filter-section" id="filterSection">
-            <div class="filter-header" id="filterHeader">
-                <span class="filter-header-text">
-                    <span>🔍 Filter</span>
-                    <span class="filter-toggle-icon">▼</span>
-                </span>
+        <nav class="snav">
+            <div class="snav__pill"></div>
+            <div class="snav__group">
+                <div class="side__group">Navigation</div>
+                <a href="index.html" class="snav__item" aria-current="page">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></span>
+                    <span class="snav__label">News</span>
+                </a>
+                <a href="useruebersicht.html" class="snav__item">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                    <span class="snav__label">Userübersicht</span>
+                </a>
+                <a href="playerDb.html" class="snav__item">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                    <span class="snav__label">Spielerdatenbank</span>
+                </a>
+                <a href="statistik.html" class="snav__item">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+                    <span class="snav__label">Statistik</span>
+                </a>
+                <a href="voraussichtlicheAufstellung.html" class="snav__item">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+                    <span class="snav__label">Aufstellungen</span>
+                </a>
+                <a href="transfermarktComunio.html" class="snav__item">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>
+                    <span class="snav__label">Transfermarkt (Comunio)</span>
+                </a>
+                <a href="transfers.html" class="snav__item">
+                    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12H3"/><path d="M18 6l3 6-3 6"/><path d="M6 6l-3 6 3 6"/></svg></span>
+                    <span class="snav__label">Transferübersicht</span>
+                </a>
             </div>
-            <div class="filter-content">
-                <div class="filter-row">
-                    <div class="filter-group">
-                        <label for="userFilter">👤 Benutzer</label>
-                        <select id="userFilter">
-                            <option value="">Alle Benutzer</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label for="newsTypeFilter">🏷️ Newstyp</label>
-                        <select id="newsTypeFilter">
-                            <option value="">Alle Newstypen</option>
-                        </select>
-                    </div>
+        </nav>
+        <div class="side__foot">
+            <div class="side__theme" data-tip="Dark mode" aria-label="Dark mode">
+                <svg class="ico ico--sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/></svg>
+                <svg class="ico ico--moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <span>Dark mode</span>
+                <button type="button" class="side__switch" role="switch" aria-checked="false" aria-label="Dark mode"><i></i></button>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop"></div>
+    <div class="main">
+        <header class="top">
+            <div class="top__in">
+                <div class="top__hello">
+                    <span class="eyebrow">Dashboard &bull; Sonntag, 1. November</span>
+                    <h1 class="fs-4xl fw-bold" style="margin-top: 2px;">News Feed</h1>
                 </div>
+                <div class="tools">
+                    <div class="global-search" aria-label="Spieler suchen">
+                        <button class="global-search-trigger" id="globalSearchTrigger" aria-label="Spieler suchen">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21 -4.35-4.35"/></svg>
+                        </button>
+                    </div>
+                    <div class="global-search-layer" id="globalSearchLayer" role="dialog" aria-modal="true" aria-label="Spielersuche">
+                        <div class="global-search-panel">
+                            <div class="global-search-header">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21 -4.35-4.35"/></svg>
+                                <input type="text" class="global-search-input" id="globalSearchInput" placeholder="Suchbegriff" aria-label="Spieler suchen" autocomplete="off" spellcheck="false">
+                                <button class="global-search-close" id="globalSearchClose" aria-label="Suche schließen">×</button>
+                                <span class="global-search-count" id="globalSearchCount">0 Spieler</span>
+                            </div>
+                            <div class="global-search-db-switch" id="globalSearchDbSwitch">
+                                <button class="db-switch-btn db-switch--active" data-db="all" id="dbSwitchAll">Alle</button>
+                                <button class="db-switch-btn" data-db="liga" id="dbSwitchLiga">Nur Liga</button>
+                                <button class="db-switch-btn" data-db="notinliga" id="dbSwitchNotInLiga">Nicht in Liga</button>
+                            </div>
+                            <div class="global-search-list" id="globalSearchList" role="listbox"></div>
+                            <div class="global-search-loadmore" id="globalSearchLoadMore">
+                                <button class="btn btn--ghost btn--sm" id="loadMoreBtn">Mehr laden</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn--ghost" id="mobileMenuBtn" aria-label="Menü öffnen" aria-expanded="false" aria-controls="sidebar">
+                        <svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                    </button>
 
-                <div class="filter-buttons-row">
-                    <button id="resetFilters">↻ Zurücksetzen</button>
                 </div>
             </div>
+        </header>
+        <div class="content">
+            <!-- KPI-Kacheln für News-Dashboard -->
+            <div class="db-kpi-group mb-4">
+                <div class="card p-3">
+                    <div class="db-kpi-label">News gesamt</div>
+                    <div class="db-kpi-value" id="kpiTotalNews">—</div>
+                </div>
+                <div class="card p-3">
+                    <div class="db-kpi-label">Heute</div>
+                    <div class="db-kpi-value" id="kpiNewsToday">—</div>
+                </div>
+                <div class="card p-3">
+                    <div class="db-kpi-label">Transfers</div>
+                    <div class="db-kpi-value" id="kpiTransfers">—</div>
+                </div>
+            </div>
+            <div class="em">
+                <section class="em-pane em-list card card--flush" aria-label="News Liste">
+                    <div class="em-list__head flex flex-col gap-2">
+                        <input type="text" id="newsSearch" placeholder="Suche..." aria-label="News durchsuchen" class="input input--full input--glass news-search" style="font-size:var(--fs-sm);">
+                        <div class="news-filters">
+                            <select id="newsTypeFilter" aria-label="Newstyp filtern" class="input input--full input--glass select">
+                                <option value="">Alle Newstypen</option>
+                            </select>
+                            <select id="userFilter" aria-label="User filtern" class="input input--full input--glass select">
+                                <option value="">Alle User</option>
+                            </select>
+                            <button id="resetFilters" class="btn--reset">Zurücksetzen</button>
+                        </div>
+                    </div>
+                    <div class="em-items" id="newsDayList"></div>
+                </section>
+                <section class="em-pane em-read card" id="newsDetail" tabindex="-1" aria-label="News-Details">
+                    <div class="em-none" id="newsEmptyState">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ><path d="M7 16l4-4m0 0l4-4m-4 4H3m4 4v4"/></svg>
+                        <p class="muted">Wähle ein Datum aus der Liste aus, um die News zu sehen.</p>
+                    </div>
+                </section>
+            </div>
+            <div class="card text-center py-6 hidden" id="errorState">
+                <svg class="ico" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>
+                <h3 class="error-title">Fehler beim Laden</h3>
+                <p class="error-text muted" id="errorMessage">Die News konnten nicht geladen werden.</p>
+                <button class="btn btn--primary mt-4" id="retryBtn">Erneut versuchen</button>
+            </div>
         </div>
-
-        <!-- News Container -->
-        <div id="news-list" class="news-container">
-            <!-- Dynamisch mit News befüllen -->
-        </div>
-        <div class="last-update-info">letzte Überarbeitung der Seite: 26.09.2026</div>
     </div>
-
-    <script src="js/config.js"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/debugPanel.js"></script>
-    <script src="js/hamburgerMenu.js"></script>
-    <script src="js/news.js?v=20261023-storno2"></script>
-    <script src="js/newsSite.js"></script>
-    <script src="https://www.yogizaehler.de/Besucherzaehler/pz_018_2.php?id=7710741674&design=886000003&unsichtbar"></script>
+    <script src="js/config.js?v=20261143"></script>
+    <script src="js/debug.js"></script>
+    <script src="js/utils.js?v=20261143"></script>
+    <script src="js/ui-states.js"></script>
+    <script src="js/hamburgerMenu.js?v=20261144"></script>
+    <script src="js/app.js"></script>
+    <script src="js/theme-manager.js"></script>
+    <script src="js/globalSearch.js?v=20261143"></script>
+    <script src="js/news.js?v=20261142"></script>
+    <script src="playerOverlay.js"></script>
     <script>
-        /**
-         * Filter Toggle Funktionalität
-         */
         document.addEventListener('DOMContentLoaded', () => {
-            const filterHeader = document.getElementById('filterHeader');
-            const filterSection = document.getElementById('filterSection');
-
-            if (filterHeader && filterSection) {
-                filterSection.classList.toggle('collapsed', window.matchMedia('(max-width: 767px)').matches);
-                filterHeader.addEventListener('click', () => {
-                    filterSection.classList.toggle('collapsed');
-                });
-            }
+            window.themeManager = ThemeManager.init();
+            console.log('News-Seite mit Cirrel geladen');
         });
     </script>
 </body>
-
 </html>

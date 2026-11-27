@@ -1,0 +1,360 @@
+"use strict";
+
+(function () {
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const num = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+    const decimal = value => num(typeof value === 'string' ? value.replace(',', '.') : value);
+    const display = value => value === null || value === undefined || value === '' ? '—' : String(value);
+    const number = value => num(value) === null ? '—' : num(value).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    const money = value => num(value) === null ? '—' : `${num(value).toLocaleString('de-DE')} €`;
+    const compact = value => {
+        const n = num(value);
+        if (n === null) return '—';
+        if (Math.abs(n) >= 1000000) return `${(n / 1000000).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Mio. €`;
+        return money(n);
+    };
+    const row = (label, value) => `<div class="player-stat-row"><span>${esc(label)}</span><strong>${esc(display(value))}</strong></div>`;
+    const byId = (a, b) => String(a) === String(b);
+    let model, marketChart, pointsChart, comparison = 'club', sortField = 'points', sortDirection = -1;
+
+    function parseDate(value) {
+        if (!value) return null;
+        const match = String(value).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+        const date = match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : new Date(value);
+        if (!Number.isFinite(date.getTime())) return null;
+        if (match && (date.getFullYear() !== Number(match[3]) || date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[1]))) return null;
+        return date;
+    }
+
+    function age(value) {
+        const birthday = parseDate(value);
+        if (!birthday || birthday > new Date()) return null;
+        const now = new Date();
+        return now.getFullYear() - birthday.getFullYear() - (now.getMonth() < birthday.getMonth() || (now.getMonth() === birthday.getMonth() && now.getDate() < birthday.getDate()) ? 1 : 0);
+    }
+
+    async function fetchSource(key, valid) {
+        const response = await fetch(DATA_URLS[key]);
+        if (!response.ok) throw new Error(`${key}: HTTP ${response.status}`);
+        const data = await response.json();
+        if (!valid(data)) throw new Error(`${key}: unbekanntes Datenformat`);
+        return data;
+    }
+
+    const validators = {
+        players: data => Array.isArray(data?.playerDB),
+        clubs: Array.isArray,
+        users: Array.isArray,
+        playerToUser: Array.isArray,
+        marktwerte: Array.isArray,
+        points: data => data?.pointsMap && typeof data.pointsMap === 'object',
+        injuries: data => data?.injuriedAndBannedPlayer && typeof data.injuriedAndBannedPlayer === 'object',
+        notInLiga: data => data?.db && typeof data.db === 'object',
+        news: data => Array.isArray(data?.newsDB)
+    };
+
+    async function load() {
+        const id = new URLSearchParams(location.search).get('id');
+        $('playerLoading').hidden = false;
+        $('playerError').hidden = true;
+        $('playerContent').hidden = true;
+        if (!id || !/^\d+$/.test(id)) {
+            showError('Bitte eine gültige Spieler-ID in der URL angeben.');
+            return;
+        }
+        const keys = Object.keys(validators);
+        const results = await Promise.allSettled(keys.map(key => fetchSource(key, validators[key])));
+        const sources = {};
+        keys.forEach((key, index) => {
+            if (results[index].status === 'fulfilled') sources[key] = results[index].value;
+            else console.warn(`[Spieler-Dashboard] ${key} konnte nicht geladen werden:`, results[index].reason);
+        });
+        if (!sources.players) {
+            showError('Die Spielerdatenbank konnte nicht geladen werden. Bitte erneut versuchen.');
+            return;
+        }
+        const player = sources.players.playerDB.find(item => byId(item.id, id)) || sources.notInLiga?.db?.[id];
+        if (!player) {
+            showError(sources.notInLiga ? 'Spieler nicht gefunden.' : 'Spieler nicht gefunden; die Datenbank für ehemalige Spieler ist nicht erreichbar.');
+            return;
+        }
+        model = { id, player, sources };
+        $('playerLoading').hidden = true;
+        $('playerContent').hidden = false;
+        render();
+    }
+
+    function showError(message) {
+        $('playerLoading').hidden = true;
+        $('playerErrorText').textContent = message;
+        $('playerError').hidden = false;
+    }
+
+    function externalLink(label, raw) {
+        if (!raw) return '';
+        try {
+            const url = new URL(raw);
+            if (!['http:', 'https:'].includes(url.protocol)) return '';
+            return `<a class="btn btn--ghost btn--sm" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+        } catch (error) {
+            console.warn(`[Spieler-Dashboard] Ungültiger ${label}-Link`, error);
+            return '';
+        }
+    }
+
+    function owner(sources, id) {
+        if (!sources.users || !sources.playerToUser) return 'Nicht verfügbar';
+        const mapping = sources.playerToUser.find(item => item && Object.hasOwn(item, id));
+        if (!mapping) return 'Computer';
+        const ownerId = String(mapping[id]);
+        if (ownerId === '1') return 'Computer';
+        const user = sources.users.find(item => byId(item.user?.id, ownerId))?.user;
+        if (!user) return `Unbekannt (${esc(ownerId)})`;
+        const name = user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || ownerId;
+        return `<a class="news-link news-link--user" href="useruebersicht.html?userId=${encodeURIComponent(ownerId)}">${esc(name)}</a>`;
+    }
+
+    function playerStatus(id) {
+        const { sources } = model;
+        if (sources.notInLiga?.db?.[String(id)]) return 'NICHT_IN_LIGA';
+        if (!sources.notInLiga || !sources.injuries) return 'UNBEKANNT';
+        return sources.injuries.injuriedAndBannedPlayer?.[String(id)]?.status || 'AKTIV';
+    }
+
+    function positionLogo(position) {
+        const label = display(position);
+        const file = getLogoPositionFilename(normalizeLineupPosition(position));
+        return `<img class="pos-logo" src="logos/${esc(file)}" alt="${esc(label)}" title="${esc(label)}">`;
+    }
+
+    function marketValues() {
+        const entry = model.sources.marktwerte?.find(item => byId(item.id, model.id));
+        return (Array.isArray(entry?.data?.normal) ? entry.data.normal : []).map(item => ({ date: parseDate(item.date), rawDate: item.date, value: num(item.wert) }))
+            .filter(item => item.date && item.value !== null).sort((a, b) => a.date - b.date);
+    }
+
+    function render() {
+        const { player, sources, id } = model;
+        const data = player.data || {}, stats = data.stats || {}, bio = data.spielerDaten || {}, ranking = data.attribute?.ligainsiderRanking || {};
+        const club = sources.clubs?.find(item => byId(item.id, data.verein));
+        const injury = sources.injuries?.injuriedAndBannedPlayer?.[id];
+        const status = playerStatus(id);
+        const current = num(data.wert), previous = num(data.lastWert), points = num(data.punkte), games = num(stats.playedGames);
+        const delta = current !== null && previous !== null ? current - previous : null;
+        $('playerName').textContent = player.name || `Spieler ${id}`;
+        document.title = `${player.name || 'Spieler'} – Comunio Ultra`;
+        $('playerId').textContent = `· ID ${id}`;
+        $('playerLogo').src = `logos/${getLogoFileName(String(data.verein || ''))}`;
+        $('playerLogo').alt = club?.name ? `Logo ${club.name}` : '';
+        $('playerMeta').innerHTML = `<span>${esc(club?.name || 'Verein unbekannt')}</span><span class="player-position">${positionLogo(data.position)}<span class="badge badge--accent">${esc(display(data.position))}</span></span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span><span>Besitzer: ${owner(sources, id)}</span>`;
+        $('playerLinks').innerHTML = externalLink('LigaInsider', data.ligainsider?.playerLink) + externalLink('Transfermarkt', data.transfermarktDoDe?.link) + externalLink('Com-Analytics', data.comAnalystics?.link);
+        const deltaText = delta === null ? 'Vorheriger Wert nicht verfügbar' : `${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '● '}${compact(delta)} zum Vorwert`;
+        $('playerKpis').innerHTML = [
+            ['Marktwert', compact(current), deltaText, delta > 0 ? 'positive' : delta < 0 ? 'negative' : ''],
+            ['Saisonpunkte', number(points), 'Comunio', ''],
+            ['Punkte / Einsatz', number(decimal(stats.punkteDurchschnitt)), `Statistik · Stand ${display(stats.lastUpdate)}`, ''],
+            ['Einsätze', number(games), `Statistik · Stand ${display(stats.lastUpdate)}`, '']
+        ].map(([label, value, hint, tone]) => `<div class="player-kpi"><span>${esc(label)}</span><strong>${esc(value)}</strong><small class="${tone}">${esc(hint)}</small></div>`).join('');
+        $('playerSummary').innerHTML = row('Punkte letzte Saison', number(data.lastSeasonPoints)) + row('Elf des Tages', number(data.elfDesSpieltages)) + row('LigaInsider Rang', number(ranking.rang)) + row('LigaInsider Ø-Note', number(ranking.durchschnittsnote)) + row('Datenstand', data.lastUpdate);
+        $('playerBio').innerHTML = row('Nationalität', bio.nationalitaet) + row('Alter', age(bio.geburtstag)) + row('Geburtstag', bio.geburtstag) + row('Größe', bio.groesse ? `${bio.groesse} m` : null) + row('Fuß', bio.fuss) + row('Trikotnummer', bio.trikotNummer) + row('Hauptposition', bio.hauptposition) + row('Nebenpositionen', Array.isArray(bio.nebenpositionen) ? bio.nebenpositionen.join(', ') : null) + row('Länderspiele', number(bio.laenderspiele));
+        $('seasonStats').innerHTML = row('Einsätze', number(stats.playedGames)) + row('Bewertete Spiele', number(stats.ratedGames)) + row('Tore', number(stats.tore)) + row('Ø-Note', stats.notenDurchschnitt) + row('Ø-Punkte', stats.punkteDurchschnitt) + row('Gelbe Karten', number(stats.gelbekarten)) + row('Gelb-Rote Karten', number(stats.gelbrotekarten)) + row('Rote Karten', number(stats.rotekarten)) + row('Datenstand', stats.lastUpdate);
+        $('marketStats').innerHTML = row('Comunio aktuell', money(current)) + row('Comunio vorher', money(previous)) + row('Realer Wert', money(data.realWert)) + row('Transfermarkt', money(data.transfermarktDoDe?.marktwert)) + row('Wert / Punkt', points > 0 && current !== null ? money(Math.round(current / points)) : '—');
+        $('rankingStats').innerHTML = row('Rang', number(ranking.rang)) + row('Punkte', number(ranking.punkte)) + row('Bewertete Einsätze', number(ranking.einsaetzeBewertet)) + row('Ø-Note', number(ranking.durchschnittsnote)) + row('Ø-Minuten', number(ranking.durchschnittsminuten)) + row('Ø-Punkte', number(ranking.durchschnittspunkte)) + row('Datenstand', ranking.lastUpdate);
+        renderMarket(0);
+        renderPoints();
+        renderHistory();
+        renderComparison();
+    }
+
+    function makeChart(canvas, type, labels, values, label) {
+        if (typeof Chart === 'undefined') return null;
+        const tickColor = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+        try {
+            return new Chart(canvas, {
+                type,
+                data: { labels, datasets: [{ label, data: values, borderColor: '#0a84ff', backgroundColor: type === 'line' ? 'rgba(10,132,255,.15)' : '#0a84ff', fill: type === 'line', tension: .3, pointRadius: type === 'line' ? 0 : 2 }] },
+                options: { locale: 'de-DE', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: 'rgba(150,160,180,.15)' } } } }
+            });
+        } catch (error) {
+            console.warn('[Spieler-Dashboard] Diagramm konnte nicht erstellt werden:', error);
+            return null;
+        }
+    }
+
+    function renderMarket(days) {
+        if (marketChart) marketChart.destroy();
+        const values = marketValues();
+        const last = values.at(-1)?.date;
+        const filtered = days && last ? values.filter(item => item.date >= new Date(last.getTime() - days * 86400000)) : values;
+        $('marketChartStatus').textContent = !model.sources.marktwerte ? 'Marktwertdaten konnten nicht geladen werden.' : !filtered.length ? 'Keine Marktwertdaten vorhanden.' : typeof Chart === 'undefined' ? 'Diagramm nicht verfügbar; die Daten stehen in der Tabelle.' : '';
+        $('marketChart').parentElement.hidden = !filtered.length || typeof Chart === 'undefined';
+        $('marketTable').innerHTML = filtered.length ? `<table class="table"><thead><tr><th>Datum</th><th>Marktwert</th></tr></thead><tbody>${filtered.slice().reverse().map(item => `<tr><td>${esc(item.rawDate)}</td><td>${esc(money(item.value))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine Daten vorhanden.</p>';
+        if (filtered.length) {
+            marketChart = makeChart($('marketChart'), 'line', filtered.map(item => item.rawDate), filtered.map(item => item.value), 'Marktwert (€)');
+            if (!marketChart) {
+                $('marketChart').parentElement.hidden = true;
+                $('marketChartStatus').textContent = 'Diagramm nicht verfügbar; die Daten stehen in der Tabelle.';
+            }
+        }
+    }
+
+    function renderPoints() {
+        if (pointsChart) pointsChart.destroy();
+        const entries = model.sources.points ? getPointsEntriesForPlayer(model.sources.points, model.id).sort((a, b) => Number(a.key) - Number(b.key)) : [];
+        model.pointEntries = entries;
+        $('pointsStatus').textContent = !model.sources.points ? 'Spieltagspunkte konnten nicht geladen werden.' : !entries.length ? 'Keine Spieltagspunkte vorhanden.' : typeof Chart === 'undefined' ? 'Diagramm nicht verfügbar; die Daten stehen in der Tabelle.' : '';
+        $('pointsChart').parentElement.hidden = !entries.length || typeof Chart === 'undefined';
+        $('pointsTable').innerHTML = entries.length ? `<table class="table"><thead><tr><th>Spieltag</th><th>Punkte</th><th>Minuten</th><th>Note</th><th>Tore</th><th>Vorlagen</th><th>Karten (G / GR / R)</th><th>xG</th></tr></thead><tbody>${entries.slice().reverse().map(e => `<tr><td>${esc(e.key)}</td><td>${esc(number(e.points))}</td><td>${esc(number(getLineupEinsatzzeit(e)))}</td><td>${esc(formatLineupRating(e.rating))}</td><td>${esc(number(e.tore))}</td><td>${esc(number(e.goalAssists))}</td><td>${esc([number(e.gelbekarten), number(e.gelbrotekarten), number(e.rotekarten)].join(' / '))}</td><td>${esc(number(e.xgoals))}</td></tr>`).join('')}</tbody></table>` : '';
+        if (entries.length) {
+            pointsChart = makeChart($('pointsChart'), 'bar', entries.map(e => e.key), entries.map(e => num(e.points)), 'Punkte');
+            if (!pointsChart) {
+                $('pointsChart').parentElement.hidden = true;
+                $('pointsStatus').textContent = 'Diagramm nicht verfügbar; die Daten stehen in der Tabelle.';
+            }
+        }
+    }
+
+    function eventText(item) {
+        if (typeof item.text !== 'string') return display(item.text);
+        if (!item.text.trim().startsWith('{')) return item.text;
+        try {
+            const data = JSON.parse(item.text);
+            if (item.art === 'VEREINSWECHSEL') return `Vereinswechsel: ${display(data.oldClub)} → ${display(data.newClub)}`;
+            if (item.art === 'POSITIONSWECHSEL') return `Positionswechsel: ${display(data.oldPos)} → ${display(data.newPos)}`;
+            return item.art || 'Ereignis';
+        } catch (error) {
+            console.warn('[Spieler-Dashboard] Ereignis konnte nicht gelesen werden:', error);
+            return item.text;
+        }
+    }
+
+    function transferParticipant(value, userId) {
+        const id = String(userId ?? value ?? '');
+        if (id === '1' || value === 'Computer') return 'Computer';
+        if (userId && value && !/^\d+$/.test(String(value))) return value;
+        const user = model.sources.users?.find(item => byId(item.user?.id, id))?.user;
+        return user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || display(value ?? userId);
+    }
+
+    function renderTransfers(events) {
+        if (!model.sources.news) return '<p class="muted">Transfers konnten nicht geladen werden.</p>';
+        if (!events.length) return '<p class="muted">Keine Transfers vorhanden.</p>';
+        const transfers = events.map(item => {
+            try {
+                const data = JSON.parse(item.text);
+                if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Ungültiges Transferformat');
+                return { item, data };
+            } catch (error) {
+                console.warn('[Spieler-Dashboard] Transfer konnte nicht gelesen werden:', error);
+                return { item, data: null };
+            }
+        });
+        const cancelled = new Set(transfers.filter(t => t.item.art === 'TRANSFER_STORNO' && t.data?.origTransferId != null).map(t => String(t.data.origTransferId)));
+        return `<table class="table player-transfer-table"><thead><tr><th>Datum</th><th>Art</th><th>Verkäufer</th><th>Käufer</th><th>Preis</th><th>Marktwert beim Transfer</th></tr></thead><tbody>${transfers.map(({ item, data }) => {
+            const label = item.art === 'TRANSFER_STORNO' ? 'Storno' : item.art === 'OWNERCHANGE' ? 'Besitzerwechsel' : cancelled.has(String(item.id)) ? 'Transfer · storniert' : 'Transfer';
+            if (!data) return `<tr><td>${esc(display(item.date))}</td><td>${esc(label)}</td><td colspan="4">Transferdaten nicht lesbar: ${esc(display(item.text))}</td></tr>`;
+            return `<tr><td>${esc(display(item.date))}</td><td>${esc(label)}</td><td>${esc(transferParticipant(data.seller, data.sellerId))}</td><td>${esc(transferParticipant(data.buyer, data.buyerId))}</td><td>${esc(money(data.price))}</td><td>${esc(money(data.playerValue))}</td></tr>`;
+        }).join('')}</tbody></table>`;
+    }
+
+    function renderHistory() {
+        const { player, sources, id } = model;
+        const history = (Array.isArray(player.data?.historicalPoints) ? player.data.historicalPoints : []).flatMap(item => Object.entries(item)).sort((a, b) => Number(b[0]) - Number(a[0]));
+        $('seasonHistory').innerHTML = history.length ? history.map(([year, points]) => row(year, `${number(points)} Punkte`)).join('') : '<p class="muted">Keine Saisonhistorie vorhanden.</p>';
+        const injuries = Array.isArray(sources.injuries?.history?.[id]) ? sources.injuries.history[id] : [];
+        $('injuryHistory').innerHTML = !sources.injuries ? '<p class="muted">Verletzungsdaten konnten nicht geladen werden.</p>' : injuries.length ? injuries.slice().sort((a, b) => (parseDate(b.statusChangeTimestamp || b.statusChangeString)?.getTime() || 0) - (parseDate(a.statusChangeTimestamp || a.statusChangeString)?.getTime() || 0)).map(item => `<div class="player-event"><strong>${esc(getStatusDisplayName(item.status))}</strong><small>${esc(item.statusChangeString || 'Datum unbekannt')}</small><span>${esc(item.reason || item.lastNewsText || '—')}</span></div>`).join('') : '<p class="muted">Keine Verletzungs- oder Sperrenhistorie vorhanden.</p>';
+        const events = (sources.news?.newsDB || []).flatMap(day => (Array.isArray(day.news) ? day.news : []).filter(item => byId(item.playerId, id)).map(item => ({ ...item, date: item.date || day.date }))).sort((a, b) => (parseDate(b.date)?.getTime() || 0) - (parseDate(a.date)?.getTime() || 0));
+        const transferTypes = ['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE'];
+        const otherEvents = events.filter(item => !transferTypes.includes(item.art));
+        $('transferHistory').innerHTML = renderTransfers(events.filter(item => transferTypes.includes(item.art)));
+        $('newsHistory').innerHTML = !sources.news ? '<p class="muted">Ereignisse konnten nicht geladen werden.</p>' : otherEvents.length ? otherEvents.map(item => `<div class="player-event"><strong>${esc(item.art || 'Ereignis')}</strong><small>${esc(item.date || 'Datum unbekannt')}</small><span>${esc(eventText(item))}</span></div>`).join('') : '<p class="muted">Keine weiteren Ereignisse vorhanden.</p>';
+    }
+
+    function renderComparison() {
+        const { player, sources, id } = model;
+        const position = normalizeLineupPosition(player.data?.position);
+        const clubId = player.data?.verein;
+        if (!position || (comparison === 'club' && !clubId)) {
+            $('comparisonStatus').textContent = 'Position oder Verein für diesen Vergleich nicht verfügbar.';
+            $('comparisonTable').innerHTML = '';
+            return;
+        }
+        const pool = new Map(sources.players.playerDB.map(p => [String(p.id), p]));
+        if (sources.notInLiga) Object.entries(sources.notInLiga.db).forEach(([key, p]) => { if (!pool.has(key)) pool.set(key, p); });
+        const list = [...pool.values()].filter(p => normalizeLineupPosition(p.data?.position) === position && (comparison === 'league' || byId(p.data?.verein, clubId)) && (comparison !== 'league' || !sources.notInLiga?.db?.[String(p.id)] || byId(p.id, id)));
+        const value = (p, key) => {
+            const data = p.data || {}, games = num(data.stats?.playedGames), points = num(data.punkte);
+            return ({ status: getStatusDisplayName(playerStatus(p.id)), name: p.name || '', club: sources.clubs?.find(c => byId(c.id, data.verein))?.name || '', position: data.position || '', points, games, average: decimal(data.stats?.punkteDurchschnitt), value: num(data.wert), realValue: num(data.realWert) })[key];
+        };
+        list.sort((a, b) => {
+            const av = value(a, sortField), bv = value(b, sortField);
+            if (av === null || av === '') return bv === null || bv === '' ? 0 : 1;
+            if (bv === null || bv === '') return -1;
+            return (typeof av === 'string' ? av.localeCompare(bv, 'de') : av - bv) * sortDirection;
+        });
+        $('comparisonStatus').textContent = !sources.notInLiga && comparison === 'league' ? 'Nicht-in-Liga-Status nicht verfügbar; Vergleich kann ehemalige Spieler enthalten.' : !sources.clubs ? 'Vereinsnamen konnten nicht geladen werden.' : !list.length ? 'Keine vergleichbaren Spieler vorhanden.' : `${list.length} Spieler · ${position}`;
+        const columns = [['status', 'Status'], ['name', 'Spieler'], ['club', 'Verein'], ['position', 'Position'], ['points', 'Punkte'], ['games', 'Einsätze'], ['average', 'Pkt. / Einsatz'], ['value', 'Marktwert'], ['realValue', 'Realer Marktwert']];
+        $('comparisonTable').innerHTML = list.length ? `<table class="table player-comparison-table"><thead><tr>${columns.map(([key, label]) => `<th aria-sort="${sortField === key ? (sortDirection === 1 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="player-sort" data-sort="${key}">${esc(label)}${sortField === key ? (sortDirection === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>${list.map(p => {
+            const status = playerStatus(p.id), statusLabel = getStatusDisplayName(status);
+            const dot = status === 'AKTIV' ? 'aktiv' : status === 'UNBEKANNT' ? 'unbekannt' : status === 'NICHT_IN_LIGA' ? 'notinliga' : status === 'AUFBAUTRAINING' || status === 'AUFBAU' ? 'aufbau' : 'verletzt';
+            const clubName = value(p, 'club');
+            return `<tr${byId(p.id, id) ? ' class="player-comparison-current"' : ''}><td><span class="player-comparison-status" title="${esc(sources.injuries?.injuriedAndBannedPlayer?.[String(p.id)]?.reason || statusLabel)}"><span class="status-dot status-dot--${dot}" aria-hidden="true"></span>${esc(statusLabel)}</span></td><td><span class="player-comparison-name"><img class="club-logo" src="logos/${esc(getLogoFileName(String(p.data?.verein || '')))}" alt="" title="${esc(display(clubName))}"><a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(p.id)}">${esc(p.name || 'Unbekannt')}</a>${byId(p.id, id) ? ' (aktuell)' : ''}</span></td><td>${esc(display(clubName))}</td><td>${positionLogo(p.data?.position)}</td><td>${esc(number(value(p, 'points')))}</td><td>${esc(number(value(p, 'games')))}</td><td>${esc(number(value(p, 'average')))}</td><td>${esc(compact(value(p, 'value')))}</td><td>${esc(compact(value(p, 'realValue')))}</td></tr>`;
+        }).join('')}</tbody></table>` : '';
+    }
+
+    function selectTab(tab, focus) {
+        const tabs = [...document.querySelectorAll('.player-tabs [role="tab"]')];
+        tabs.forEach(button => {
+            const active = button === tab;
+            button.setAttribute('aria-selected', String(active));
+            button.tabIndex = active ? 0 : -1;
+            $(button.getAttribute('aria-controls')).hidden = !active;
+        });
+        if (focus) tab.focus();
+        if (tab.id === 'tab-performance' && pointsChart) pointsChart.resize();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        $('playerRetry').addEventListener('click', load);
+        document.querySelectorAll('.player-tabs [role="tab"]').forEach((tab, index, tabs) => {
+            tab.addEventListener('click', () => selectTab(tab, false));
+            tab.addEventListener('keydown', event => {
+                let next;
+                if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+                else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+                else if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = tabs.length - 1;
+                else return;
+                event.preventDefault();
+                selectTab(tabs[next], true);
+            });
+        });
+        document.querySelectorAll('[data-days]').forEach(button => button.addEventListener('click', () => {
+            document.querySelectorAll('[data-days]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            renderMarket(Number(button.dataset.days));
+        }));
+        document.querySelectorAll('[data-comparison]').forEach(button => button.addEventListener('click', () => {
+            comparison = button.dataset.comparison;
+            document.querySelectorAll('[data-comparison]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            renderComparison();
+        }));
+        window.addEventListener('themeChanged', () => {
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+            [marketChart, pointsChart].filter(Boolean).forEach(chart => {
+                chart.options.scales.x.ticks.color = color;
+                chart.options.scales.y.ticks.color = color;
+                chart.update('none');
+            });
+        });
+        $('comparisonTable').addEventListener('click', event => {
+            const button = event.target.closest('[data-sort]');
+            if (!button) return;
+            sortDirection = sortField === button.dataset.sort ? -sortDirection : (['status', 'name', 'club', 'position'].includes(button.dataset.sort) ? 1 : -1);
+            sortField = button.dataset.sort;
+            renderComparison();
+            $('comparisonTable').querySelector(`[data-sort="${sortField}"]`)?.focus();
+        });
+        load();
+    });
+})();

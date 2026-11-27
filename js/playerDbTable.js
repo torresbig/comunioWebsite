@@ -1,3 +1,19 @@
+// ---------- lokale Hilfsfunktionen für playerDbTable ----------
+function localEscapeHtmlTable(text) {
+    if (text == null) return '';
+    const div = document.createElement('div');
+    div.textContent = String(text);
+    return div.innerHTML;
+}
+
+function getStatusDotColorClass(status) {
+    const s = String(status || '').toUpperCase().trim();
+    if (!s || s === 'UNBEKANNT') return 'status-dot--unbekannt'; // grau
+    if (s === 'AKTIV') return 'status-dot--aktiv'; // grün
+    if (s === 'AUFBAUTRAINING' || s === 'AUFBAU') return 'status-dot--aufbau'; // gelb
+    return 'status-dot--verletzt'; // alles andere rot (VERLETZT, GESPERRT, NICHT_IN_LIGA, etc.)
+}
+
 function renderTable(players) {
     const tableBody = document.querySelector('#spielerdb-playerTable tbody');
     tableBody.innerHTML = '';
@@ -8,13 +24,16 @@ function renderTable(players) {
         row.addEventListener('click', (e) => {
             if (e.target.tagName !== 'TH' && !e.target.closest('th')) {
                 addDebug(`Spieler angeklickt: ${player.name} (ID: ${player.id})`);
-                const playerUrl = getPlayerUrl(player.id);
-                addDebug(`Navigation zu: ${playerUrl}`);
-                window.location.href = playerUrl;
+                if (typeof showPlayerDetailLayer === 'function') {
+                    showPlayerDetailLayer(player.id);
+                } else {
+                    const playerUrl = getPlayerUrl(player.id);
+                    addDebug(`Navigation zu: ${playerUrl}`);
+                    window.location.href = playerUrl;
+                }
             }
         });
         const clubId = player.data?.verein || "0";
-        // Spieler aus der NotInLigaDB haben keinen Verein (verein "0")
         const clubName = player.notInLiga
             ? 'Nicht in Liga'
             : (clubsMap.get(clubId) || 'UNBEKANNT');
@@ -30,17 +49,12 @@ function renderTable(players) {
         const posLogoFile = getLogoPositionFilename(player.position);
         const positionHtml = `<img src="logos/${posLogoFile}" class="pos-logo" alt="${hauptposition}" title="${nebenpositionenTooltip}">`;
 
-        // const positionHtml = `<span title="${nebenpositionenTooltip}">${player.position || "Unbekannt"}</span>`;
-
-
-        // Status aus injuriesMap (Key: comunioPlayerId) statt aus player.data
-        // Status zentral aus utils: NotInLigaDB -> NICHT_IN_LIGA, sonst InjuriesDB
         const statusEntry = getPlayerStatusEntry(player.id, { unknown: player.unknown === true });
         const status = (statusEntry && statusEntry.status) ? statusEntry.status : 'AKTIV';
-        const statusClass = getStatusClass(status);
         const statusTooltip = (statusEntry && statusEntry.notInLiga)
             ? buildNotInLigaTooltip(statusEntry)
             : buildInjuryStatusTooltip(statusEntry, status);
+        const statusDotClass = getStatusDotColorClass(status);
         let marketValue = 'Unbekannt';
         let marketValueSort = 0;
         if (player.data?.wert) {
@@ -49,26 +63,43 @@ function renderTable(players) {
                 ? `${(marketValueSort / 1000).toFixed(0)} Tsd. €`
                 : `${(marketValueSort / 1000000).toFixed(2)} Mio. €`;
         }
-            marketValue += ` ${unicodeTrend(getPlayerValueTrend(player))}`;
+        marketValue += ` ${unicodeTrend(getPlayerValueTrend(player))}`;
         const owner = ownersMap.get(player.id) || 'Computer';
         const points = player.data?.punkte || 0;
+
         row.innerHTML = `
-        <td data-sort="${clubName}">${logoHtml}</td>
-                    <td data-sort="${playerName}">${playerNameHtml}</td>
-                    <td data-sort="${position}">${positionHtml}</td>
-                    <td data-sort="${status}" class="${statusClass}"><div style="display:flex;flex-direction:column;align-items:center" title="${statusTooltip.replace(/"/g, '&quot;')}"><div>${getStatusIndicator(status)}</div></div></td>
-                    <td data-sort="${marketValueSort}">${marketValue}</td>
-                    <td data-sort="${points}">${points}</td>
-                    <td data-sort="${owner}">${owner}</td>
-                `;
+        <td data-sort="${status}" style="width: 50px; text-align: center; white-space: nowrap; vertical-align: middle;" title="${localEscapeHtmlTable(statusTooltip)}">
+            <span class="status-dot ${statusDotClass}" title="${localEscapeHtmlTable(statusTooltip)}" style="width: 10px; height: 10px; flex-shrink: 0;"></span>
+        </td>
+        <td data-sort="${playerName}" class="club-name-combined" style="text-align: left; min-width: 0;">
+            <div class="club-name-row" style="display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); min-width: 0;">
+                ${logoHtml}
+                <div style="min-width: 0;">
+                    <div class="player-name-text" style="font-size: var(--fs-md); font-weight: 700;">${playerNameHtml}</div>
+                </div>
+            </div>
+        </td>
+        <td data-sort="${position}" style="width: 65px; text-align: center;">${positionHtml}</td>
+        <td data-sort="${points}" style="width: 65px; text-align: center;">${points}</td>
+        <td class="sparkline-cell" data-player-id="${player.id}" style="width: 200px; text-align: center; padding-top: 6px;"></td>
+        <td data-sort="${marketValueSort}" style="width: 150px; text-align: right; white-space: nowrap;">${marketValue}</td>
+        <td data-sort="${owner}" style="text-align: center;">${owner}</td>
+        `;
         tableBody.appendChild(row);
     });
+    renderTableSparklines(players);
 }
 
 function setupSorting() {
     const table = document.getElementById('spielerdb-playerTable');
     const headers = table.querySelectorAll('th[data-sort]');
     headers.forEach(header => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sort-control';
+        button.textContent = header.textContent;
+        header.replaceChildren(button);
+        header.setAttribute('aria-sort', 'none');
         header.addEventListener('click', () => {
             const sortType = header.getAttribute('data-sort');
             const columnIndex = [...header.parentNode.children].indexOf(header);
@@ -88,6 +119,7 @@ function setupSorting() {
                 if (h !== header) {
                     h.classList.remove('sorted-asc', 'sorted-desc');
                 }
+                h.setAttribute('aria-sort', h === header && sortOrder !== 0 ? (sortOrder === 1 ? 'ascending' : 'descending') : 'none');
             });
             if (sortOrder === 0) {
                 applyFilters();
@@ -110,19 +142,19 @@ function setupSorting() {
         });
     });
 
-    // Standard-Sortierung nach Marktwert (absteigend)
-    const marketValueHeader = headers[4]; // Index 4 für Marktwert
+    // Standard-Sortierung nach Marktwert (absteigend) - Index 5 ist Marktwert (neue Spaltenanzahl)
+    const marketValueHeader = headers[4];
     if (marketValueHeader) {
         marketValueHeader.classList.add('sorted-desc');
+        marketValueHeader.setAttribute('aria-sort', 'descending');
         const rows = [...table.querySelectorAll('tbody tr')];
         rows.sort((a, b) => {
-            const aValue = parseFloat(a.children[4].getAttribute('data-sort')) || 0;
-            const bValue = parseFloat(b.children[4].getAttribute('data-sort')) || 0;
-            return bValue - aValue; // Absteigend sortieren
+            const aValue = parseFloat(a.children[5].getAttribute('data-sort')) || 0;
+            const bValue = parseFloat(b.children[5].getAttribute('data-sort')) || 0;
+            return bValue - aValue;
         });
         const tbody = table.querySelector('tbody');
         rows.forEach(row => tbody.appendChild(row));
     }
 
 }
-

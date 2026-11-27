@@ -1,0 +1,417 @@
+/**
+ * Global Search Module – Cirrel Style
+ * Klick auf Lupe öffnet zentrales Overlay. Initial Top 30 Spieler nach Marktwert,
+ * beim Tippen werden alle Spieler durchsucht. Klick öffnet das Spielerprofil.
+ * Features:
+ * - 3-stufiger DB-Schalter: Alle (Liga + Nicht in Liga), Nur Liga, Nur Nicht in Liga
+ * - Pagination: Initial 30, dann beim Scrollen/Mehr laden nachladen
+ * - Zeigt Gesamtanzahl aller Spieler im Overlay
+ */
+(function () {
+    'use strict';
+
+    let players = [];           // Liga-Spieler
+    let notInLigaPlayers = [];  // Nicht-in-Liga-Spieler
+    let trendMap = new Map();
+    let injuriesMap = null;
+    let isSearchOpen = false;
+    let debounceTimer = null;
+    let currentDbMode = 'all';  // 'all', 'liga', 'notinliga'
+    let displayedCount = 30;    // Anzahl angezeigter Spieler
+    const PAGE_SIZE = 30;       // Spieler pro Lade-Schritt
+    let lastSearchQuery = '';   // Letzter Suchbegriff für Pagination
+
+    let triggerBtn, layer, closeBtn, inputEl, listEl, countEl;
+    let loadMoreBtn, dbSwitchContainer;
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    async function loadTrends() {
+        if (typeof DATA_URLS === 'undefined' || !DATA_URLS.marktwerte) return;
+        try {
+            const res = await fetch(DATA_URLS.marktwerte);
+            if (!res.ok) return;
+            const data = await res.json();
+            const arr = data.marktwerte || data || [];
+            arr.forEach(entry => {
+                const id = String(entry.id || entry.playerId || entry.comunioPlayerId);
+                const vals = entry.values || entry.werte || [];
+                if (vals.length >= 2) {
+                    const cur = Number(vals[vals.length - 1]);
+                    const prev = Number(vals[vals.length - 2]);
+                    trendMap.set(id, cur > prev ? 'up' : cur < prev ? 'down' : null);
+                }
+            });
+        } catch (e) {
+            console.warn('[globalSearch] Marktwerte-Trend nicht ladebar:', e);
+        }
+    }
+
+    async function loadInjuries() {
+        if (typeof buildInjuriesMap === 'function' && window.injuriesMap && window.injuriesMap.size) {
+            injuriesMap = window.injuriesMap;
+            return;
+        }
+        if (typeof DATA_URLS === 'undefined' || !DATA_URLS.injuries) return;
+        try {
+            const res = await fetch(DATA_URLS.injuries);
+            if (!res.ok) return;
+            const data = await res.json();
+            injuriesMap = buildInjuriesMap ? buildInjuriesMap(data) : null;
+        } catch (e) {
+            console.warn('[globalSearch] InjuriesDB nicht ladebar:', e);
+        }
+    }
+
+    async function loadNotInLigaPlayers() {
+        if (typeof DATA_URLS === 'undefined' || !DATA_URLS.notInLiga) return [];
+        try {
+            const res = await fetch(DATA_URLS.notInLiga);
+            if (!res.ok) return [];
+            const data = await res.json();
+            // NotInLigaDB Format: { db: { id: { data, name, id, notInLiga, retired, unknownRetired } } }
+            const payload = data.db || data;
+            const players = [];
+            Object.entries(payload).forEach(([playerId, rawEntry]) => {
+                if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) return;
+                const entry = rawEntry;
+                const id = String(entry.id || playerId);
+                const name = entry.name || ('Spieler ' + id);
+                const club = entry.data?.verein || '0';
+                const position = entry.data?.position || 'Unbekannt';
+                const points = entry.data?.punkte || 0;
+                const value = entry.data?.wert || 0;
+                
+                players.push({
+                    id,
+                    name,
+                    position,
+                    club,
+                    points,
+                    value,
+                    logo: DATA_URLS.logos + getLogoFileName(club),
+                    notInLiga: true,
+                    retired: entry.retired === true || entry.data?.retired === true
+                });
+            });
+            console.log('[globalSearch] Nicht-in-Liga-Spieler geladen:', players.length);
+            return players;
+        } catch (e) {
+            console.warn('[globalSearch] NotInLigaDB nicht ladebar:', e);
+            return [];
+        }
+    }
+
+    function statusFor(player) {
+        const id = String(player.id);
+        if (!injuriesMap || !injuriesMap.has(id)) return 'ok';
+        const entry = injuriesMap.get(id);
+        const reason = String(entry.reason || entry.status || '').toUpperCase();
+        if (reason.includes('VERLETZT') || reason.includes('GESPERRT')) return 'injured';
+        if (reason.includes('AUFBAU') || reason.includes('ZWEIFELHAFT')) return 'doubtful';
+        return 'ok';
+    }
+
+    function statusLabel(player) {
+        const s = statusFor(player);
+        if (s === 'injured') return 'verletzt';
+        if (s === 'doubtful') return 'aufbau';
+        return 'aktiv';
+    }
+
+    async function loadPlayers() {
+        // Liga-Spieler laden
+        let source = [];
+        if (typeof window.allPlayers !== 'undefined' && window.allPlayers.length) {
+            source = window.allPlayers;
+        } else if (typeof DATA_URLS !== 'undefined' && DATA_URLS.players) {
+            try {
+                const res = await fetch(DATA_URLS.players);
+                const data = await res.json();
+                source = data.playerDB || data || [];
+            } catch (e) {
+                console.error('[globalSearch] Fehler beim Laden der Spielerdaten:', e);
+            }
+        }
+        players = (source || []).map(p => ({
+            id: String(p.id),
+            name: p.name || 'Unbekannt',
+            position: p.data?.position || p.position || 'Unbekannt',
+            club: p.data?.verein || p.club || '0',
+            points: p.data?.punkte || p.points || 0,
+            value: p.data?.wert || p.wert || 0,
+            logo: DATA_URLS.logos + getLogoFileName(p.data?.verein || p.club || '0'),
+            notInLiga: false
+        }));
+        console.log('[globalSearch] Liga-Spieler geladen:', players.length);
+
+        // Nicht-in-Liga-Spieler laden
+        notInLigaPlayers = await loadNotInLigaPlayers();
+
+        await loadTrends();
+        await loadInjuries();
+    }
+
+    function getCurrentPlayerPool() {
+        switch (currentDbMode) {
+            case 'liga':
+                return players;
+            case 'notinliga':
+                return notInLigaPlayers;
+            case 'all':
+            default:
+                return [...players, ...notInLigaPlayers];
+        }
+    }
+
+    function searchPlayers(query, pool = null) {
+        const q = (query || '').toLowerCase().trim();
+        const isNumeric = /^\d+$/.test(q);
+        const searchPool = pool || getCurrentPlayerPool();
+        
+        let results = searchPool.filter(p => {
+            if (!q) return true;
+            if (isNumeric) return p.id.startsWith(q) || p.name.toLowerCase().includes(q);
+            return p.name.toLowerCase().includes(q);
+        });
+
+        // Sortieren: bei leerer Query nach Marktwert, sonst nach Namens-Match
+        results.sort((a, b) => {
+            if (!q) return (b.value || 0) - (a.value || 0);
+            const aStarts = a.name.toLowerCase().startsWith(q);
+            const bStarts = b.name.toLowerCase().startsWith(q);
+            if (aStarts !== bStarts) return aStarts ? -1 : 1;
+            const aIdStarts = a.id.startsWith(q);
+            const bIdStarts = b.id.startsWith(q);
+            if (aIdStarts !== bIdStarts) return aIdStarts ? -1 : 1;
+            return a.name.localeCompare(b.name);
+        });
+
+        return results;
+    }
+
+    function formatValue(v) {
+        const n = Number(v || 0);
+        if (n >= 1000000) return (n / 1000000).toFixed(2) + ' Mio.';
+        if (n >= 1000) return (n / 1000).toFixed(1) + ' Tsd.';
+        return n.toLocaleString('de-DE');
+    }
+
+    function formatPoints(v) {
+        const n = Number(v || 0);
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+        return n.toLocaleString('de-DE');
+    }
+
+    function updateCountDisplay(totalCount, displayedCount) {
+        if (!countEl) return;
+        const pool = getCurrentPlayerPool();
+        const poolName = currentDbMode === 'liga' ? 'Liga' : currentDbMode === 'notinliga' ? 'Nicht in Liga' : 'Gesamt';
+        countEl.textContent = `${displayedCount} / ${totalCount} Spieler (${poolName})`;
+    }
+
+    function render(results, append = false) {
+        if (!listEl) return;
+        
+        const pool = getCurrentPlayerPool();
+        const totalCount = pool.length;
+        
+        if (!append) {
+            listEl.innerHTML = '';
+            displayedCount = 0;
+        }
+        
+        const toRender = results.slice(displayedCount, displayedCount + PAGE_SIZE);
+        
+        if (!append && toRender.length === 0) {
+            listEl.innerHTML = '<div style="padding:var(--space-5); color:var(--muted); text-align:center;">Keine Spieler gefunden</div>';
+            updateCountDisplay(0, 0);
+            return;
+        }
+
+        toRender.forEach(p => {
+            const row = document.createElement('div');
+            row.className = 'gs-row';
+            row.setAttribute('role', 'option');
+            row.setAttribute('data-player-id', p.id);
+            row.tabIndex = 0;
+
+            const trend = trendMap.get(p.id);
+            const trendCls = trend === 'up' ? 'gs-trend--up' : trend === 'down' ? 'gs-trend--down' : '';
+            const trendChar = trend === 'up' ? '↑' : trend === 'down' ? '↓' : '•';
+            const status = statusFor(p);
+            const statusCls = status === 'injured' ? 'gs-status-dot--injured' : status === 'doubtful' ? 'gs-status-dot--doubtful' : '';
+            
+            // Badge für Nicht-in-Liga-Spieler
+            const notInLigaBadge = p.notInLiga ? '<span class="gs-badge gs-badge--notinliga" style="background: var(--warn-soft); color: var(--warn);">Nicht in Liga</span>' : '';
+
+            row.innerHTML = `
+                <img class="gs-logo" src="${escapeHtml(p.logo)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%232a2a2a%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2214%22 fill=%22%23444%22/%3E%3C/svg%3E'">
+                <div class="gs-info">
+                    <div class="gs-name">${escapeHtml(p.name)}${p.retired ? ' <span class="muted" style="font-size:var(--fs-2xs);">(karriereende)</span>' : ''}</div>
+                    <div class="gs-meta-row">
+                        <span class="gs-status"><span class="gs-status-dot ${statusCls}"></span><span>${p.notInLiga ? 'Nicht in Liga' : statusLabel(p)}</span></span>
+                        <span class="gs-badge">${escapeHtml(p.position)}</span>
+                        ${notInLigaBadge}
+                        <span class="gs-value">${formatPoints(p.points)} Pkt.</span>
+                        <span class="gs-value">${formatValue(p.value)}</span>
+                        <span class="gs-trend ${trendCls}" aria-label="Marktwert-Trend">${trendChar}</span>
+                    </div>
+                </div>
+            `;
+
+            row.addEventListener('click', () => openPlayer(p.id));
+            row.addEventListener('keydown', e => { if (e.key === 'Enter') openPlayer(p.id); });
+            listEl.appendChild(row);
+        });
+
+        displayedCount += toRender.length;
+        updateCountDisplay(totalCount, displayedCount);
+
+        // "Mehr laden" Button anzeigen/verstecken
+        if (loadMoreBtn) {
+            loadMoreBtn.style.display = displayedCount < totalCount ? 'inline-flex' : 'none';
+        }
+    }
+
+    function openPlayer(id) {
+        closeSearch();
+        window.location.href = appendAccessParam(getPlayerUrl(encodeURIComponent(id)));
+    }
+
+    function openSearch() {
+        isSearchOpen = true;
+        layer.classList.add('is-open');
+        inputEl.value = '';
+        inputEl.focus();
+        lastSearchQuery = '';
+        displayedCount = 0;
+        const results = searchPlayers('');
+        render(results, false);
+    }
+
+    function closeSearch() {
+        isSearchOpen = false;
+        layer.classList.remove('is-open');
+        listEl.innerHTML = '';
+        inputEl.value = '';
+        displayedCount = 0;
+        lastSearchQuery = '';
+        triggerBtn.focus();
+    }
+
+    function setDbMode(mode) {
+        currentDbMode = mode;
+        // UI aktualisieren
+        if (dbSwitchContainer) {
+            dbSwitchContainer.querySelectorAll('.db-switch-btn').forEach(btn => {
+                btn.classList.toggle('db-switch--active', btn.dataset.db === mode);
+            });
+        }
+        // Suche neu rendern
+        const results = searchPlayers(lastSearchQuery);
+        render(results, false);
+    }
+
+    function initGlobalSearch() {
+        triggerBtn = document.getElementById('globalSearchTrigger');
+        layer = document.getElementById('globalSearchLayer');
+        closeBtn = document.getElementById('globalSearchClose');
+        inputEl = document.getElementById('globalSearchInput');
+        listEl = document.getElementById('globalSearchList');
+        countEl = document.getElementById('globalSearchCount');
+        loadMoreBtn = document.getElementById('loadMoreBtn');
+        dbSwitchContainer = document.getElementById('globalSearchDbSwitch');
+
+        if (!triggerBtn || !layer || !inputEl || !listEl) {
+            console.warn('[globalSearch] Elemente nicht gefunden – Suche nicht initialisiert');
+            return;
+        }
+
+        loadPlayers();
+
+        triggerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openSearch();
+        });
+
+        closeBtn.addEventListener('click', closeSearch);
+
+        // DB-Schalter Events
+        if (dbSwitchContainer) {
+            dbSwitchContainer.querySelectorAll('.db-switch-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setDbMode(btn.dataset.db);
+                });
+            });
+        }
+
+        // "Mehr laden" Button
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', () => {
+                const results = searchPlayers(lastSearchQuery);
+                render(results, true); // append = true
+            });
+        }
+
+        // Infinite Scroll in der Liste
+        listEl.addEventListener('scroll', () => {
+            if (listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 100) {
+                if (loadMoreBtn && loadMoreBtn.style.display !== 'none') {
+                    loadMoreBtn.click();
+                }
+            }
+        });
+
+        inputEl.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                lastSearchQuery = inputEl.value.trim();
+                const results = searchPlayers(lastSearchQuery);
+                render(results, false);
+            }, 150);
+        });
+
+        layer.addEventListener('click', e => {
+            if (e.target === layer) closeSearch();
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isSearchOpen) closeSearch();
+            if (e.key === 'Tab' && isSearchOpen) {
+                const focusable = [...layer.querySelectorAll('button, input, [tabindex="0"]')]
+                    .filter(el => el.getClientRects().length && !el.disabled);
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+
+        document.addEventListener('click', e => {
+            if (isSearchOpen &&
+                !e.target.closest('.global-search-layer') &&
+                !e.target.closest('.global-search-trigger')) {
+                closeSearch();
+            }
+        });
+
+        console.log('[globalSearch] Initialisiert mit 3-stufigem DB-Schalter und Pagination');
+    }
+
+    window.GlobalSearch = {
+        init: initGlobalSearch,
+        open: openSearch,
+        close: closeSearch
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGlobalSearch);
+    } else {
+        initGlobalSearch();
+    }
+})();

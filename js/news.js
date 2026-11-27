@@ -1,499 +1,786 @@
-function toggleNewsList() {
-    const list = document.getElementById('news-list');
-    const icon = document.getElementById('news-toggle-icon');
-    if (list.style.display === 'none') {
-        list.style.display = '';
-        icon.style.transform = 'rotate(0deg)';
-    } else {
-        list.style.display = 'none';
-        icon.style.transform = 'rotate(-90deg)';
-    }
-}
+"use strict";
 
-// Toggle-Funktion für Rubriken (z.B. Vereinswechsel, Transfers, etc.)
-function toggleArtSection(headerEl) {
-    const collapsible = headerEl.closest('.news-art-collapsible');
-    if (!collapsible) return;
-    const content = collapsible.querySelector('.news-art-content');
-    if (!content) return;
-    collapsible.classList.toggle('collapsed');
-    content.classList.toggle('collapsed');
-}
-
-// Globale clubsMap für andere Skripte
+let allNewsDays = [];
+let filteredNewsDays = [];
+let selectedDay = null;
 let clubsMap = new Map();
-let newsPagination = {
-    newsList: [],
-    renderedDays: 0,
-    batchSize: 0,
-    loading: false,
-    bottomTriggered: false,
-    listenerAttached: false
-};
+let userMap = new Map();       // userId -> userName
+let ownersMap = new Map();     // playerId -> ownerName (zum User-Filter)
+let allTypes = new Set();
+let allUsers = [];             // [{id, name}]
+// Points-DB & Spieler-DB werden aus utils.js übernommen
+let _newsPointsDb = null;
+let _newsPlayerDb = null;
 
-function getNewsBatchSize() {
-    return window.matchMedia('(max-width: 767px)').matches ? 5 : 10;
+// ===== URL builders (relativ, funktioniert überall: lokal, GH Pages, wo auch immer) =====
+
+// Datum im Format DD.MM.YYYY (Ortszeit des Browsers)
+function getLocalDateStr() {
+    const d = new Date();
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}.${month}.${year}`;
 }
 
-function initNewsPagination() {
-    if (newsPagination.listenerAttached) return;
-    const newsListDiv = document.getElementById('news-list');
-    if (!newsListDiv) return;
-
-    const loadMoreIfNeeded = (event) => {
-        const nearBottom = newsListDiv.scrollTop + newsListDiv.clientHeight >= newsListDiv.scrollHeight - 80;
-        const pageNearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
-        const atBottom = event.currentTarget === newsListDiv ? nearBottom : pageNearBottom;
-
-        if (!atBottom) {
-            newsPagination.bottomTriggered = false;
-            return;
-        }
-
-        if (!newsPagination.bottomTriggered && newsPagination.renderedDays < newsPagination.newsList.length) {
-            newsPagination.bottomTriggered = true;
-            renderNews(newsPagination.newsList, true);
-        }
-    };
-
-    newsListDiv.addEventListener('scroll', loadMoreIfNeeded, { passive: true });
-    window.addEventListener('scroll', loadMoreIfNeeded, { passive: true });
-    window.addEventListener('resize', loadMoreIfNeeded, { passive: true });
-    newsPagination.listenerAttached = true;
+function getPlayerUrl(playerId) {
+    return `player.html?id=${playerId}`;
 }
 
-// Lädt Vereinsdaten asynchron
-async function loadClubsData() {
+function getUserUrl(userId) {
+    return `useruebersicht.html?userId=${userId}`;
+}
+
+// ===== Filter state =====
+let searchFilter = '';        // Textsuche
+let typeFilter = '';          // Newstyp
+let userFilterVal = '';       // userId
+
+// Status dot for SPIELERSTATUS (nur farbiger Kreis, kein Label - steht schon im Text)
+function getStatusDot(status) {
+    const upper = status.toUpperCase();
+    let color;
+    if (upper === 'AKTIV') {
+        color = '#22c55e'; // green
+    } else if (upper === 'AUFBAUTRAINING') {
+        color = '#eab308'; // yellow
+    } else {
+        color = '#ef4444'; // red
+    }
+    return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:8px;flex-shrink:0;"></span>`;
+}
+
+// Make user link (skip "Computer" und ohne ID) – GRÜN
+function makeUserLink(name, id) {
+    if (!name || name === 'Computer') return name || 'Computer';
+    const uid = id != null ? String(id) : '';
+    if (!uid || uid === '') return name;
+    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${name}</a>`;
+}
+
+// Make player link – BLAU
+function makePlayerLink(name, id) {
+    if (!name) return '';
+    const pid = id != null ? String(id) : '';
+    if (!pid || pid === '') return name;
+    return `<a href="${getPlayerUrl(pid)}" class="news-link news-link--player">${name}</a>`;
+}
+
+// Make owner link – GRÜN (User-Übersicht), falls Owner nicht Computer/leer
+function makeOwnerLink(name, id) {
+    if (!name || name === 'Computer') return name || 'Computer';
+    const uid = id != null ? String(id) : '';
+    if (!uid || uid === '') return name;
+    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${name}</a>`;
+}
+
+// Format market value (e.g., 3240000 -> 3,24 Mio. €)
+function formatValue(val) {
+    if (!val || val === 0) return '';
+    const num = Number(val);
+    if (num >= 1000000) {
+        return (num / 1000000).toFixed(2).replace('.', ',') + ' Mio. €';
+    }
+    return num.toLocaleString('de-DE') + ' €';
+}
+
+// Vereinslogo für einen Spieler (klein, 16px – keine Größenänderung der Zeile)
+function getClubLogoHtml(clubId, alt) {
+    if (!clubId) return '';
     try {
-        addDebug('[loadClubsData] Starte Laden der Vereinsdaten...');
-        const response = await fetch(DATA_URLS.clubs);
-        if (!response.ok) throw new Error(`HTTP-Fehler: ${response.status}`);
-        const clubsData = await response.json();
-        clubsMap = new Map(clubsData.map(club => [club.id.toString(), club.name]));
-        window.clubsMap = clubsMap; // Für andere Skripte verfügbar machen
-        addDebug(`[loadClubsData] Vereinsdaten geladen: ${clubsMap.size} Einträge`);
-    } catch (error) {
-        addDebug('[loadClubsData] Fehler: ' + error.message);
-        throw error;
+        const file = (typeof window.getLogoFileName === 'function') ? window.getLogoFileName(String(clubId)) : null;
+        if (!file) return '';
+        let clubName = '';
+        try { clubName = (typeof getClubName === 'function' ? getClubName(clubId) : '') || ''; } catch (_) {}
+        return `<img src="logos/${file}" class="elfdestages-player__club-logo" alt="${(alt || clubName) || ''}" title="${clubName || ''}">`;
+    } catch (e) {
+        console.warn('getClubLogoHtml failed for clubId', clubId, e);
+        return '';
     }
 }
 
-// Hilfsfunktion für Vereinsnamen
-function getClubName(clubId) {
-    if (clubId === null || clubId === undefined || clubId === '' || clubId === '0') return null;
-    const normalized = clubId.toString().trim();
-    if (/^(UNBEKANNT|UNKNOWN)$/i.test(normalized)) return null;
-    return clubsMap.get(normalized) || null;
+// Ermittelt die ClubId für einen Spieler aus der Spielerdatenbank
+function getClubIdForPlayer(playerId) {
+    if (!_newsPlayerDb || !playerId) return null;
+    const pidStr = String(playerId);
+    const found = _newsPlayerDb.find(p => String(p.id) === pidStr || String(p.playerId) === pidStr);
+    if (found) return found.verein || found.clubId || found.club || (found.data && found.data.verein) || null;
+    return null;
 }
 
-
-/**
- * Rendert eine SPIELERSTATUS-News (Statuswechsel).
- * Der Text der NewsDB kann den Spielernamen weglassen
- * (z.B. "Statuswechsel:  (33296) ist wieder AKTIV") – dann wird der Name über
- * die Spielerdatenbank (DATA_URLS.players) nachgeladen.
- * Ausgabe: farbiger Punkt (grün = aktiv), Spielername als Link und der Status.
- * @param {Object} news News-Eintrag aus der NewsDB
- * @returns {Promise<string>} HTML-Text der News
- */
-async function renderSpielerstatusNews(news) {
-    const parsed = parseSpielerstatusNewsText(news.text);
-    if (!parsed) {
-        // Einige Einträge der NewsDB haben (noch) keinen Text, aber eine playerId.
-        // Dann wenigstens den Spieler mit Namen und Link anzeigen.
-        if (news.playerId) {
-            addDebug('[renderNews] SPIELERSTATUS ohne parsbaren Text: ' + (news.text || '(leer)'));
-            const fallbackName = await getPlayerNameById(news.playerId) || `Spieler ${news.playerId}`;
-            return `⚪ ${linkPlayer(news.playerId, fallbackName)} – Statuswechsel`;
-        }
-        addDebug('[renderNews] SPIELERSTATUS Regex match failed: ' + news.text);
-        return news.text || '';
-    }
-
-    const playerId = parsed.playerId || news.playerId;
-    let playerName = parsed.playerName;
-    if (!playerName) {
-        playerName = await getPlayerNameById(playerId);
-    }
-    if (!playerName) playerName = `Spieler ${playerId}`;
-
-    // Punktfarbe: grün = wieder aktiv, gelb = Aufbautraining/Reha,
-    // ❌ = nicht im Kader/Liga, rot = verletzt/gesperrt
-    const dot = parsed.status === 'AKTIV'
-        ? '🟢'
-        : (parsed.status === 'AUFBAUTRAINING' || parsed.status === 'REHA') ? '🟡'
-        : (parsed.status === 'NICHT_IN_LIGA' || parsed.status === 'NICHT_IM_KADER') ? '❌'
-        : '🔴';
-
-    let statusDisplay = `<b>${parsed.status.replace(/_/g, ' ')}</b>`;
-    if (parsed.statusDetail) statusDisplay += ` (${parsed.statusDetail})`;
-
-    return `${dot} ${linkPlayer(playerId, playerName)} ist ${parsed.changeWord} ${statusDisplay}`;
-}
-
-async function renderNews(newsList, loadMore = false) {
+// Ermittelt die Spieltags-Stats (Tore, Vorlagen, rote Karten) eines Spielers aus der Points-DB
+function getPlayerMatchdayStats(playerId) {
+    const stats = { tore: null, vorlagen: null, roteKarten: null };
+    if (!_newsPointsDb || !playerId) return stats;
     try {
-        const newsArtOrder = [
-            'ELFDESTAGES',
-            'USERPOINTS',
-            'TRANSFER',
-            'TRANSFER_STORNO',
-            'SPIELERSTATUS',
-            'POSITIONSWECHSEL',
-            'VEREINSWECHSEL',
-            'NEW_PLAYER'
-        ];
-        const newsArtLabels = {
-            ELFDESTAGES: ['🏆', 'Elf des Tages'],
-            USERPOINTS: ['📈', 'Userpoints'],
-            TRANSFER: ['💸', 'Transfers'],
-            TRANSFER_STORNO: ['↩️', 'Stornierte Transfers'],
-            SPIELERSTATUS: ['🚦', 'Spielerstatus'],
-            POSITIONSWECHSEL: ['🔀', 'Positionswechsel'],
-            VEREINSWECHSEL: ['🔄', 'Vereinswechsel'],
-            NEW_PLAYER: ['✨', 'Neue Spieler']
-        };
-        const collapsedByDefault = new Set(['POSITIONSWECHSEL', 'VEREINSWECHSEL', 'NEW_PLAYER']);
+        const entries = (typeof getPointsEntriesForPlayer === 'function')
+            ? getPointsEntriesForPlayer(_newsPointsDb, playerId)
+            : [];
+        if (entries.length === 0) return stats;
+        const last = entries[entries.length - 1];
+        if (last.tore != null) stats.tore = Number(last.tore);
+        if (last.goalAssists != null) stats.vorlagen = Number(last.goalAssists);
+        if (last.rotekarten != null) stats.roteKarten = Number(last.rotekarten);
+    } catch (e) { }
+    return stats;
+}
 
-        // Lade Vereinsdaten, falls noch nicht geschehen
-        if (clubsMap.size === 0) {
-            await loadClubsData();
+// Baut die Stats-Zeile (Tore/Vorlagen/Rote Karten, nur wenn vorhanden)
+function buildPlayerStatsHtml(stats) {
+    const parts = [];
+    if (stats.tore != null && stats.tore > 0) parts.push(`⚽ ${stats.tore} Tor${stats.tore > 1 ? 'e' : ''}`);
+    if (stats.vorlagen != null && stats.vorlagen > 0) parts.push(`📋 ${stats.vorlagen} Vorlage${stats.vorlagen > 1 ? 'n' : ''}`);
+    if (stats.roteKarten != null && stats.roteKarten > 0) parts.push(`🟥 ${stats.roteKarten} Rote${stats.roteKarten > 1 ? 'n' : ''} Karte${stats.roteKarten > 1 ? 'n' : ''}`);
+    // Immer einen Span zurueckgeben (leer wenn keine Stats), damit das Grid-Layout
+    // die Spaltenreihenfolge beibehaelt (logo | name | stats | points | owner).
+    return `<span class="elfdestages-player__stats">${parts.join(' · ')}</span>`;
+}
+
+// ===== News-Text je Art rendern (inkl. Links) =====
+function renderItemText(item) {
+    if (item.art === 'TRANSFER' || item.art === 'OWNERCHANGE') {
+        const data = JSON.parse(item.text);
+        // TRANSFER: buyer/seller sind Namen, buyerId/sellerId sind IDs
+        // OWNERCHANGE: buyer/seller sind IDs (Strings), buyerId/sellerId fehlen oft
+        const isOwnerChange = item.art === 'OWNERCHANGE';
+        let buyerName, buyerId, sellerName, sellerId;
+        if (isOwnerChange) {
+            buyerId = data.buyerId || data.buyer;
+            sellerId = data.sellerId || data.seller;
+            buyerName = (buyerId === '1') ? 'Computer' : (userMap.get(String(buyerId)) || buyerId);
+            sellerName = (sellerId === '1') ? 'Computer' : (userMap.get(String(sellerId)) || sellerId);
+        } else {
+            buyerName = data.buyer || 'Computer';
+            sellerName = data.seller || 'Computer';
+            buyerId = data.buyerId;
+            sellerId = data.sellerId;
         }
+        const price = data.price ? ` für ${Number(data.price).toLocaleString('de-DE')} €` : '';
+        const mv = data.playerValue ? ` <span style="color:var(--muted);font-weight:400;font-size:0.9em;">(MW: ${formatValue(data.playerValue)})</span>` : '';
+        const buyerLink = makeUserLink(buyerName, buyerId);
+        const sellerLink = makeUserLink(sellerName, sellerId);
+        const playerLink = makePlayerLink(data.playerName, data.playerId);
+        return `${playerLink} von ${sellerLink} zu ${buyerLink}${price}${mv}`;
+    } else if (item.art === 'VEREINSWECHSEL') {
+        const data = JSON.parse(item.text);
+        const oldClub = getClubName(data.oldClub) || 'unbekannt';
+        const newClub = getClubName(data.newClub) || 'unbekannt';
+        const playerLink = makePlayerLink(data.playerName, data.playerID || data.playerId);
+        return `${playerLink} wechselt von <b>${oldClub}</b> zu <b>${newClub}</b>`;
+    } else if (item.art === 'POSITIONSWECHSEL') {
+        const data = JSON.parse(item.text);
+        const playerLink = makePlayerLink(data.playerName, data.playerID || data.playerId);
+        return `${playerLink}: Position geändert von <b>${data.oldPos}</b> auf <b>${data.newPos}</b>`;
+    } else if (item.art === 'NEW_PLAYER') {
+        // Format: "Neuer Spieler: Maluze (ID: 34221)"
+        const text = item.text;
+        const match = text.match(/Neuer Spieler:\s*([^(]+)\s*\(ID:\s*(\d+)\)/);
+        if (match) {
+            const playerName = match[1].trim();
+            const playerId = match[2];
+            return `Neuer Spieler: ${makePlayerLink(playerName, playerId)}`;
+        }
+        return text;
+    } else if (item.art === 'ELFDESTAGES') {
+        const data = JSON.parse(item.text);
+        if (Array.isArray(data)) {
+            // Gruppiere Spieler nach Position (Torwart/Abwehr/Mittelfeld/Sturm)
+            const positionOrder = ['keeper', 'defender', 'midfielder', 'striker'];
+            const positionLabels = { keeper: 'Torwart', defender: 'Abwehr', midfielder: 'Mittelfeld', striker: 'Sturm' };
+            const positionIcons = { keeper: '🧤', defender: '🛡️', midfielder: '⚡', striker: '⚽' };
 
+            const groups = {};
+            data.forEach(p => {
+                const pos = p.position || 'unknown';
+                if (!groups[pos]) groups[pos] = [];
+                groups[pos].push(p);
+            });
 
-        addDebug('[renderNews] Start mit ' + newsList.length + ' Tagen');
+            const sortedPositions = Object.keys(groups).sort((a, b) => positionOrder.indexOf(a) - positionOrder.indexOf(b));
 
-        // Nach Datum absteigend sortieren
-        newsList.sort((a, b) => {
-            const da = a.date.split('.').reverse().join('-');
-            const db = b.date.split('.').reverse().join('-');
-            return new Date(db) - new Date(da);
+            let html = '<div class="elfdestages-groups">';
+            let grandTotal = 0;
+            sortedPositions.forEach(pos => {
+                const players = groups[pos];
+                const label = positionLabels[pos] || pos;
+                const icon = positionIcons[pos] || '•';
+                const posPoints = players.reduce((sum, p) => sum + (Number(p.punkte) || 0), 0);
+                grandTotal += posPoints;
+
+                html += '<div class="elfdestages-group">';
+                html += `<div class="elfdestages-group__header">`;
+                html += `<span class="elfdestages-group__icon">${icon}</span>`;
+                html += `<span class="elfdestages-group__label">${label}</span>`;
+                html += `<span class="elfdestages-group__total">gesamt: ${posPoints} Pkt.</span>`;
+                html += '</div>';
+                players.forEach(p => {
+                    const playerLink = makePlayerLink(p.playerName, p.playerId);
+                    const ownerId = p.owner != null ? String(p.owner) : '';
+                    const ownerName = (ownerId === '1') ? 'Computer' : (userMap.get(ownerId) || (p.ownerName || ownerId));
+                    const ownerHtml = makeOwnerLink(ownerName, ownerId);
+                    const clubId = getClubIdForPlayer(p.playerId);
+                    const clubLogoHtml = getClubLogoHtml(clubId, p.playerName);
+                    const stats = getPlayerMatchdayStats(p.playerId);
+                    const statsHtml = buildPlayerStatsHtml(stats);
+                    const punkteText = Number(p.punkte).toLocaleString('de-DE') + ' Pkt.';
+                    html += `<div class="elfdestages-player">`;
+                    html += `<span class="elfdestages-player__logo">${clubLogoHtml}</span>`;
+                    html += `<span class="elfdestages-player__name">${playerLink}</span>`;
+                    html += `<span class="elfdestages-player__points" title="${punkteText}">${p.punkte}</span>`;
+                    html += `<span class="elfdestages-player__owner">${ownerHtml}</span>`;
+                    html += `${statsHtml}`;
+                    html += `</div>`;
+                });
+                html += '</div>';
+            });
+            html += '</div>';
+            // Grand total stored on item for detail view header
+            item._elfTotalPoints = grandTotal;
+            html += `<div class="elfdestages-total">ELF DES TAGES – ${grandTotal} Pkt.</div>`;
+            return html;
+        }
+        return item.text;
+    } else if (item.art === 'USERPOINTS') {
+        const data = JSON.parse(item.text);
+        const userLink = makeUserLink(data.userName, data.userID);
+        return `${userLink}: ${data.gamedayPoints} Pkt. (Gesamt: ${data.totalPoints})`;
+    } else if (item.art === 'TRANSFER_STORNO') {
+        const data = JSON.parse(item.text);
+        const buyer = data.buyer || 'Computer';
+        const seller = data.seller || 'Computer';
+        const stornoFrom = data.stornoFrom || 'Unbekannt';
+        const price = data.price ? ` für ${Number(data.price).toLocaleString('de-DE')} €` : '';
+        const mv = data.playerValue ? ` <span style="color:var(--muted);font-weight:400;font-size:0.9em;">(MW: ${formatValue(data.playerValue)})</span>` : '';
+        const buyerLink = makeUserLink(buyer, data.buyerId);
+        const sellerLink = makeUserLink(seller, data.sellerId);
+        const playerLink = makePlayerLink(data.playerName, data.playerId);
+        return `STORNO: ${playerLink} (${price}${mv}) – war ${sellerLink} → ${buyerLink}, storniert von ${stornoFrom}`;
+    } else if (item.art === 'SPIELERSTATUS') {
+        // Original: "Statuswechsel: Robert Skov (33158) ist jetzt VERLETZT"
+        // Ziel: "● Robert Skov ist jetzt VERLETZT" mit klickbarem Spielernamen
+        let text = item.text;
+        // Player-ID extrahieren (in Klammern)
+        const idMatch = text.match(/\((\d+)\)/);
+        const playerId = idMatch ? idMatch[1] : null;
+        // "Statuswechsel: " entfernen
+        text = text.replace(/^Statuswechsel:\s*/, '');
+        // ID in Klammern entfernen
+        text = text.replace(/\s*\(\d+\)/, '');
+        // Spielername verlinken (steht vor "ist jetzt/wieder")
+        const nameMatch = text.match(/^([^\s]+(?:\s+[^\s]+)*)\s+ist\s+(?:jetzt|wieder)/);
+        if (nameMatch && playerId) {
+            const playerName = nameMatch[1];
+            const playerLink = makePlayerLink(playerName, playerId);
+            text = text.replace(playerName, playerLink);
+        }
+        // Status-Dot HINZUFÜGEN – erst nach dem Link ist aufgebaut, damit der
+        // Dot nicht innerhalb des <a>-Tags landet (kein visueller Strich/Rand).
+        const statusMatch = text.match(/ist (?:jetzt|wieder) ([A-Z_ÄÖÜ]+)/);
+        if (statusMatch) {
+            const status = statusMatch[1];
+            const dot = getStatusDot(status);
+            text = `${dot} ${text}`;
+        }
+        return text;
+    }
+    return item.text;
+}
+
+// ===== Filter: liefert für einen Tag die gefilterten News (oder null = Tag ausblenden) =====
+// ===== Filter: liefert für einen Tag die gefilterten News (oder null = Tag ausblenden) =====
+function filterDayNews(day) {
+    const term = searchFilter;
+    const selUser = userFilterVal;
+    const selUserName = selUser ? userMap.get(selUser) : '';
+    const selType = typeFilter;
+
+    // Vor-Filter: POSITIONSWECHSEL mit unbekannter alter Position entfernen
+    let news = (day.news || []).filter(item => {
+        if (item.art === 'POSITIONSWECHSEL') {
+            try {
+                const d = JSON.parse(item.text);
+                const oldPos = (d.oldPos || '').toUpperCase().trim();
+                // Nur wenn oldPos UNBEKANNT/UNKNOWN ist, filtern
+                if (oldPos === '' || oldPos === 'UNBEKANNT' || oldPos === 'UNKNOWN') {
+                    return false;
+                }
+            } catch (e) {
+                // Bei JSON-Fehler: filtern
+                return false;
+            }
+        }
+        return true;
+    });
+
+    // Haupt-Filter
+    news = news.filter(item => {
+        // Newstyp-Filter
+        if (selType && item.art !== selType) return false;
+        // Textsuche (Roh-Text + Art)
+        if (term) {
+            const haystack = (item.text + ' ' + item.art).toLowerCase();
+        }
+        // User-Filter: Name/ID im Text, oder Owner des Spielers
+        if (selUser) {
+            const matchUser = item.text.includes(selUserName) ||
+                              item.text.includes(selUser) ||
+                              (item.text.includes('"playerId":') &&
+                                (() => {
+                                    try {
+                                        const d = JSON.parse(item.text);
+                                        const pid = d.playerId != null ? String(d.playerId) : (d.playerID != null ? String(d.playerID) : '');
+                                        if (pid && ownersMap.get(pid) === selUserName) return true;
+                                        // bei ELFDESTAGES: Array
+                                        if (Array.isArray(d)) {
+                                            return d.some(p => String(p.playerId) === selUser || ownersMap.get(String(p.playerId)) === selUserName);
+                                        }
+                                        return false;
+                                    } catch (e) { return false; }
+                                })());
+        }
+        return true;
+    });
+
+    // Sonderfall: Wenn nach Filtern nur noch 0 oder 1 POSITIONSWECHSEL übrig sind, diese komplett ausblenden
+    const posChanges = news.filter(n => n.art === 'POSITIONSWECHSEL');
+    if (posChanges.length <= 1) {
+        news = news.filter(n => n.art !== 'POSITIONSWECHSEL');
+    }
+
+    return news.length > 0 ? news : null;
+}
+
+function applyAllFilters() {
+    filteredNewsDays = [];
+    for (const day of allNewsDays) {
+        const news = filterDayNews(day);
+        if (news !== null) {
+            filteredNewsDays.push({ date: day.date, news: news });
+        }
+    }
+    renderNewsDayList();
+    // falls aktuell gewählter Tag noch da ist, Detail neu rendern
+    if (selectedDay) {
+        const stillThere = filteredNewsDays.find(d => d.date === selectedDay.date);
+        if (stillThere) {
+            selectedDay = stillThere;
+            renderNewsDetail(selectedDay);
+        }
+    }
+}
+
+// ===== Filter-UI setup =====
+function setupNewsFilters() {
+    // Dropdowns befüllen
+    const typeSel = document.getElementById('newsTypeFilter');
+    const userSel = document.getElementById('userFilter');
+    const resetBtn = document.getElementById('resetFilters');
+
+    if (typeSel) {
+        [...allTypes].sort((a, b) => a.localeCompare(b)).forEach(type => {
+            const opt = document.createElement('option');
+            opt.value = type;
+            opt.textContent = type;
+            typeSel.appendChild(opt);
+        });
+        typeSel.addEventListener('change', () => {
+            typeFilter = typeSel.value;
+            applyAllFilters();
+        });
+    }
+
+    if (userSel) {
+        allUsers.sort((a, b) => a.name.localeCompare(b.name)).forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.id;
+            opt.textContent = u.name;
+            userSel.appendChild(opt);
+        });
+        userSel.addEventListener('change', () => {
+            userFilterVal = userSel.value;
+            applyAllFilters();
+        });
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            const search = document.getElementById('newsSearch');
+            if (search) search.value = '';
+            if (typeSel) typeSel.value = '';
+            if (userSel) userSel.value = '';
+            searchFilter = '';
+            typeFilter = '';
+            userFilterVal = '';
+            applyAllFilters();
+        });
+    }
+
+    // Textsuche
+    const searchInput = document.getElementById('newsSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            searchFilter = e.target.value.toLowerCase();
+            applyAllFilters();
+        });
+    }
+}
+
+async function initNewsPage() {
+    try {
+        const response = await fetch(DATA_URLS.news);
+        const newsData = await response.json();
+        allNewsDays = (newsData.newsDB || []).sort((a, b) => {
+            // DD.MM.YYYY -> YYYYMMDD für Vergleich
+            const parse = d => {
+                const [day, month, year] = d.date.split('.');
+                return parseInt(year + month + day, 10);
+            };
+            return parse(b) - parse(a); // absteigend: neueste zuerst
         });
 
-        if (!loadMore) {
-            newsPagination.newsList = newsList;
-            newsPagination.renderedDays = 0;
-            newsPagination.batchSize = getNewsBatchSize();
-            newsPagination.bottomTriggered = false;
-        }
+        // Typen + Spieler sammeln
+        allNewsDays.forEach(day => {
+            (day.news || []).forEach(n => allTypes.add(n.art));
+        });
 
-        if (newsPagination.newsList.length === 0) {
-            const newsListDiv = document.getElementById('news-list');
-            if (newsListDiv) {
-                newsListDiv.innerHTML = '<div style="padding:16px; color:#888;">Keine News vorhanden.</div>';
-            }
-            newsPagination.loading = false;
-            return;
-        }
+        // Initial: alle News anzeigen (Filter werden danach angewendet)
+        filteredNewsDays = allNewsDays.map(day => {
+            const filtered = filterDayNews(day);
+            return filtered ? { date: day.date, news: filtered } : null;
+        }).filter(d => d !== null);
 
-        if (newsPagination.loading || newsPagination.renderedDays >= newsPagination.newsList.length) {
-            return;
-        }
-
-        newsPagination.loading = true;
-        const visibleNews = newsPagination.newsList.slice(
-            0,
-            newsPagination.renderedDays + newsPagination.batchSize
-        );
-        newsPagination.renderedDays = visibleNews.length;
-
-        let html = '';
-        let errorCount = 0;
-        let elfContainersToUpdate = [];
-
-        for (const day of visibleNews) {
-            const newsForDisplay = day.news.filter(n => n.art !== 'OWNERCHANGE' && n.art !== 'UNBESTIMMT');
-
-            const grouped = {};
-            for (const news of newsForDisplay) {
-                if (!grouped[news.art]) {
-                    grouped[news.art] = [];
+        // User + Owners laden (best-effort, Filter brauchen sie)
+        await Promise.all([
+            (async () => {
+                try {
+                    const r = await fetch(DATA_URLS.users);
+                    const userData = await r.json();
+                    allUsers = [];
+                    userData.forEach(userEntry => {
+                        if (userEntry.user && userEntry.user.id != null) {
+                            userMap.set(String(userEntry.user.id), userEntry.user.name);
+                            allUsers.push({ id: String(userEntry.user.id), name: userEntry.user.name });
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Userdaten nicht geladen (Filter beschränkt):', e.message);
                 }
-                const isDuplicate = grouped[news.art].some(existingNews =>
-                    existingNews.text === news.text &&
-                    existingNews.date === news.date
-                );
-                if (!isDuplicate) {
-                    grouped[news.art].push(news);
+            })(),
+            (async () => {
+                try {
+                    const r = await fetch(DATA_URLS.playerToUser);
+                    const playerToUserMap = await r.json();
+                    (Array.isArray(playerToUserMap) ? playerToUserMap : []).forEach(item => {
+                        const keys = Object.keys(item);
+                        if (keys.length === 1) {
+                            ownersMap.set(keys[0], userMap.get(String(item[keys[0]])) || '');
+                        }
+                    });
+                } catch (e) {
+                    console.warn('PlayerToUser nicht geladen:', e.message);
                 }
+            })()
+        ]);
+
+        await loadClubsData();
+
+        // KPI-Kacheln befüllen (News-Dashboard)
+        updateNewsKpis();
+
+        // Points-DB & Spieler-DB vorab laden (best-effort)
+        try {
+            if (typeof window.getPointsDb === 'function') {
+                _newsPointsDb = await window.getPointsDb();
+                console.log('Points-DB loaded:', _newsPointsDb ? _newsPointsDb.length : 0, 'entries');
             }
-
-            const groupedNewsCount = Object.values(grouped).reduce((count, entries) => count + entries.length, 0);
-            html += `<div class="news-day"><div class="news-date"><span>${day.date}</span><span class="news-day-count">${groupedNewsCount} ${groupedNewsCount === 1 ? 'Meldung' : 'Meldungen'}</span></div>`;
-
-            const orderedArts = Object.keys(grouped).sort((a, b) => {
-                const orderA = newsArtOrder.indexOf(a);
-                const orderB = newsArtOrder.indexOf(b);
-                if (orderA === -1 && orderB === -1) return a.localeCompare(b);
-                if (orderA === -1) return 1;
-                if (orderB === -1) return -1;
-                return orderA - orderB;
-            });
-
-            for (const art of orderedArts) {
-                const [icon, label] = newsArtLabels[art] || ['📰', art];
-                const defaultCollapsed = collapsedByDefault.has(art) && orderedArts.length > 1;
-                const collapsedClass = defaultCollapsed ? ' collapsed' : '';
-                html += `<div class="news-art-collapsible${collapsedClass}" data-news-art="${art}">
-                    <div class="news-art-header" onclick="toggleArtSection(this)">
-                        <span class="toggle-icon">▼</span>
-                        <span class="news-art-icon" aria-hidden="true">${icon}</span>
-                        <span class="news-art-title">${label}</span>
-                        <span class="news-art-count">${grouped[art].length}</span>
-                    </div>
-                    <div class="news-art-content${collapsedClass}">
-                        <ul class="news-list-ul">`;
-
-                for (const news of grouped[art]) {
-                    let text = '';
-                    try {
-                        if (art === 'TRANSFER') {
-                            try {
-                                const obj = JSON.parse(news.text);
-                                const pid = obj.playerId || news.playerId || null;
-                                const sellerLink = obj.seller === 'Computer' ? `<span class="computer-name">${obj.seller}</span>` : `<a class="user-name" href="${getUseruebersichtUrl(obj.seller)}">${obj.seller}</a>`;
-                                const buyerLink = obj.buyer === 'Computer' ? `<span class="computer-name">${obj.buyer}</span>` : `<a class="user-name" href="${getUseruebersichtUrl(obj.buyer)}">${obj.buyer}</a>`;
-                                text = `${linkPlayer(pid, obj.playerName)} von <b class="transfer-user">${sellerLink}</b> zu <b class="transfer-user">${buyerLink}</b> für <b>${obj.price.toLocaleString('de-DE')} €</b> <span class="market-value">(Wert: ${obj.playerValue.toLocaleString('de-DE')} €)</span>`;
-                            } catch (e) {
-                                addDebug('[renderNews] TRANSFER Parse-Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'TRANSFER_STORNO') {
-                            try {
-                                const obj = JSON.parse(news.text);
-                                const pid = obj.playerId || news.playerId || null;
-                                const seller = obj.seller || 'Unbekannt';
-                                const buyerLink = obj.buyer === 'Computer'
-                                    ? `<span class="computer-name">${obj.buyer}</span>`
-                                    : `<a class="user-name" href="${getUseruebersichtUrl(obj.buyer)}">${obj.buyer}</a>`;
-                                const sellerLink = seller === 'Computer'
-                                    ? `<span class="computer-name">${seller}</span>`
-                                    : `<a class="user-name" href="${getUseruebersichtUrl(seller)}">${seller}</a>`;
-                                text = `↩️ Transfer von <b class="transfer-user">${sellerLink}</b> zu <b class="transfer-user">${buyerLink}</b> storniert: ${linkPlayer(pid, obj.playerName)} (${Number(obj.price).toLocaleString('de-DE')} €)`;
-                            } catch (e) {
-                                addDebug('[renderNews] TRANSFER_STORNO Parse-Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'USERPOINTS') {
-                            try {
-                                const obj = JSON.parse(news.text);
-                                const userLink = obj.userName === 'Computer' ? `<span class="computer-name">${obj.userName}</span>` : `<a class="user-name" href="${getUseruebersichtUrl(obj.userName)}">${obj.userName}</a>`;
-                                text = `<div class="player-entry"><b class="transfer-user">${userLink}</b> - <span class="points">${obj.gamedayPoints} Pkt.</span> (Gesamt: ${obj.totalPoints} Pkt.)</div>`;
-                            } catch (e) {
-                                addDebug('[renderNews] USERPOINTS Parse-Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'SPIELERSTATUS') {
-                            try {
-                                text = await renderSpielerstatusNews(news);
-                            } catch (e) {
-                                addDebug('[renderNews] SPIELERSTATUS Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'VEREINSWECHSEL') {
-                            try {
-                                try {
-                                    const obj = JSON.parse(news.text);
-                                    const oldClub = (obj.oldClub ?? '').toString().trim();
-                                    const newClub = (obj.newClub ?? '').toString().trim();
-                                    const oldClubName = getClubName(oldClub);
-                                    const newClubName = getClubName(newClub);
-                                    const pid = obj.playerId || news.playerId || null;
-
-                                    if ((oldClub === '0' && newClub === '0') || (!oldClubName && !newClubName)) {
-                                        text = `${linkPlayer(pid, obj.playerName)} wechselt außerhalb der Bundesliga`;
-                                    } else if (!oldClubName && newClubName) {
-                                        text = `${linkPlayer(pid, obj.playerName)} wechselt zu <b>${newClubName}</b>`;
-                                    } else if (oldClubName && !newClubName) {
-                                        text = `${linkPlayer(pid, obj.playerName)} verlässt von <b>${oldClubName}</b> die Bundesliga`;
-                                    } else {
-                                        text = `${linkPlayer(pid, obj.playerName)} wechselt von <b>${oldClubName}</b> zu <b>${newClubName}</b>`;
-                                    }
-                                } catch (jsonErr) {
-                                    const regex = /^Vereinswechsel:\s(.+?)\s\(/;
-                                    const match = regex.exec(news.text);
-                                    if (match) {
-
-                                        text = `Vereinswechsel: ${linkPlayer(news.playerId, match[1])}`;
-
-                                    } else {
-                                        text = news.text;
-                                    }
-                                }
-                            } catch (e) {
-                                addDebug('[renderNews] VEREINSWECHSEL Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'POSITIONSWECHSEL') {
-                            try {
-                                try {
-                                    const obj = JSON.parse(news.text);
-                                    // Skip if oldPos or newPos is UNBEKANNT/UNKNOWN
-                                    const oldPos = (obj.oldPos || '').toString().toUpperCase();
-                                    const newPos = (obj.newPos || '').toString().toUpperCase();
-                                    if (oldPos === 'UNBEKANNT' || oldPos === 'UNKNOWN' ||
-                                        newPos === 'UNBEKANNT' || newPos === 'UNKNOWN') {
-                                        addDebug('[renderNews] POSITIONSWECHSEL übersprungen (UNBEKANNT): ' + news.text);
-                                        continue;
-                                    }
-                                    const pid = obj.playerId || news.playerId || null;
-                                    text = `${linkPlayer(pid, obj.playerName)} wechselt von <b>${obj.oldPos}</b> zu <b>${obj.newPos}</b>`;
-                                } catch (e) {
-                                    // Fallback: skip if text contains UNBEKANNT/UNKNOWN
-                                    if (/UNBEKANNT|UNKNOWN/i.test(news.text)) {
-                                        addDebug('[renderNews] POSITIONSWECHSEL übersprungen (UNBEKANNT im Text): ' + news.text);
-                                        continue;
-                                    }
-                                    text = news.text;
-                                }
-                            } catch (e) {
-                                addDebug('[renderNews] POSITIONSWECHSEL Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'NEW_PLAYER') {
-                            try {
-                                const regex = /^Neuer Spieler:\s(.+?)\s\(ID: (\d+)\)$/;
-                                const match = regex.exec(news.text);
-                                if (match) {
-                                    text = `Neuer Spieler: ${linkPlayer(news.playerId, match[1])} (ID: ${match[2]})`;
-                                } else {
-                                    addDebug('[renderNews] NEW_PLAYER Regex match failed');
-                                    text = news.text;
-                                }
-                            } catch (e) {
-                                addDebug('[renderNews] NEW_PLAYER Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else if (art === 'ELFDESTAGES') {
-                            try {
-                                const players = JSON.parse(news.text);
-
-                                const positionOrder = {
-                                    'keeper': 1,
-                                    'defender': 2,
-                                    'midfielder': 3,
-                                    'striker': 4
-                                };
-
-                                players.sort((a, b) => positionOrder[a.position] - positionOrder[b.position]);
-
-                                const containerId = `elf-${day.date}-${Math.random().toString(36).substr(2, 9)}`;
-
-                                text = `<div class="top11-container" id="${containerId}" style="text-align: left; padding: 10px;">
-                                    <h3 style="margin-bottom: 10px;">🏆 Elf des Tages</h3>`;
-
-                                let currentPosition = '';
-                                players.forEach((player) => {
-                                    if (currentPosition !== player.position) {
-                                        if (currentPosition !== '') text += '</div>';
-                                        currentPosition = player.position;
-                                        const positionIcons = {
-                                            'keeper': '🧤',
-                                            'defender': '🛡️',
-                                            'midfielder': '⚡',
-                                            'striker': '⚽'
-                                        };
-                                        const positionNames = {
-                                            'keeper': 'Torwart',
-                                            'defender': 'Abwehr',
-                                            'midfielder': 'Mittelfeld',
-                                            'striker': 'Sturm'
-                                        };
-                                        text += `<div class="position-group" style="margin-bottom: 10px;">
-                                            <h4 style="margin: 8px 0 6px 0;">${positionIcons[player.position]} ${positionNames[player.position]}</h4>`;
-                                    }
-
-                                    text += `<div class="elf-player-entry" style="margin-bottom: 12px; padding: 8px; background: #f9f9f9; border-radius: 4px;">
-                                        ${linkPlayer(player.playerId, player.playerName)} - 
-                                        <span class="points">${player.punkte} Pkt.</span> 
-                                        (<span class="owner-name" data-owner-id="${player.owner}">Laden...</span>)
-                                    </div>`;
-                                });
-                                text += '</div></div>';
-
-                                elfContainersToUpdate.push({
-                                    containerId: containerId,
-                                    players: players
-                                });
-
-                            } catch (e) {
-                                addDebug('[renderNews] ELFDESTAGES Fehler: ' + e.message);
-                                text = news.text;
-                                errorCount++;
-                            }
-                        }
-                        else {
-                            text = news.text;
-                        }
-
-                    } catch (e) {
-                        addDebug('[renderNews] Unerwarteter Fehler bei News: ' + e.message);
-                        text = news.text;
-                        errorCount++;
-                    }
-
-                    html += `<li class="news-list-li">${text}</li>`;
-                }
-                html += `</ul></div></div>`;
+        } catch (e) {
+            console.warn('Points-DB vorabladen fehlgeschlagen:', e.message);
+        }
+        try {
+            if (typeof window.getPlayerDb === 'function') {
+                _newsPlayerDb = await window.getPlayerDb();
+                console.log('Player-DB loaded:', _newsPlayerDb ? _newsPlayerDb.length : 0, 'entries');
             }
-            html += `</div>`;
+        } catch (e) {
+            console.warn('Spieler-DB vorabladen fehlgeschlagen:', e.message);
         }
 
-        const newsListDiv = document.getElementById('news-list');
-        if (newsListDiv) {
-            newsListDiv.innerHTML = html || '<div style="padding:16px; color:#888;">Keine News vorhanden.</div>';
-            newsListDiv.style.display = '';
-            initNewsPagination();
-            newsPagination.loading = false;
-            addDebug('[renderNews] Erfolgreich gerendert mit ' + errorCount + ' Fehlern');
+        setupNewsFilters();
+        renderNewsDayList();
 
-            requestAnimationFrame(() => {
-                elfContainersToUpdate.forEach(async (item) => {
-                    const container = document.getElementById(item.containerId);
-                    if (container) {
-                        const ownerSpans = container.querySelectorAll('.owner-name');
-                        for (let i = 0; i < item.players.length; i++) {
-                            const ownerId = item.players[i].owner;
-                            try {
-                                // Besitzer-Name als Link zur Userübersicht rendern
-                                const linkHtml = await getUserLink(ownerId);
-                                if (ownerSpans[i]) {
-                                    ownerSpans[i].outerHTML = linkHtml;
-                                }
-                            } catch (e) {
-                                addDebug('[renderNews] Fehler beim Laden von Owner ' + ownerId + ': ' + e);
-                                if (ownerSpans[i]) {
-                                    ownerSpans[i].textContent = 'Unbekannt';
-                                }
-                            }
-                        }
-                    }
-                });
-            });
-        } else {
-            addDebug('[renderNews] FEHLER: news-list nicht gefunden!');
+        if (window.innerWidth > 760 && filteredNewsDays.length > 0) {
+            selectNewsDay(filteredNewsDays[0].date);
         }
-
     } catch (error) {
-        newsPagination.loading = false;
-        addDebug('[renderNews] Kritischer Fehler: ' + error.message);
-        const newsListDiv = document.getElementById('news-list');
-        if (newsListDiv) {
-            newsListDiv.innerHTML = '<div style="padding:16px; color:#e53935;">Fehler: ' + error.message + '</div>';
+        console.error('Error initNewsPage:', error);
+        const errorEl = document.getElementById('errorState');
+        if (errorEl) {
+            errorEl.style.display = 'block';
+            const msg = document.getElementById('errorMessage');
+            if (msg) msg.textContent = error.message;
         }
     }
 }
+
+
+
+async function loadClubsData() {
+    try {
+        const response = await fetch(DATA_URLS.clubs);
+        const clubsData = await response.json();
+        clubsMap = new Map(clubsData.map(club => [club.id.toString(), club.name]));
+    } catch (error) {
+        console.error('Error loading clubs:', error);
+    }
+}
+
+function getClubName(clubId) {
+    if (!clubId) return null;
+    return clubsMap.get(String(clubId).trim()) || null;
+}
+
+function renderNewsDayList() {
+    const listDiv = document.getElementById('newsDayList');
+    if (!listDiv) return;
+
+    if (filteredNewsDays.length === 0) {
+        listDiv.innerHTML = `<div style="padding:24px; text-align:center; color:var(--muted); font-size:var(--fs-sm);">Keine News gefunden.</div>`;
+        return;
+    }
+
+    listDiv.innerHTML = filteredNewsDays.map(day => {
+        const isSelected = selectedDay && selectedDay.date === day.date;
+        const totalNews = day.news.length;
+
+        const typeCounts = {};
+        day.news.forEach(n => {
+            typeCounts[n.art] = (typeCounts[n.art] || 0) + 1;
+        });
+
+        const artColors = {
+            'ELFDESTAGES':     '#3b82f6',
+            'NEW_PLAYER':      '#f59e0b',
+            'TRANSFER':        '#10b981',
+            'TRANSFER_STORNO': '#ef4444',
+            'POSITIONSWECHSEL':'#f97316',
+            'SPIELERSTATUS':   '#9734f3',
+            'USERPOINTS':      '#06b6d4',
+            'VEREINSWECHSEL':  '#22c55e',
+            'OWNERCHANGE':     '#ec4899'
+        };
+
+        const typeSummary = Object.entries(typeCounts).map(([art, count]) => {
+            let c = artColors[art] || "var(--accent)";
+            // ELFDESTAGES + POSITIONSWECHSEL im selben Tag -> Lila
+            if (art === "ELFDESTAGES" && typeCounts["POSITIONSWECHSEL"]) {
+                c = "#a855f7";
+            }
+            return '<span style="color:' + c + '; font-weight:700;">' + art + '</span>: ' + count;
+        }).join(" \u2022 ");
+        let firstPreview = '';
+        try {
+            const first = day.news[0];
+            if (first && first.text.startsWith('{')) {
+                const d = JSON.parse(first.text);
+                if (Array.isArray(d)) firstPreview = `${d.length} Elfdestage`;
+                else if (d.playerName) { firstPreview = d.playerName + (d.buyer ? (d.seller ? ': ' + d.seller + ' → ' + d.buyer : '') : (d.userName ? d.userName : '')); }
+                else firstPreview = first.text.substring(0, 50);
+            } else {
+                firstPreview = first ? first.text.replace(/^Statuswechsel:\s*/, '').replace(/\s*\(\d+\)/, '') : '';
+            }
+        } catch (e) {
+            firstPreview = day.news[0]?.text || '';
+        }
+        if (firstPreview.length > 45) firstPreview = firstPreview.substring(0, 45) + '…';
+
+        return `
+            <button type="button" class="em-item ${isSelected ? 'is-on' : ''}" onclick="selectNewsDay('${day.date}', true)">
+                <div class="av" style="background:var(--accent-soft); color:var(--accent-text); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10px; width:36px; height:36px; border-radius:8px; border:1px solid var(--line);">
+                    ${totalNews}
+                </div>
+                <span class="cell__text">
+                    <span class="em-item__top">
+                        <b>${day.date}</b>
+                        <small>${totalNews} News</small>
+                    </span>
+                    <span class="em-item__subj" style="color:var(--muted); font-size:var(--fs-sm); font-weight:500;">${typeSummary}</span>
+                </span>
+            </button>
+        `;
+    }).join('');
+}
+
+function selectNewsDay(date, scrollToDetail = false) {
+    // in gefilterter Liste suchen, sonst in original
+    let day = filteredNewsDays.find(d => d.date === date) || allNewsDays.find(d => d.date === date);
+    if (!day) return;
+    selectedDay = day;
+    renderNewsDayList();
+    renderNewsDetail(day);
+    if (scrollToDetail) {
+        const detail = document.getElementById('newsDetail');
+        if (window.innerWidth <= 760) {
+            detail?.focus({ preventScroll: true });
+            detail?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            document.querySelector('.em-item.is-on')?.focus();
+        }
+    }
+
+    if (window.innerWidth <= 760) {
+        const em = document.querySelector('.em');
+        if (em) em.classList.add('has-msg');
+    }
+}
+
+async function renderNewsDetail(day) {
+    const detailDiv = document.getElementById('newsDetail');
+    if (!detailDiv) return;
+
+    let html = `
+        <div class="em-read card card--flush" style="padding: 20px;">
+            <div class="em-read__bar" style="border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:16px;">
+                <div class="em-read__subj">${day.date}</div>
+            </div>
+    `;
+
+    // Gruppieren nach Art
+    const grouped = {};
+    day.news.forEach(n => {
+        if (!grouped[n.art]) grouped[n.art] = [];
+        grouped[n.art].push(n);
+    });
+
+    // Sort: TRANSFER zuerst, danach alphabetisch
+    const sortedArts = Object.keys(grouped).sort((a, b) => {
+        if (a === 'TRANSFER') return -1;
+        if (b === 'TRANSFER') return 1;
+        return a.localeCompare(b);
+    });
+
+    if (sortedArts.length === 0) {
+        html += `<div style="padding: 24px; text-align: center; color: var(--muted);">Keine News für diesen Tag.</div>`;
+    } else {
+        for (const art of sortedArts) {
+            const items = grouped[art];
+            // Zwei Typen umbenennen
+            let displayName = art;
+            if (art === 'ELFDESTAGES') displayName = 'ELF DES TAGES';
+            if (art === 'NEW_PLAYER') displayName = 'NEUER SPIELER';
+
+            // Badge: bei ELFDESTAGES Gesamtpunkte, sonst Anzahl
+            let badgeText = items.length;
+            if (art === 'ELFDESTAGES') {
+                let elfTotal = 0;
+                try {
+                    items.forEach(pItem => {
+                        const d = JSON.parse(pItem.text);
+                        if (Array.isArray(d)) elfTotal += d.reduce((s, p) => s + (Number(p.punkte) || 0), 0);
+                    });
+                } catch (e) { }
+                badgeText = elfTotal + ' Pkt.';
+            }
+
+            // Rubrik-spezifische Farbe (Farbliche Trennung der Rubriken)
+            const artColors = {
+                'ELFDESTAGES':     { accent: '#3b82f6', soft: 'rgba(245,158,11,0.12)' },
+                'NEW_PLAYER':      { accent: '#f59e0b', soft: 'rgba(34,197,94,0.12)' },
+                'TRANSFER':        { accent: '#10b981', soft: 'rgba(59,130,246,0.12)' },
+                'TRANSFER_STORNO': { accent: '#ef4444', soft: 'rgba(239,68,68,0.12)' },  // STORNO rot
+                'POSITIONSWECHSEL':{ accent: '#f97316', soft: 'rgba(168,85,247,0.12)' },  // Lila, andere Farbe
+                'SPIELERSTATUS':   { accent: '#9734f3', soft: 'rgba(249,115,22,0.12)' },
+                'USERPOINTS':      { accent: '#06b6d4', soft: 'rgba(6,182,212,0.12)' },
+                'VEREINSWECHSEL':  { accent: '#22c55e', soft: 'rgba(16,185,129,0.12)' },
+                'OWNERCHANGE':     { accent: '#ec4899', soft: 'rgba(236,72,153,0.12)' }
+            };
+            const col = artColors[art] || { accent: 'var(--accent)', soft: 'var(--accent-soft)' };
+
+            html += `
+                <div class="card card--flush news-art-card" style="margin-bottom: 16px; overflow:hidden; border:1px solid var(--line);">
+                    <div class="news-art-collapsible" style="margin-bottom: 0;">
+                        <div style="padding: 12px 16px; border-bottom:1px solid var(--line); font-weight:700; color:${col.accent}; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="this.parentNode.querySelector('ul').classList.toggle('collapsed');">
+                            <span style="display:flex; align-items:center; gap:8px;">${displayName}</span>
+                            <span class="badge" style="background:${col.soft}; color:${col.accent}; padding:2px 8px; border-radius:12px;">${badgeText}</span>
+                        </div>
+                        <ul class="news-art-list" style="list-style:none; padding:0; margin:0;">
+            `;
+
+            for (const item of items) {
+                let itemText = '';
+                try {
+                    itemText = renderItemText(item);
+                } catch (e) {
+                    itemText = item.text;
+                }
+                html += `
+                    <li style="padding: 10px 16px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-md); color:var(--ink-2); line-height:1.5;">
+                        ${itemText}
+                    </li>
+                `;
+            }
+
+            html += `</ul></div></div>`;
+        }
+    }
+
+    html += `</div>`;
+    detailDiv.innerHTML = html;
+
+    // ELFDESTAGES: Namensspalte buendig ueber alle Positionen
+    // (Breite = laengster Name + kleiner Puffer)
+    requestAnimationFrame(() => {
+        const groupsEl = detailDiv.querySelector('.elfdestages-groups');
+        const container = groupsEl || detailDiv;
+        const nameEls = container.querySelectorAll('.elfdestages-player__name');
+        let maxW = 0;
+        nameEls.forEach(el => {
+            const w = el.scrollWidth || el.offsetWidth || 0;
+            if (w > maxW) maxW = w;
+        });
+        if (maxW > 0) {
+            const newW = (maxW + 10) + 'px';
+            container.style.setProperty('--elf-name-w', newW);
+            console.log('[ELFDESTAGES] name width set to', newW, '(' + nameEls.length + ' names measured)');
+        } else {
+            console.warn('[ELFDESTAGES] no names measured for width');
+        }
+    });
+}
+
+// ===== News-Dashboard KPIs (kpiTotalNews / kpiNewsToday / kpiTransfers) =====
+function updateNewsKpis() {
+    const elTotal = document.getElementById('kpiTotalNews');
+    const elToday = document.getElementById('kpiNewsToday');
+    const elTransfers = document.getElementById('kpiTransfers');
+    if (!elTotal && !elToday && !elTransfers) return;
+
+    const todayStr = getLocalDateStr();
+    let todayCount = 0;
+    let transferCount = 0;
+
+    allNewsDays.forEach(day => {
+        (day.news || []).forEach(n => {
+            if (n.art === 'TRANSFER' || n.art === 'TRANSFER_STORNO') transferCount++;
+            if (day.date === todayStr) todayCount++;
+        });
+    });
+
+    const total = allNewsDays.reduce((sum, day) => sum + (day.news || []).length, 0);
+
+    if (elTotal) elTotal.textContent = total;
+    if (elToday) elToday.textContent = todayCount;
+    if (elTransfers) elTransfers.textContent = transferCount;
+}
+
+// Retry-Button
+const retryBtn = document.getElementById('retryBtn');
+if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+        document.getElementById('errorState').style.display = 'none';
+        initNewsPage();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initNewsPage();
+});

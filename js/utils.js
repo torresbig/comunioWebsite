@@ -23,6 +23,11 @@ window.hasFinanceAccess = function() {
  */
 function addDebug(message) {
   const debugDiv = document.getElementById('floatingDebugContent');
+  if (!debugDiv) {
+    // Fallback: Debug-Ausgabe in die Konsole, wenn das Element nicht existiert
+    console.log('[Debug]', message);
+    return;
+  }
   debugDiv.innerHTML += `<div>${new Date().toLocaleTimeString()}: ${message}</div>`;
   debugDiv.scrollTop = debugDiv.scrollHeight;
 }
@@ -325,7 +330,7 @@ function getUseruebersichtUrl(username) {
   if (typeof ACTIVE_WEBSITE_URLS !== 'undefined' && ACTIVE_WEBSITE_URLS.useruebersichtUrl) {
     baseUrl = ACTIVE_WEBSITE_URLS.useruebersichtUrl;
   } else if (typeof WEBSITE_URLS !== 'undefined' && WEBSITE_URLS.useruebersichtUrl) {
-    baseUrl = WEBSITE_URLS.useruebersichtUrl;
+    baseUrl = getLokalOderGitURL(WEBSITE_URLS.useruebersichtUrl, 'useruebersicht.html');
   } else {
     baseUrl = 'useruebersicht.html';
   }
@@ -943,3 +948,64 @@ function getMergedPlayerPool(playerDb) {
   addPlayers(getNotInLigaPlayers());
   return pool;
 }
+
+// ===== Globals für andere Skripte (news.js, useruebersicht.js, playerPage.js etc.) =====
+window.getPointsDb = getPointsDb;
+window.getPointsEntriesForPlayer = getPointsEntriesForPlayer;
+window.getPointsLastProcessedMatchday = getPointsLastProcessedMatchday;
+window.getPlayerSpieltagspunkte = getPlayerSpieltagspunkte;
+window.getPlayerDb = getPlayerDb;
+window.getPlayerNameById = getPlayerNameById;
+window.getMergedPlayerPool = getMergedPlayerPool;
+window.getNotInLigaPlayers = getNotInLigaPlayers;
+window.getPlayerStatus = getPlayerStatus;
+window.getPlayerStatusEntry = getPlayerStatusEntry;
+window.getStatusClass = getStatusClass;
+window.getLogoFileName = getLogoFileName;
+
+async function renderTableSparklines(players, container = document) {
+    try {
+        const db = await getPointsDb();
+        const pointsMap = db && db.pointsMap ? db.pointsMap : db;
+        players.forEach(player => {
+            const cell = container.querySelector(`.sparkline-cell[data-player-id="${player.id}"]`);
+            if (!cell) return;
+            const found = pointsMap[String(player.id)] ?? pointsMap[player.id] ?? pointsMap[Number(player.id)];
+            const entries = Array.isArray(found) ? found : (found ? Object.entries(found).map(([key, v]) => ({ ...v, key })) : []);
+            if (entries.length === 0) {
+                cell.innerHTML = '<span class="muted" style="font-size: var(--fs-2xs);">—</span>';
+                return;
+            }
+            entries.sort((a, b) => Number(a.key) - Number(b.key));
+            const last10 = entries.slice(-10);
+            const values = last10.map(e => Number(e.points) || 0);
+            const maxV = Math.max(...values, 1);
+            const minV = Math.min(...values, 0);
+            const range = Math.max(maxV - minV, 1);
+            const barCount = last10.length;
+            const barGap = 6;
+            // Dynamische Balkenbreite: füllt ~176px (200px Zelle minus Padding), egal ob 5 oder 10 Spieltage
+            const availableWidth = 176;
+            const barWidth = Math.max(6, Math.floor((availableWidth - (barCount - 1) * barGap) / barCount));
+            const totalWidth = barCount * barWidth + (barCount - 1) * barGap;
+            const barsHtml = values.map((v, i) => {
+                const h = Math.max(4, (v - minV) / range * 34);
+                const x = i * (barWidth + barGap);
+                const tip = `${last10[i].key}. Spieltag - ${v} Punkte`;
+                return `<rect x="${x}" y="${40 - h}" width="${barWidth}" height="${h}" fill="var(--accent)" rx="2"><title>${tip}</title></rect>`;
+            }).join('');
+            const labelsHtml = last10.map((e, i) => {
+                const x = i * (barWidth + barGap) + barWidth / 2;
+                return `<text x="${x}" y="50" text-anchor="middle" font-size="8px" fill="var(--muted)" font-family="Urbanist, sans-serif">${Number(e.points) || 0}</text>`;
+            }).join('');
+            cell.innerHTML = `<svg width="${totalWidth}" height="48" viewBox="0 0 ${totalWidth} 48" xmlns="http://www.w3.org/2000/svg">${barsHtml}${labelsHtml}</svg>`;
+        });
+    } catch (e) {
+        addDebug('Sparkline-Fehler: ' + e.message);
+        players.forEach(player => {
+            const cell = container.querySelector(`.sparkline-cell[data-player-id="${player.id}"]`);
+            if (cell) cell.innerHTML = '<span class="muted" style="font-size: var(--fs-2xs);">—</span>';
+        });
+    }
+}
+

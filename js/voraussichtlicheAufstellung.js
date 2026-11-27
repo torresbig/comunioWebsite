@@ -18,9 +18,11 @@ let playersMap = new Map();      // comunioPlayerId -> Spielerdatenbank-Eintrag
 let ownerToUserMap = new Map();  // comunioPlayerId -> { userId, name, isComputer }
 let ownerPlayersIndex = new Map(); // Owner-Name -> [{playerId, name, status, ...}]
 let enrichedClubs = [];          // Render-Daten (pro Verein sortierte Spielerliste)
+let ownerCountMap = new Map();   // ownerName -> Anzahl Startelf-Spieler (für Balken pro Zeile)
+let ownerValueMap = new Map();   // ownerName -> Summe der Marktwerte (für Anzeige hinter dem Namen)
 let selectedPlayerId = null;     // Angeklickte Spielerzeile (comunioPlayerId)
 
-const currentFilter = { search: '', club: '', owner: '', onlyOut: false };
+const currentFilter = { search: '', club: '', owner: '', onlyOut: false, hideComputer: false };
 
 /** Reihenfolge der Positionen innerhalb eines Vereins. */
 const POSITION_ORDER = ['TORHÜTER', 'ABWEHR', 'MITTELFELD', 'STURM'];
@@ -32,6 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadData();
     renderStats();
     initClubSelect();
+    initOwnerSelect();
     render();
     showContent();
   } catch (error) {
@@ -321,12 +324,41 @@ const FORM_LABELS = {
 function renderStats() {
   setText('statMatchday', possibleLineupData?.matchday ?? '–');
   setText('statLastUpdate', formatLastUpdate(possibleLineupData?.lastUpdate));
+  buildOwnerCountMap();
   renderOwnerStats();
+  updateLineupKPIs();
+}
+
+/** Aktualisiert die Statistik-Infos (Spieltag, Update). */
+function updateLineupKPIs() {
+  const totalPlayers = enrichedClubs.reduce((sum, club) => sum + club.players.length, 0);
+  const allPlayers = enrichedClubs.flatMap(club => club.players);
+  const avgPoints = allPlayers.reduce((sum, p) => sum + (p.punkte || 0), 0) / (totalPlayers || 1);
+
+  const fmt = (v) => Math.round(v).toLocaleString('de-DE');
+  setText('kpiTotalPlayers', totalPlayers > 0 ? fmt(totalPlayers) : '--');
+  setText('kpiClubs', enrichedClubs.length);
+  setText('kpiAvgPoints', fmt(Math.round(avgPoints)));
+  addDebug(`Lineup Stats: ${totalPlayers} Spieler, Ø ${fmt(avgPoints)} Pkt.`);
+}
+
+/** Baut die Map der Startelf-Spieler pro Owner (für Balken in der Spielerzeile). */
+function buildOwnerCountMap() {
+  ownerCountMap = new Map();
+  ownerValueMap = new Map();
+  enrichedClubs.forEach(club => {
+    club.players.forEach(player => {
+      const owner = player.owner;
+      const name = owner ? owner.name : 'Computer';
+      ownerCountMap.set(name, (ownerCountMap.get(name) || 0) + 1);
+      ownerValueMap.set(name, (ownerValueMap.get(name) || 0) + (player.marketValue || 0));
+    });
+  });
 }
 
 /**
  * Zählt die Spieler pro Owner (User) über alle voraussichtlichen
- * Aufstellungen hinweg und rendert Balken dazu.
+ * Aufstellungen hinweg und rendert das Dashboard-Style Balken-Layout dazu.
  */
 function renderOwnerStats() {
   const list = document.getElementById('ownerStatsList');
@@ -348,65 +380,69 @@ function renderOwnerStats() {
     });
   });
 
-  const rows = [...counts.values()].sort((a, b) => {
+  let rows = [...counts.values()].sort((a, b) => {
     // Echte User zuerst (nach Anzahl), Computer am Ende
     if (a.isComputer !== b.isComputer) return a.isComputer ? 1 : -1;
     return b.count - a.count || a.name.localeCompare(b.name, 'de');
   });
+
+  // Computer ausblenden wenn Filter aktiv
+  if (currentFilter.hideComputer) {
+    rows = rows.filter(row => !row.isComputer);
+  }
 
   if (!rows.length) {
     list.innerHTML = '<div class="owner-stats-empty">Keine Owner-Daten verfügbar.</div>';
     return;
   }
 
-  // Balken skaliert nach den echten Usern; Computer wird gedeckelt,
-  // damit einzelne User-Balken nicht verschwinden.
+  // Max-Wert für Balken-Skalierung (nur echte User)
   const maxUserCount = Math.max(
     1,
     ...rows.filter(row => !row.isComputer).map(row => row.count)
   );
-  rows.forEach(row => {
-    const barRow = document.createElement('div');
-    barRow.className = 'owner-stat-row';
-    barRow.setAttribute('role', 'button');
-    barRow.setAttribute('tabindex', '0');
-    barRow.setAttribute('title', `${row.name}: ${row.count} Spieler in den voraussichtlichen Aufstellungen (klicken zum Filtern)`);
-    barRow.dataset.owner = row.name;
 
+  rows.forEach((row, index) => {
     const percent = Math.min(100, Math.round((row.count / maxUserCount) * 100));
+    const isComputer = row.isComputer;
+    const number = index + 1;
+    const ownerValue = ownerValueMap.get(row.name) || 0;
+    const ownerValueHtml = ownerValue ? `(${formatMarktwert(ownerValue)})` : '';
 
-    const nameEl = document.createElement('span');
-    nameEl.className = 'owner-stat-name';
-    nameEl.textContent = row.name;
+    const item = document.createElement('div');
+    item.className = `owner-stat-item${isComputer ? ' owner-stat-computer' : ''}`;
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+    item.setAttribute('title', `${row.name}: ${row.count} Spieler, ${ownerValueHtml} in den voraussichtlichen Aufstellungen (klicken zum Filtern)`);
+    item.dataset.owner = row.name;
 
-    const track = document.createElement('div');
-    track.className = 'owner-stat-track';
-    const fill = document.createElement('div');
-    fill.className = 'owner-stat-fill';
-    fill.style.width = percent + '%';
-    track.appendChild(fill);
-
-    const countEl = document.createElement('span');
-    countEl.className = 'owner-stat-count';
-    countEl.textContent = row.count;
-
-    barRow.appendChild(nameEl);
-    barRow.appendChild(track);
-    barRow.appendChild(countEl);
+    item.innerHTML = `
+      <span class="owner-prefix">
+        <span class="owner-number">${number}.</span>
+        <span class="owner-name">${escapeHtml(row.name)}</span>
+        <span class="owner-value">${ownerValueHtml}</span>
+      </span>
+      <div class="owner-stat-bar">
+        <div class="owner-stat-bar-fill" style="width: ${percent}%;"></div>
+      </div>
+      <span class="owner-bar-label">${row.count}</span>`;
 
     const toggleOwnerFilter = () => {
-      currentFilter.owner = currentFilter.owner === row.name ? '' : row.name;
+      const next = currentFilter.owner === row.name ? '' : row.name;
+      currentFilter.owner = next;
+      const ownerSelect = document.getElementById('ownerSelect');
+      if (ownerSelect) ownerSelect.value = next;
       render();
     };
-    barRow.addEventListener('click', toggleOwnerFilter);
-    barRow.addEventListener('keydown', event => {
+    item.addEventListener('click', toggleOwnerFilter);
+    item.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         toggleOwnerFilter();
       }
     });
 
-    list.appendChild(barRow);
+    list.appendChild(item);
   });
 
   updateOwnerStatsActive();
@@ -419,6 +455,10 @@ function renderOwnerStats() {
 function updateSelectionInfo() {
   const box = document.getElementById('selectionInfo');
   if (!box) return;
+
+  // Nicht-Startelf-Karte aktualisieren: Owner des ausgewählten Spielers (falls gewählt),
+  // sonst der aktive Owner-Filter.
+  renderNonStarters(getNonStarterOwnerName());
 
   if (!selectedPlayerId) {
     box.style.display = 'none';
@@ -504,7 +544,7 @@ function updateSelectionInfo() {
 function updateOwnerStatsActive() {
   const list = document.getElementById('ownerStatsList');
   if (!list) return;
-  const rows = list.querySelectorAll('.owner-stat-row');
+  const rows = list.querySelectorAll('.owner-stat-item');
   rows.forEach(row => {
     row.classList.toggle('active', !!currentFilter.owner && row.dataset.owner === currentFilter.owner);
   });
@@ -533,11 +573,39 @@ function initClubSelect() {
   });
 }
 
+/** Füllt die User-Auswahl (echte User mit Startelf-Spielern). */
+function initOwnerSelect() {
+  const select = document.getElementById('ownerSelect');
+  if (!select) return;
+  const current = select.value;
+  select.innerHTML = '<option value="">Alle User</option>';
+  // Alle echten User (nicht Computer) sammeln, die Spieler haben
+  const ownerNames = new Set();
+  enrichedClubs.forEach(club => {
+    club.players.forEach(player => {
+      const owner = player.owner;
+      if (owner && !owner.isComputer && owner.name) {
+        ownerNames.add(owner.name);
+      }
+    });
+  });
+  [...ownerNames].sort((a, b) => a.localeCompare(b, 'de')).forEach(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  });
+  select.value = current || '';
+}
+
 /** Rendert die gefilterten Vereins-Sektionen. */
 function render() {
   const container = document.getElementById('lineupList');
   if (!container) return;
   container.innerHTML = '';
+
+  buildOwnerCountMap();
+  initOwnerSelect();
 
   const filtered = enrichedClubs
     .map(club => ({ ...club, players: filterPlayers(club.players) }))
@@ -559,7 +627,26 @@ function render() {
 
   updateSelectionInfo();
   updateOwnerStatsActive();
-  renderNonStarters(currentFilter.owner);
+}
+
+/**
+ * Ermittelt, welcher Owner für die "Nicht in Startelf"-Karte relevant ist:
+ * Ist ein Spieler ausgewählt, der Owner dieses Spielers, sonst der Owner-Filter.
+ * @returns {string} Owner-Name oder leer
+ */
+function getNonStarterOwnerName() {
+  if (selectedPlayerId) {
+    let ownerName = '';
+    enrichedClubs.forEach(club => {
+      club.players.forEach(player => {
+        if (player.comunioPlayerId === selectedPlayerId && player.owner) {
+          ownerName = player.owner.name;
+        }
+      });
+    });
+    return ownerName;
+  }
+  return currentFilter.owner;
 }
 
 /**
@@ -629,7 +716,7 @@ function renderNonStarters(ownerName) {
     section.style.display = 'none';
     list.innerHTML = '';
     const jumpLink = document.getElementById('nonStarterJumpLink');
-    if (jumpLink) jumpLink.classList.remove('visible');
+    if (jumpLink) jumpLink.style.display = 'none';
     return;
   }
 
@@ -649,7 +736,7 @@ function renderNonStarters(ownerName) {
     section.style.display = 'none';
     list.innerHTML = '';
     const jumpLink = document.getElementById('nonStarterJumpLink');
-    if (jumpLink) jumpLink.classList.remove('visible');
+    if (jumpLink) jumpLink.style.display = 'none';
     return;
   }
 
@@ -659,7 +746,7 @@ function renderNonStarters(ownerName) {
   list.innerHTML = '';
 
   const jumpLink = document.getElementById('nonStarterJumpLink');
-  if (jumpLink) jumpLink.classList.add('visible');
+  if (jumpLink) jumpLink.style.display = '';
 
   const table = document.createElement('table');
   table.className = 'non-starter-table';
@@ -730,7 +817,7 @@ function renderClubNav(clubs) {
     button.className = 'club-nav-item';
     button.title = `${club.clubName} – zu den Spielern springen`;
     button.setAttribute('data-club-id', club.clubId);
-    button.innerHTML = `<img src="logos/${getLogoFileName(club.clubId)}" alt="${escapeHtml(club.clubName)}">`;
+    button.innerHTML = `<img src="logos/${getLogoFileName(club.clubId)}" class="club-nav-logo" alt="${escapeHtml(club.clubName)}" title="${escapeHtml(club.clubName)}">`;
     button.addEventListener('click', () => scrollToClub(club.clubId));
     nav.appendChild(button);
   });
@@ -757,6 +844,11 @@ function filterPlayers(players) {
       const ownerName = player.owner ? player.owner.name : 'Computer';
       if (ownerName !== currentFilter.owner) return false;
     }
+    // Computer ausblenden
+    if (currentFilter.hideComputer) {
+      const owner = player.owner;
+      if (!owner || owner.isComputer === true) return false;
+    }
     if (!search) return true;
     const ownerName = player.owner ? player.owner.name.toLowerCase() : 'computer';
     return player.playerName.toLowerCase().includes(search) || ownerName.includes(search);
@@ -781,13 +873,22 @@ function renderClubCard(club) {
   card.className = 'lineup-club-card';
   card.setAttribute('data-club-id', club.clubId);
 
+  // Balken: 11 Spieler = 100%, niedrigere Werte anteilig
+  const playerCount = club.players.length;
+  const barPercent = Math.min(100, Math.round((playerCount / 11) * 100));
+
   const header = document.createElement('div');
   header.className = 'lineup-club-header';
   header.innerHTML = `
       <img src="logos/${getLogoFileName(club.clubId)}" class="lineup-club-logo"
            alt="${escapeHtml(club.clubName)}" title="${escapeHtml(club.clubName)}">
-      <span class="lineup-club-name">${escapeHtml(club.clubName)}</span>
-      <span class="lineup-club-count">${club.players.length} Spieler</span>`;
+      <div class="lineup-club-info">
+        <span class="lineup-club-name">${escapeHtml(club.clubName)}</span>
+        <div class="lineup-club-bar" title="${playerCount} von 11 Spielern">
+          <div class="lineup-club-bar-fill" style="width: ${barPercent}%;"></div>
+        </div>
+        <span class="lineup-club-count">${playerCount} / 11</span>
+      </div>`;
 
   const body = document.createElement('div');
   body.className = 'lineup-club-body';
@@ -833,12 +934,21 @@ function renderPlayerRow(player) {
   const playerUrl = getPlayerUrl(player.comunioPlayerId);
   const playerLinkHtml = `<a href="${playerUrl}" title="${escapeHtml(player.playerName)} (ID: ${player.comunioPlayerId})">${escapeHtml(player.playerName)}</a>`;
   const ligainsiderHtml = (player.playerLink && player.ligainsiderId)
-    ? `<a href="${escapeHtml(player.playerLink)}" class="ligainsider-link" target="_blank" rel="noopener" title="LigaInsider-Profil öffnen">↗</a>`
+    ? `<a href="${escapeHtml(player.playerLink)}" class="ligainsider-link" rel="noopener" title="LigaInsider-Profil öffnen">↗</a>`
     : '';
 
   const noteHtml = player.noteRaw
     ? `<span class="note-badge ${getNoteClass(player.noteValue)}" title="LigaInsider-Note">${escapeHtml(player.noteRaw)}</span>`
     : '–';
+
+  // Owner-Balken: Anzahl der Startelf-Spieler dieses Owners (max 11 = 100%)
+  const ownerName = player.owner ? player.owner.name : 'Computer';
+  const ownerCount = ownerCountMap.get(ownerName) || 0;
+  const ownerPercent = Math.min(100, Math.round((ownerCount / 11) * 100));
+  const ownerBarHtml = `
+    <div class="owner-player-bar" title="${ownerCount} von 11 Startelf-Spielern">
+      <div class="owner-player-bar-fill" style="width: ${ownerPercent}%;"></div>
+    </div>`;
 
   row.innerHTML = `
     <td class="col-pos" data-label="Pos.">
@@ -856,7 +966,12 @@ function renderPlayerRow(player) {
     <td data-label="Letzte Einsätze">${renderRecentForm(player.recentForm)}</td>
     <td class="market-value" data-label="Marktwert">${player.marketValueHtml}</td>
     <td class="points-cell" data-label="Punkte">${player.points}</td>
-    <td data-label="Owner">${renderOwnerLink(player.owner)}</td>`;
+    <td data-label="Owner">
+      <div class="owner-cell">
+        ${renderOwnerLink(player.owner)}
+        ${ownerBarHtml}
+      </div>
+    </td>`;
   return row;
 }
 
@@ -889,27 +1004,15 @@ function setText(id, value) {
 }
 
 function showLoading() {
-  const loading = document.getElementById('loading');
-  const content = document.getElementById('content');
-  const error = document.getElementById('error');
-  if (loading) loading.style.display = 'block';
-  if (content) content.style.display = 'none';
-  if (error) error.style.display = 'none';
+  window.UI?.showLoading?.();
 }
 
 function showContent() {
-  const loading = document.getElementById('loading');
-  const content = document.getElementById('content');
-  if (loading) loading.style.display = 'none';
-  if (content) content.style.display = 'block';
+  window.UI?.showContent?.();
 }
 
 function showError(message) {
-  showLoading();
-  const error = document.getElementById('error');
-  const errorMessage = document.getElementById('errorMessage');
-  if (errorMessage) errorMessage.textContent = message;
-  if (error) error.style.display = 'block';
+  window.UI?.showError?.(message);
   addDebug('Fehler angezeigt: ' + message);
 }
 
@@ -933,7 +1036,9 @@ function setupFilterToggle() {
 function bindFilterEvents() {
   const searchInput = document.getElementById('searchInput');
   const clubSelect = document.getElementById('clubSelect');
+  const ownerSelect = document.getElementById('ownerSelect');
   const onlyOutInput = document.getElementById('onlyOutInput');
+  const hideComputerInput = document.getElementById('hideComputerInput');
   const resetButton = document.getElementById('resetFilters');
 
   if (searchInput) {
@@ -948,9 +1053,21 @@ function bindFilterEvents() {
       render();
     });
   }
+  if (ownerSelect) {
+    ownerSelect.addEventListener('change', () => {
+      currentFilter.owner = ownerSelect.value || '';
+      render();
+    });
+  }
   if (onlyOutInput) {
     onlyOutInput.addEventListener('change', () => {
       currentFilter.onlyOut = onlyOutInput.checked === true;
+      render();
+    });
+  }
+  if (hideComputerInput) {
+    hideComputerInput.addEventListener('change', () => {
+      currentFilter.hideComputer = hideComputerInput.checked === true;
       render();
     });
   }
@@ -958,11 +1075,14 @@ function bindFilterEvents() {
     resetButton.addEventListener('click', () => {
       if (searchInput) searchInput.value = '';
       if (clubSelect) clubSelect.value = '';
+      if (ownerSelect) ownerSelect.value = '';
       if (onlyOutInput) onlyOutInput.checked = false;
+      if (hideComputerInput) hideComputerInput.checked = false;
       currentFilter.search = '';
       currentFilter.club = '';
       currentFilter.owner = '';
       currentFilter.onlyOut = false;
+      currentFilter.hideComputer = false;
       render();
     });
   }

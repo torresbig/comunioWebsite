@@ -111,7 +111,7 @@ function escapeHtml(str) {
   });
 }
 
-function renderUserInfo(userId) {
+function renderUserInfo(userId, transfersCount) {
   const container = document.getElementById('userInfo');
   if (!container) return;
   if (!usersData || !Array.isArray(usersData)) {
@@ -138,7 +138,8 @@ function renderUserInfo(userId) {
   const buyValue = entry.buyValue ?? null;
   const punkteGeld = entry.punkteGeld ?? null;
   const lastPoints = entry.lastPoints ?? '—';
-  const tactic = entry.tactic || entry.formation?.tactic || '—';
+  const tactic = entry.tactic || entry.formation?.tactic || "—";
+  const totalValue = teamValue !== null ? teamValue + (guthaben ?? 0) : null;
 
   const spark = buildPointsSparkline(entry.punkteHistorie);
   const avatarStyle = avatarGradient(u.id || u.loginName || name);
@@ -153,7 +154,7 @@ function renderUserInfo(userId) {
     const arrow = formTrend.dir === 'up' ? '▲' : (formTrend.dir === 'down' ? '▼' : '•');
     const cls = formTrend.dir === 'up' ? 'form-trend-up' : (formTrend.dir === 'down' ? 'form-trend-down' : 'form-trend-flat');
     const sign = formTrend.diff > 0 ? '+' : '';
-    formBadge = `<div class="user-badge ${cls}">${arrow} Form: ${sign}${formTrend.diff} vs. Schn. ${formTrend.avg}</div>`;
+    formBadge = `<div class="user-badge ${cls}">${arrow} Form: ${sign}${formTrend.diff} vs. Ø ${formTrend.avg}</div>`;
   }
 
   container.innerHTML = `
@@ -167,6 +168,7 @@ function renderUserInfo(userId) {
           <div class="user-badges">
             <div class="user-badge">Rang: ${escapeHtml(rank)}</div>
             <div class="user-badge">Taktik: ${escapeHtml(tactic)}</div>
+            ${formBadge}
           </div>
         </div>
       </div>
@@ -198,12 +200,24 @@ function renderUserInfo(userId) {
             <div class="user-tile-label">Punkte-Geld</div>
             <div class="user-tile-value">${formatCurrencyEUR(punkteGeld)}</div>
           </div>` : ''}
-          <div class="user-tile user-tile-points">
-            <div class="user-tile-label">Punkte</div>
-            <div class="user-tile-value">${escapeHtml(punkte)}</div>
-            ${lastPoints !== '—' ? `<div class="user-tile-sub">letzte: ${escapeHtml(lastPoints)}</div>` : ''}
+          ${showFinance && totalValue !== null ? `
+          <div class="user-tile">
+            <div class="user-tile-label">Gesamtwert</div>
+            <div class="user-tile-value">${formatCurrencyEUR(totalValue)}</div>
+          </div>` : ''}
+          <div class="user-tile user-tile-transfers">
+            <div class="user-tile-label">Transfers</div>
+            <div class="user-tile-value">${typeof transfersCount === 'number' ? transfersCount.toLocaleString('de-DE') : '—'}</div>
           </div>
-        </div>        ${!isMobile ? `<div class="user-sparkline-section">
+        </div>
+      </div>
+      <div class="user-points-row">
+        <div class="user-tile user-tile-points-standalone">
+          <div class="user-tile-label">Punkte</div>
+          <div class="user-tile-value">${escapeHtml(punkte)}</div>
+          ${lastPoints !== '—' ? `<div class="user-tile-sub">letzte: ${escapeHtml(lastPoints)}</div>` : ''}
+        </div>
+        ${!isMobile ? `<div class="user-sparkline-section">
           <div class="user-info-section-label">Punkte Verlauf</div>
           <div class="user-sparkline-container">${spark}<div class="user-sparkline-tooltip"></div></div>
         </div>` : ''}

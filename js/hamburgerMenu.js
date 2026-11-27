@@ -8,116 +8,95 @@ function appendAccessParam(url) {
   if (!window.hasFinanceAccess()) return url;
 
   const key = window.ACCESS_KEY || 'torresbig';
-  // Verhindere doppeltes Anhängen
-  if (url.indexOf('access=' + key) !== -1) return url;
-
-  // Trenner bestimmen (? oder &)
-  const separator = url.indexOf('?') !== -1 ? '&' : '?';
-
-  // Behandle Anker (#) korrekt: Parameter muss VOR den Hash
   const hashIndex = url.indexOf('#');
-  if (hashIndex !== -1) {
-    const base = url.substring(0, hashIndex);
-    const hash = url.substring(hashIndex);
-    const sep = base.indexOf('?') !== -1 ? '&' : '?';
-    return base + sep + 'access=' + key + hash;
-  }
-
-  return url + separator + 'access=' + key;
+  const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+  const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const queryIndex = base.indexOf('?');
+  const path = queryIndex === -1 ? base : base.slice(0, queryIndex);
+  const params = new URLSearchParams(queryIndex === -1 ? '' : base.slice(queryIndex + 1));
+  params.set('access', key);
+  return path + '?' + params.toString() + hash;
 }
-document.addEventListener('DOMContentLoaded', function () {
-  const hamburgerButton = document.getElementById('hamburgerButton');
-  const hamburgerDropdown = document.getElementById('hamburgerDropdown');
+/**
+ * Sidebar Collapse / Rail Mode
+ * Fügt einen Toggle-Button zur Sidebar hinzu und speichert den Zustand in localStorage.
+ */
+(function () {
+    'use strict';
 
-  hamburgerButton.addEventListener('click', function (e) {
-    e.stopPropagation();
-    this.classList.toggle('active');
-    hamburgerDropdown.classList.toggle('show');
-  });
+    function initSidebarCollapse() {
+        const sidebar = document.querySelector('.side');
+        if (!sidebar) return;
 
-  // Zentrale Konfiguration aus js/config.js
-  // Hinweis: `const` in einem klassischen Script erzeugt eine globale
-  // lexikalische Bindung – sie ist NICHT als window.-Eigenschaft verfügbar.
-  // Deshalb wird zuerst der direkte Bezeichner geprüft, danach window.
-  const menuConfig = (typeof HAMBURGER_MENU_CONFIG !== 'undefined')
-    ? HAMBURGER_MENU_CONFIG
-    : (window.HAMBURGER_MENU_CONFIG || {});
-  const menuItems = menuConfig.items || [];
-  const tarnItemConfig = menuConfig.tarnItem || {};
+        // Prüfe localStorage für gespeicherten Zustand
+        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        if (isCollapsed) {
+            sidebar.classList.add('collapsed');
+            document.body.classList.add('sidebar-collapsed');
+        }
 
-  // ---- Menü-HTML vollständig aus der Konfiguration generieren ----
-  // Damit müssen die Links nicht in jeder HTML-Datei gehardcoded sein.
-  let menuHTML = '';
+        // Erstelle Toggle-Button falls nicht vorhanden
+        let toggleBtn = sidebar.querySelector('.side-toggle-btn');
+        if (!toggleBtn) {
+            toggleBtn = document.createElement('button');
+            toggleBtn.className = 'side-toggle-btn';
+            toggleBtn.setAttribute('aria-label', 'Seitenleiste ein-/ausklappen');
+            toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+            toggleBtn.innerHTML = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+            `;
+            sidebar.appendChild(toggleBtn);
 
-  menuItems.forEach(function (item) {
-    var href = item.href || '#';
-    if (item.activePage) {
-      // Interne Seite: zur Laufzeit lokal oder GitHub-Pages-URL auflösen
-      href = getLokalOderGitURL(item.href, item.activePage);
-    href = appendAccessParam(href);
+            // Ein-/Ausklapp-Button oben in die Sidebar-Kopfzeile (neben dem Brand), wie auf der Masterseite
+            const insertAt = sidebar.querySelector('.side__head') || sidebar;
+            insertAt.appendChild(toggleBtn);
+
+            toggleBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const willCollapse = !sidebar.classList.contains('collapsed');
+                sidebar.classList.toggle('collapsed');
+                document.body.classList.toggle('sidebar-collapsed', willCollapse);
+                localStorage.setItem('sidebarCollapsed', String(willCollapse));
+                this.setAttribute('aria-expanded', String(!willCollapse));
+            });
+        }
     }
-    var targetAttr = item.target ? ' target="' + item.target + '"' : '';
-    var idAttr = item.id ? ' id="' + item.id + '"' : '';
-    menuHTML += '<a href="' + href + '" class="menu-item"' + idAttr + targetAttr + '>' + item.label + '</a>\n';
-  });
 
-  // Versteckten "Tarn"-Link hinzufügen
-  var tarnId = tarnItemConfig.id || 'menuTarnItem';
-  var tarnLabel = tarnItemConfig.label || 'erstellt von comunioFanApp';
-  menuHTML += '<div class="menu-item menu-tarn" id="' + tarnId + '" style="font-size:0.95em; color:#888; cursor:pointer;">\n    ' + tarnLabel + '</div>';
+    function initFinanceNavigation() {
+        const logo = document.querySelector('.side__head .mark');
+        let clicks = 0;
+        let timeout;
+        logo?.addEventListener('click', () => {
+            clearTimeout(timeout);
+            clicks++;
+            if (clicks === 5) {
+                const url = new URL(location.href);
+                url.searchParams.set('access', window.ACCESS_KEY);
+                location.assign(url.href);
+                return;
+            }
+            timeout = setTimeout(() => { clicks = 0; }, 3000);
+        });
 
-  hamburgerDropdown.innerHTML = menuHTML;
-
-  // Event-Listener für aktive Seite und Tarn-Link müssen nach dem DOM-Inject gesetzt werden
-  var menuTarnItem = document.getElementById(tarnId);
-
-  // ---- Aktive Seite markieren ----
-  var currentPage = window.location.pathname.split('/').pop() || 'index.html';
-  menuItems.forEach(function (item) {
-    if (item.activePage && item.activePage === currentPage) {
-      var link = document.getElementById(item.id);
-      if (link) {
-        link.classList.add('active');
-        link.setAttribute('aria-current', 'page');
-      }
+        document.addEventListener('click', event => {
+            if (!window.hasFinanceAccess()) return;
+            const link = event.target.closest('a[href]');
+            const href = link?.getAttribute('href');
+            if (!href || href.startsWith('#') || link.hasAttribute('download')) return;
+            const url = new URL(href, location.href);
+            if (url.origin !== location.origin || !url.pathname.endsWith('.html')) return;
+            link.setAttribute('href', appendAccessParam(href));
+        }, true);
     }
-  });
 
-  // ---- Versteckter "Tarn"-Link: nach X Klicks springt er zur Ziele-URL ----
-  var tarnClick = 0;
-  var tarnTimeout = null;
-  if (menuTarnItem) {
-    var tarnHref = getLokalOderGitURL(tarnItemConfig.href, tarnItemConfig.localPath);
-    tarnHref = appendAccessParam(tarnHref);
-    var tarnClicks = tarnItemConfig.clicksToActivate || 5;
-    var tarnTimeoutMs = tarnItemConfig.timeoutMs || 3000;
-
-    menuTarnItem.addEventListener('click', function (e) {
-      tarnClick++;
-      if (tarnTimeout) clearTimeout(tarnTimeout);
-      tarnTimeout = setTimeout(function () { tarnClick = 0; }, tarnTimeoutMs);
-
-      if (tarnClick === tarnClicks) {
-        window.location.href = tarnHref;
-      }
-    });
-  }
-
-  // Dropdown schließen, wenn außerhalb geklickt wird
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest('.hamburger-menu')) {
-      hamburgerButton.classList.remove('active');
-      hamburgerDropdown.classList.remove('show');
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSidebarCollapse);
+        document.addEventListener('DOMContentLoaded', initFinanceNavigation);
+    } else {
+        initSidebarCollapse();
+        initFinanceNavigation();
     }
-  });
-
-  // Dropdown auch per Escape schließen
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      hamburgerButton.classList.remove('active');
-      hamburgerDropdown.classList.remove('show');
-    }
-  });  // ← schließt addEventListener(keydown)
-
-});
+})();
 

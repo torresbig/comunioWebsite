@@ -14,7 +14,7 @@ const DATA_URLS = {
   marktwerte: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/MarktwerteJson.txt`,
   transfermarkt: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/TransfermarktListe.json`,
   news: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/News.json`,
-  logos: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_WEB}/main/logos/`,
+  logos: "logos/",
   injuries: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/InjuriesDB.json`,
   lineups: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/UserLineups.json`,
     possibleLineups: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/PossibleFormatin.json`,
@@ -32,7 +32,6 @@ const WEBSITE_URLS = {
   playerUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/player.html?id=`,
   playerDbUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/playerDb.html`,
   statistikUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/statistik.html`,
-  kontostaendeUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/kontostaende.html`,
   useruebersichtUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/useruebersicht.html`,
   aufstellungUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/voraussichtlicheAufstellung.html`,
   transfersUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/transfers.html`,
@@ -46,12 +45,12 @@ const WEBSITE_URLS = {
 const HAMBURGER_MENU_CONFIG = {
   items: [
     { id: 'linkIndex',        label: '📰 News',                href: WEBSITE_URLS.indexUrl,              target: '',                activePage: 'index.html' },
+    { id: 'linkUseruebersicht', label: '👤 Userübersicht',     href: WEBSITE_URLS.useruebersichtUrl,       target: '',                activePage: 'useruebersicht.html' },
     { id: 'linkPlayerDb',     label: '📋 Spielerdatenbank',    href: WEBSITE_URLS.playerDbUrl,             target: '',                activePage: 'playerDb.html' },
     { id: 'linkStatistik',    label: '📊 Statistik',            href: WEBSITE_URLS.statistikUrl,            target: '',                activePage: 'statistik.html' },
     { id: 'linkAufstellung',  label: '⚽ voraussichtliche Aufstellungen',       href: WEBSITE_URLS.aufstellungUrl,          target: '',                activePage: 'voraussichtlicheAufstellung.html' },
     { id: 'linkTransfermarktComunio', label: '📑 Transfermarkt (Comunio)', href: WEBSITE_URLS.transferMarktUrl, target: '', activePage: 'transfermarktComunio.html' },
     { id: 'linkTransferuebersicht', label: '🔄 Transferübersicht', href: WEBSITE_URLS.transfersUrl,         target: '',                activePage: 'transfers.html' },
-    { id: 'linkUseruebersicht', label: '👤 Userübersicht',     href: WEBSITE_URLS.useruebersichtUrl,       target: '',                activePage: 'useruebersicht.html' },
     { id: 'linkInstagram',    label: '📸 Instagram: ComunioFanApp', href: 'https://www.instagram.com/comuniofanapp/', target: '_blank' }
   ],
 

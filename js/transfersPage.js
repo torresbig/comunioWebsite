@@ -101,14 +101,76 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     userFilter.value = defaultUser;
 
+    // --- Sortier-Zustand (Standard: Datum absteigend)
+    let sortState = { field: 'date', dir: 'desc' };
+
+    function updateSortIndicators() {
+        document.querySelectorAll('.sort-indicator').forEach(el => el.textContent = '');
+        document.querySelectorAll('#transfersTable th[data-sort]').forEach(header => {
+            header.setAttribute('aria-sort', header.dataset.sort === sortState.field
+                ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+        });
+        const active = document.getElementById('sort-indicator-' + sortState.field);
+        if (active) {
+            active.textContent = sortState.dir === 'desc' ? ' ▼' : ' ▲';
+            active.style.color = 'var(--accent)';
+        }
+    }
+
+    function sortTable(field) {
+        if (sortState.field === field) {
+            sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+            sortState.field = field;
+            sortState.dir = field === 'date' ? 'desc' : 'asc';
+        }
+        updateSortIndicators();
+        renderTable(userFilter.value);
+    }
+
     // --- Tabelle rendern
     function renderTable(filterUser) {
         tableBody.innerHTML = "";
+        const searchTerm = playerSearch.value.trim().toLowerCase();
         const filtered = filterUser ? transfers.filter(t => t.buyer === filterUser || t.seller === filterUser) : transfers;
+
+        // Live-Suche filtern
+        const searched = searchTerm ? filtered.filter(t => 
+            t.playerName.toLowerCase().includes(searchTerm) ||
+            t.buyer.toLowerCase().includes(searchTerm) ||
+            t.seller.toLowerCase().includes(searchTerm)
+        ) : filtered;
+
+        // Sortierung anwenden
+        const sortField = sortState.field;
+        const sortDir = sortState.dir;
+        searched.sort((a, b) => {
+            let va, vb;
+            switch (sortField) {
+                case 'date': va = parseTransferDate(a.date); vb = parseTransferDate(b.date); break;
+                case 'player': va = (a.playerName || '').toLowerCase(); vb = (b.playerName || '').toLowerCase(); break;
+                case 'seller': va = (a.seller || '').toLowerCase(); vb = (b.seller || '').toLowerCase(); break;
+                case 'buyer': va = (a.buyer || '').toLowerCase(); vb = (b.buyer || '').toLowerCase(); break;
+                case 'price': va = Number(a.price) || 0; vb = Number(b.price) || 0; break;
+                case 'marketValue': va = Number(a.value) || 0; vb = Number(b.value) || 0; break;
+                case 'currentValue': va = Number(a.value) || 0; vb = Number(b.value) || 0; break;
+                case 'deal': va = 0; vb = 0; break;
+                default: va = 0; vb = 0;
+            }
+            if (va < vb) return sortDir === 'asc' ? -1 : 1;
+            if (va > vb) return sortDir === 'asc' ? 1 : -1;
+            return 0;
+        });
+
+        // Update player count (both filter info and table header)
+        const countEl = document.getElementById('transfersPlayerCount');
+        if (countEl) countEl.textContent = searched.length;
+        const tableCountEl = document.getElementById('transfersTablePlayerCount');
+        if (tableCountEl) tableCountEl.textContent = `${searched.length} Transfers`;
 
         let totalPurchases = 0, totalSales = 0, profitLoss = 0; // Summen init
 
-    filtered.forEach(t => {
+    searched.forEach(t => {
             const transferValue = Number(t.value) || 0;
             const notInLigaPlayer = getNotInLigaEntry(t.playerId);
             const currentPlayer = playerDb[t.playerId] || (notInLigaPlayer ? {
@@ -146,14 +208,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const tr = document.createElement("tr");
             if (t.stornoDate) tr.classList.add("transfer-cancelled");
+            const stornoPrefix = t.stornoDate ? `<span class="transfer-storno-x" aria-label="Storno">✕</span> ` : '';
+            const stornoBadge = t.stornoDate ? ` <span class="transfer-storno-badge" title="Storniert am ${t.stornoDate}">(Storno)</span>` : '';
             tr.innerHTML = `
                 <td data-label="Datum">${t.date}</td>
-                <td data-label="Spieler"><a class="player-link" href="player.html?id=${t.playerId}" target="_blank">${t.playerName}</a>${t.stornoDate ? ` <span class="transfer-storno-badge" title="Storniert am ${t.stornoDate}">Storno</span>` : ''}</td>
+                <td data-label="Spieler">${stornoPrefix}<a class="news-link news-link--player" href="javascript:void(0)" onclick="window.playerOverlay.openPlayerOverlay(${t.playerId})">${t.playerName}</a>${stornoBadge}</td>
                 <td data-label="Verkäufer">${t.seller}</td>
                 <td data-label="Käufer">${t.buyer}</td>
-                <td data-label="Preis">${formatCurrency(price)}</td>
-                <td data-label="Marktwert (Transfer)">${formatCurrency(transferValue)}</td>
-                <td data-label="Aktueller Wert"><span class="transfer-value">${formatCurrency(currentValue)}</span>${unicodeTrend(getValueTrend(currentValue, currentPlayer.lastValue))}${currentPlayer.notInLiga ? ' ' + getStatusIndicator('NICHT_IN_LIGA') : ''}</td>
+                <td data-label="Preis" style="text-align:right">${formatCurrency(price)}</td>
+                <td data-label="Marktwert (Transfer)" style="text-align:right">${formatCurrency(transferValue)}</td>
+                <td data-label="Aktueller Wert" style="text-align:right"><span class="currency">${formatCurrency(currentValue)}</span>${unicodeTrend(getValueTrend(currentValue, currentPlayer.lastValue))}${currentPlayer.notInLiga ? ' ' + getStatusIndicator('NICHT_IN_LIGA') : ''}</td>
                 <td data-label="Deal" style="text-align:center">${dealHtml}</td>
             `;
             tableBody.appendChild(tr);
@@ -194,11 +258,35 @@ document.addEventListener("DOMContentLoaded", async () => {
         return Number(v).toLocaleString("de-DE") + " €";
     }
 
+    document.querySelectorAll('#transfersTable th[data-sort]').forEach(header => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sort-control';
+        while (header.firstChild) button.appendChild(header.firstChild);
+        header.appendChild(button);
+        button.addEventListener('click', () => sortTable(header.dataset.sort));
+    });
+
     // --- Initial-Tabelle mit aktuellem Filterwert
     renderTable(userFilter.value);
+    updateSortIndicators();
+    window.UI?.showContent?.();
 
-    // --- Filter-Event
+    // --- Filter-Events
     userFilter.addEventListener("change", () => {
         renderTable(userFilter.value);
     });
+    // Live-Suche ab erstem Zeichen
+    playerSearch.addEventListener("input", () => {
+        renderTable(userFilter.value);
+    });
+    // Filter zurücksetzen
+    const resetBtn = document.getElementById('resetFilters');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            userFilter.value = '';
+            playerSearch.value = '';
+            renderTable('');
+        });
+    }
 });

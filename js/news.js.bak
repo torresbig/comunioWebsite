@@ -1,0 +1,534 @@
+"use strict";
+
+let allNewsDays = [];
+let filteredNewsDays = [];
+let selectedDay = null;
+let clubsMap = new Map();
+let userMap = new Map();       // userId -> userName
+let ownersMap = new Map();     // playerId -> ownerName (zum User-Filter)
+let allTypes = new Set();
+let allUsers = [];             // [{id, name}]
+
+// ===== URL builders (relativ, funktioniert überall: lokal, GH Pages, wo auch immer) =====
+function getPlayerUrl(playerId) {
+    return `player.html?id=${playerId}`;
+}
+
+function getUserUrl(userId) {
+    return `useruebersicht.html?userId=${userId}`;
+}
+
+// ===== Filter state =====
+let searchFilter = '';        // Textsuche
+let typeFilter = '';          // Newstyp
+let userFilterVal = '';       // userId
+
+// Status dot for SPIELERSTATUS (nur farbiger Kreis, kein Label - steht schon im Text)
+function getStatusDot(status) {
+    const upper = status.toUpperCase();
+    let color;
+    if (upper === 'AKTIV') {
+        color = '#22c55e'; // green
+    } else if (upper === 'AUFBAUTRAINING') {
+        color = '#eab308'; // yellow
+    } else {
+        color = '#ef4444'; // red
+    }
+    return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:8px;flex-shrink:0;"></span>`;
+}
+
+// Make user link (skip "Computer" und ohne ID) – GRÜN
+function makeUserLink(name, id) {
+    if (!name || name === 'Computer') return name || 'Computer';
+    const uid = id != null ? String(id) : '';
+    if (!uid || uid === '') return name;
+    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${name}</a>`;
+}
+
+// Make player link – BLAU
+function makePlayerLink(name, id) {
+    if (!name) return '';
+    const pid = id != null ? String(id) : '';
+    if (!pid || pid === '') return name;
+    return `<a href="${getPlayerUrl(pid)}" class="news-link news-link--player">${name}</a>`;
+}
+
+// Format market value (e.g., 3240000 -> 3,24 Mio. €)
+function formatValue(val) {
+    if (!val || val === 0) return '';
+    const num = Number(val);
+    if (num >= 1000000) {
+        return (num / 1000000).toFixed(2).replace('.', ',') + ' Mio. €';
+    }
+    return num.toLocaleString('de-DE') + ' €';
+}
+
+// ===== News-Text je Art rendern (inkl. Links) =====
+function renderItemText(item) {
+    if (item.art === 'TRANSFER' || item.art === 'OWNERCHANGE') {
+        const data = JSON.parse(item.text);
+        // TRANSFER: buyer/seller sind Namen, buyerId/sellerId sind IDs
+        // OWNERCHANGE: buyer/seller sind IDs (Strings), buyerId/sellerId fehlen oft
+        const isOwnerChange = item.art === 'OWNERCHANGE';
+        let buyerName, buyerId, sellerName, sellerId;
+        if (isOwnerChange) {
+            buyerId = data.buyerId || data.buyer;
+            sellerId = data.sellerId || data.seller;
+            buyerName = (buyerId === '1') ? 'Computer' : (userMap.get(String(buyerId)) || buyerId);
+            sellerName = (sellerId === '1') ? 'Computer' : (userMap.get(String(sellerId)) || sellerId);
+        } else {
+            buyerName = data.buyer || 'Computer';
+            sellerName = data.seller || 'Computer';
+            buyerId = data.buyerId;
+            sellerId = data.sellerId;
+        }
+        const price = data.price ? ` für ${Number(data.price).toLocaleString('de-DE')} €` : '';
+        const mv = data.playerValue ? ` <span style="color:var(--muted);font-weight:400;font-size:0.9em;">(MW: ${formatValue(data.playerValue)})</span>` : '';
+        const buyerLink = makeUserLink(buyerName, buyerId);
+        const sellerLink = makeUserLink(sellerName, sellerId);
+        const playerLink = makePlayerLink(data.playerName, data.playerId);
+        return `${playerLink} von ${sellerLink} zu ${buyerLink}${price}${mv}`;
+    } else if (item.art === 'VEREINSWECHSEL') {
+        const data = JSON.parse(item.text);
+        const oldClub = getClubName(data.oldClub) || 'unbekannt';
+        const newClub = getClubName(data.newClub) || 'unbekannt';
+        const playerLink = makePlayerLink(data.playerName, data.playerID || data.playerId);
+        return `${playerLink} wechselt von <b>${oldClub}</b> zu <b>${newClub}</b>`;
+    } else if (item.art === 'POSITIONSWECHSEL') {
+        const data = JSON.parse(item.text);
+        const playerLink = makePlayerLink(data.playerName, data.playerID || data.playerId);
+        return `${playerLink}: Position geändert von <b>${data.oldPos}</b> auf <b>${data.newPos}</b>`;
+    } else if (item.art === 'NEW_PLAYER') {
+        // Format: "Neuer Spieler: Maluze (ID: 34221)"
+        const text = item.text;
+        const match = text.match(/Neuer Spieler:\s*([^(]+)\s*\(ID:\s*(\d+)\)/);
+        if (match) {
+            const playerName = match[1].trim();
+            const playerId = match[2];
+            return `Neuer Spieler: ${makePlayerLink(playerName, playerId)}`;
+        }
+        return text;
+    } else if (item.art === 'ELFDESTAGES') {
+        const data = JSON.parse(item.text);
+        if (Array.isArray(data)) {
+            return data.map(p => {
+                const playerLink = makePlayerLink(p.playerName, p.playerId);
+                const ownerId = p.owner != null ? String(p.owner) : '';
+                const ownerName = (ownerId === '1') ? 'Computer' : (userMap.get(ownerId) || (p.ownerName || ownerId));
+                const ownerLink = makeUserLink(ownerName, ownerId);
+                return `${playerLink} (${p.position}, ${p.punkte} Pkt.) – Owner: ${ownerLink}`;
+            }).join('<br>');
+        }
+        return item.text;
+    } else if (item.art === 'USERPOINTS') {
+        const data = JSON.parse(item.text);
+        const userLink = makeUserLink(data.userName, data.userID);
+        return `${userLink}: ${data.gamedayPoints} Pkt. (Gesamt: ${data.totalPoints})`;
+    } else if (item.art === 'TRANSFER_STORNO') {
+        const data = JSON.parse(item.text);
+        const buyer = data.buyer || 'Computer';
+        const seller = data.seller || 'Computer';
+        const stornoFrom = data.stornoFrom || 'Unbekannt';
+        const price = data.price ? ` für ${Number(data.price).toLocaleString('de-DE')} €` : '';
+        const mv = data.playerValue ? ` <span style="color:var(--muted);font-weight:400;font-size:0.9em;">(MW: ${formatValue(data.playerValue)})</span>` : '';
+        const buyerLink = makeUserLink(buyer, data.buyerId);
+        const sellerLink = makeUserLink(seller, data.sellerId);
+        const playerLink = makePlayerLink(data.playerName, data.playerId);
+        return `STORNO: ${playerLink} (${price}${mv}) – war ${sellerLink} → ${buyerLink}, storniert von ${stornoFrom}`;
+    } else if (item.art === 'SPIELERSTATUS') {
+        // Original: "Statuswechsel: Robert Skov (33158) ist jetzt VERLETZT"
+        // Ziel: "● Robert Skov ist jetzt VERLETZT" mit klickbarem Spielernamen
+        let text = item.text;
+        // Player-ID extrahieren (in Klammern)
+        const idMatch = text.match(/\((\d+)\)/);
+        const playerId = idMatch ? idMatch[1] : null;
+        // "Statuswechsel: " entfernen
+        text = text.replace(/^Statuswechsel:\s*/, '');
+        // ID in Klammern entfernen
+        text = text.replace(/\s*\(\d+\)/, '');
+        // Status-Dot hinzufügen
+        const statusMatch = text.match(/ist (?:jetzt|wieder) ([A-Z_ÄÖÜ]+)/);
+        if (statusMatch) {
+            const status = statusMatch[1];
+            const dot = getStatusDot(status);
+            text = `${dot} ${text}`;
+        }
+        // Spielername verlinken (steht vor "ist jetzt/wieder")
+        const nameMatch = text.match(/^([^\s]+(?:\s+[^\s]+)*)\s+ist\s+(?:jetzt|wieder)/);
+        if (nameMatch && playerId) {
+            const playerName = nameMatch[1];
+            const playerLink = makePlayerLink(playerName, playerId);
+            text = text.replace(playerName, playerLink);
+        }
+        return text;
+    }
+    return item.text;
+}
+
+// ===== Filter: liefert für einen Tag die gefilterten News (oder null = Tag ausblenden) =====
+// ===== Filter: liefert für einen Tag die gefilterten News (oder null = Tag ausblenden) =====
+function filterDayNews(day) {
+    const term = searchFilter;
+    const selUser = userFilterVal;
+    const selUserName = selUser ? userMap.get(selUser) : '';
+    const selType = typeFilter;
+
+    // Vor-Filter: POSITIONSWECHSEL mit unbekannter alter Position entfernen
+    let news = (day.news || []).filter(item => {
+        if (item.art === 'POSITIONSWECHSEL') {
+            try {
+                const d = JSON.parse(item.text);
+                const oldPos = (d.oldPos || '').toUpperCase().trim();
+                // Unbekannte Positionen filtern
+                    return false;
+                }
+            } catch (e) {
+                return false;
+            }
+        }
+        return true;
+    });
+
+    // Haupt-Filter
+    news = news.filter(item => {
+        // Newstyp-Filter
+        if (selType && item.art !== selType) return false;
+        // Textsuche (Roh-Text + Art)
+        if (term) {
+            const haystack = (item.text + ' ' + item.art).toLowerCase();
+        }
+        // User-Filter: Name/ID im Text, oder Owner des Spielers
+        if (selUser) {
+            const matchUser = item.text.includes(selUserName) ||
+                              item.text.includes(selUser) ||
+                              (item.text.includes('"playerId":') &&
+                                (() => {
+                                    try {
+                                        const d = JSON.parse(item.text);
+                                        const pid = d.playerId != null ? String(d.playerId) : (d.playerID != null ? String(d.playerID) : '');
+                                        if (pid && ownersMap.get(pid) === selUserName) return true;
+                                        // bei ELFDESTAGES: Array
+                                        if (Array.isArray(d)) {
+                                            return d.some(p => String(p.playerId) === selUser || ownersMap.get(String(p.playerId)) === selUserName);
+                                        }
+                                        return false;
+                                    } catch (e) { return false; }
+                                })());
+        }
+        return true;
+    });
+
+    // Sonderfall: Wenn nach Filtern nur noch 0 oder 1 POSITIONSWECHSEL übrig sind, diese komplett ausblenden
+    const posChanges = news.filter(n => n.art === 'POSITIONSWECHSEL');
+    if (posChanges.length <= 1) {
+        news = news.filter(n => n.art !== 'POSITIONSWECHSEL');
+    }
+
+    return news.length > 0 ? news : null;
+}
+
+function applyAllFilters() {
+    filteredNewsDays = [];
+    for (const day of allNewsDays) {
+        const news = filterDayNews(day);
+        if (news !== null) {
+            filteredNewsDays.push({ date: day.date, news: news });
+        }
+    }
+    renderNewsDayList();
+    // falls aktuell gewählter Tag noch da ist, Detail neu rendern
+    if (selectedDay) {
+        const stillThere = filteredNewsDays.find(d => d.date === selectedDay.date);
+        if (stillThere) {
+            selectedDay = stillThere;
+            renderNewsDetail(selectedDay);
+        }
+    }
+}
+
+// ===== Filter-UI setup =====
+function setupNewsFilters() {
+    // Dropdowns befüllen
+    const typeSel = document.getElementById('newsTypeFilter');
+    const userSel = document.getElementById('userFilter');
+    const resetBtn = document.getElementById('resetFilters');
+
+    if (typeSel) {
+        [...allTypes].sort((a, b) => a.localeCompare(b)).forEach(type => {
+            const opt = document.createElement('option');
+            opt.value = type;
+            opt.textContent = type;
+            typeSel.appendChild(opt);
+        });
+        typeSel.addEventListener('change', () => {
+            typeFilter = typeSel.value;
+            applyAllFilters();
+        });
+    }
+
+    if (userSel) {
+        allUsers.sort((a, b) => a.name.localeCompare(b.name)).forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.id;
+            opt.textContent = u.name;
+            userSel.appendChild(opt);
+        });
+        userSel.addEventListener('change', () => {
+            userFilterVal = userSel.value;
+            applyAllFilters();
+        });
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            const search = document.getElementById('newsSearch');
+            if (search) search.value = '';
+            if (typeSel) typeSel.value = '';
+            if (userSel) userSel.value = '';
+            searchFilter = '';
+            typeFilter = '';
+            userFilterVal = '';
+            applyAllFilters();
+        });
+    }
+
+    // Textsuche
+    const searchInput = document.getElementById('newsSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            searchFilter = e.target.value.toLowerCase();
+            applyAllFilters();
+        });
+    }
+}
+
+async function initNewsPage() {
+    try {
+        const response = await fetch(DATA_URLS.news);
+        const newsData = await response.json();
+        allNewsDays = (newsData.newsDB || []).sort((a, b) => {
+            // DD.MM.YYYY -> YYYYMMDD für Vergleich
+            const parse = d => {
+                const [day, month, year] = d.date.split('.');
+                return parseInt(year + month + day, 10);
+            };
+            return parse(b) - parse(a); // absteigend: neueste zuerst
+        });
+
+        // Typen + Spieler sammeln
+        allNewsDays.forEach(day => {
+            (day.news || []).forEach(n => allTypes.add(n.art));
+        });
+
+        // Initial: alle News anzeigen (Filter werden danach angewendet)
+        filteredNewsDays = allNewsDays.map(day => ({ date: day.date, news: [...day.news] }));
+
+        // User + Owners laden (best-effort, Filter brauchen sie)
+        await Promise.all([
+            (async () => {
+                try {
+                    const r = await fetch(DATA_URLS.users);
+                    const userData = await r.json();
+                    allUsers = [];
+                    userData.forEach(userEntry => {
+                        if (userEntry.user && userEntry.user.id != null) {
+                            userMap.set(String(userEntry.user.id), userEntry.user.name);
+                            allUsers.push({ id: String(userEntry.user.id), name: userEntry.user.name });
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Userdaten nicht geladen (Filter beschränkt):', e.message);
+                }
+            })(),
+            (async () => {
+                try {
+                    const r = await fetch(DATA_URLS.playerToUser);
+                    const playerToUserMap = await r.json();
+                    (Array.isArray(playerToUserMap) ? playerToUserMap : []).forEach(item => {
+                        const keys = Object.keys(item);
+                        if (keys.length === 1) {
+                            ownersMap.set(keys[0], userMap.get(String(item[keys[0]])) || '');
+                        }
+                    });
+                } catch (e) {
+                    console.warn('PlayerToUser nicht geladen:', e.message);
+                }
+            })()
+        ]);
+
+        await loadClubsData();
+        setupNewsFilters();
+        renderNewsDayList();
+
+        if (window.innerWidth > 760 && filteredNewsDays.length > 0) {
+            selectNewsDay(filteredNewsDays[0].date);
+        }
+    } catch (error) {
+        console.error('Error initNewsPage:', error);
+        const errorEl = document.getElementById('errorState');
+        if (errorEl) {
+            errorEl.style.display = 'block';
+            const msg = document.getElementById('errorMessage');
+            if (msg) msg.textContent = error.message;
+        }
+    }
+}
+
+async function loadClubsData() {
+    try {
+        const response = await fetch(DATA_URLS.clubs);
+        const clubsData = await response.json();
+        clubsMap = new Map(clubsData.map(club => [club.id.toString(), club.name]));
+    } catch (error) {
+        console.error('Error loading clubs:', error);
+    }
+}
+
+function getClubName(clubId) {
+    if (!clubId) return null;
+    return clubsMap.get(String(clubId).trim()) || null;
+}
+
+function renderNewsDayList() {
+    const listDiv = document.getElementById('newsDayList');
+    if (!listDiv) return;
+
+    if (filteredNewsDays.length === 0) {
+        listDiv.innerHTML = `<div style="padding:24px; text-align:center; color:var(--muted); font-size:var(--fs-sm);">Keine News gefunden.</div>`;
+        return;
+    }
+
+    listDiv.innerHTML = filteredNewsDays.map(day => {
+        const isSelected = selectedDay && selectedDay.date === day.date;
+        const totalNews = day.news.length;
+
+        const typeCounts = {};
+        day.news.forEach(n => {
+            typeCounts[n.art] = (typeCounts[n.art] || 0) + 1;
+        });
+        const typeSummary = Object.entries(typeCounts).map(([art, count]) => `${art}: ${count}`).join(' \u2022 ');
+
+        let firstPreview = '';
+        try {
+            const first = day.news[0];
+            if (first && first.text.startsWith('{')) {
+                const d = JSON.parse(first.text);
+                if (Array.isArray(d)) firstPreview = `${d.length} Elfdestage`;
+                else if (d.playerName) { firstPreview = d.playerName + (d.buyer ? (d.seller ? ': ' + d.seller + ' → ' + d.buyer : '') : (d.userName ? d.userName : '')); }
+                else firstPreview = first.text.substring(0, 50);
+            } else {
+                firstPreview = first ? first.text.replace(/^Statuswechsel:\s*/, '').replace(/\s*\(\d+\)/, '') : '';
+            }
+        } catch (e) {
+            firstPreview = day.news[0]?.text || '';
+        }
+        if (firstPreview.length > 45) firstPreview = firstPreview.substring(0, 45) + '…';
+
+        return `
+            <a class="em-item ${isSelected ? 'is-on' : ''}" onclick="selectNewsDay('${day.date}')">
+                <div class="av" style="background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10px; width:36px; height:36px; border-radius:8px; border:1px solid var(--line);">
+                    ${totalNews}
+                </div>
+                <span class="cell__text">
+                    <span class="em-item__top">
+                        <b>${day.date}</b>
+                        <small>${totalNews} News</small>
+                    </span>
+                    <span class="em-item__subj" style="color:var(--muted); font-size:var(--fs-sm); font-weight:500;">${typeSummary}</span>
+                    <div style="margin-top:4px; font-size:var(--fs-xs); color:var(--ink-2);">\u201e${firstPreview}\u201c</div>
+                </span>
+            </a>
+        `;
+    }).join('');
+}
+
+function selectNewsDay(date) {
+    // in gefilterter Liste suchen, sonst in original
+    let day = filteredNewsDays.find(d => d.date === date) || allNewsDays.find(d => d.date === date);
+    if (!day) return;
+    selectedDay = day;
+    renderNewsDayList();
+    renderNewsDetail(day);
+
+    if (window.innerWidth <= 760) {
+        const em = document.querySelector('.em');
+        if (em) em.classList.add('has-msg');
+    }
+}
+
+async function renderNewsDetail(day) {
+    const detailDiv = document.getElementById('newsDetail');
+    if (!detailDiv) return;
+
+    let html = `
+        <div class="em-read card card--flush" style="padding: 20px;">
+            <div class="em-read__bar" style="border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:16px;">
+                <button class="btn btn--ghost em-back" onclick="document.querySelector('.em') && document.querySelector('.em').classList.remove('has-msg')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <div class="em-read__subj">${day.date}</div>
+            </div>
+    `;
+
+    // Gruppieren nach Art
+    const grouped = {};
+    day.news.forEach(n => {
+        if (!grouped[n.art]) grouped[n.art] = [];
+        grouped[n.art].push(n);
+    });
+
+    // Sort: TRANSFER zuerst, danach alphabetisch
+    const sortedArts = Object.keys(grouped).sort((a, b) => {
+        if (a === 'TRANSFER') return -1;
+        if (b === 'TRANSFER') return 1;
+        return a.localeCompare(b);
+    });
+
+    if (sortedArts.length === 0) {
+        html += `<div style="padding: 24px; text-align: center; color: var(--muted);">Keine News für diesen Tag.</div>`;
+    } else {
+        for (const art of sortedArts) {
+            const items = grouped[art];
+            html += `
+                <div class="news-art-collapsible" style="margin-bottom: 16px;">
+                    <div style="padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight:700; color:var(--accent); display:flex; justify-content:space-between; align-items:center;">
+                        <span style="display:flex; align-items:center; gap:8px;">${art}</span>
+                        <span class="badge" style="background:var(--accent-soft); color:var(--accent); padding:2px 8px; border-radius:12px;">${items.length}</span>
+                    </div>
+                    <ul class="news-art-list" style="list-style:none; padding:0; margin:0;">
+            `;
+
+            for (const item of items) {
+                let itemText = '';
+                try {
+                    itemText = renderItemText(item);
+                } catch (e) {
+                    itemText = item.text;
+                }
+                html += `
+                    <li style="padding: 10px 16px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-md); color:var(--ink-2); line-height:1.5;">
+                        ${itemText}
+                    </li>
+                `;
+            }
+
+            html += `</ul></div>`;
+        }
+    }
+
+    html += `</div>`;
+    detailDiv.innerHTML = html;
+}
+
+// Retry-Button
+const retryBtn = document.getElementById('retryBtn');
+if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+        document.getElementById('errorState').style.display = 'none';
+        initNewsPage();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initNewsPage();
+});

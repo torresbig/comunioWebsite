@@ -1,8 +1,7 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
-
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "configurations": [
     {
@@ -16,6 +15,14 @@
       "sourceMapPathOverrides": {
         "webpack:///src/*": "${webRoot}/*"
       }
+    },
+    {
+      "type": "chrome",
+      "request": "launch",
+      "name": "Debug Comunio Ultra",
+      "url": "http://localhost:8080/app.html",
+      "webRoot": "${workspaceFolder}",
+      "sourceMaps": true
     },
     {
       "type": "chrome",
@@ -79,4 +86,3 @@
     }
   ]
 }
-

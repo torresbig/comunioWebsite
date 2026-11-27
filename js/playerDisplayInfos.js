@@ -33,6 +33,20 @@ function setupAccordion() {
     });
 }
 
+function getUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const obj = {};
+    for (const [key, value] of params) {
+        obj[key] = value;
+    }
+    return obj;
+}
+
+// Verarbeitet URL-Parameter (Stubs für player.html; auf dieser Seite nicht benötigt)
+function processUrlParams(params) {
+    // No-op: player.html hat kein Hamburger-Menü, das per URL ein-/ausgeblendet wird.
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
 
     addDebug('DOM geladen - starte Initialisierung', 'info');
@@ -214,7 +228,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Details-Zeile: letzte News als Link, wenn vorhanden
                 const statusDetailsEl = document.getElementById('detailStatusDetails');
                 if (statusDetailsEl && statusData.lastNewsLink) {
-                    statusDetailsEl.innerHTML = `<a href="${statusData.lastNewsLink}" target="_blank" rel="noopener">${statusData.lastNewsText || 'Zur News'}</a>`;
+                    statusDetailsEl.innerHTML = `<a href="${statusData.lastNewsLink}" rel="noopener">${statusData.lastNewsText || 'Zur News'}</a>`;
                 }
 
         const spielerDaten = player.data?.spielerDaten || {};
@@ -315,18 +329,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         tmBtn.style.display = hasLink ? 'none' : 'block';
     }
 
-    tmBtn.addEventListener('click', () => {
-        tmModal.classList.add('open');
-        tmInput.value = '';
-        tmMsg.textContent = '';
-    });
-    tmModalClose.addEventListener('click', () => {
-        tmModal.classList.remove('open');
-    });
-    tmModal.addEventListener('click', (e) => {
-        if (e.target === tmModal) tmModal.classList.remove('open');
-    });
-    tmSave.addEventListener('click', async () => {
+    if (tmBtn && tmModal) {
+        tmBtn.addEventListener('click', () => {
+            tmModal.classList.add('open');
+            tmInput.value = '';
+            tmMsg.textContent = '';
+        });
+        tmModalClose?.addEventListener('click', () => {
+            tmModal.classList.remove('open');
+        });
+        tmModal.addEventListener('click', (e) => {
+            if (e.target === tmModal) tmModal.classList.remove('open');
+        });
+        tmSave?.addEventListener('click', async () => {
         const link = tmInput.value.trim();
         if (!link.match(/^https?:\/\/www\.transfermarkt\.de\//)) {
             tmMsg.textContent = 'Bitte einen gültigen Transfermarkt-Link einfügen.';
@@ -345,12 +360,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
             tmMsg.textContent = 'Fehler beim Speichern: ' + err.message;
         }
-    });
+        }); // Ende tmSave Listener
 
-    // Set currentPlayerId for modal
-    // Use already extracted playerId
-    currentPlayerId = playerId;
-});
+        // Set currentPlayerId for modal
+        // Use already extracted playerId
+        currentPlayerId = playerId;
+    } // Ende if (tmBtn && tmModal)
+}); // Ende DOMContentLoaded callback
 
 
 async function displayAttributes(player) {
