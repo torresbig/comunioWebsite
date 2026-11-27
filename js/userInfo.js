@@ -145,7 +145,6 @@ function renderUserInfo(userId, transfersCount) {
   const avatarStyle = avatarGradient(u.id || u.loginName || name);
   const formTrend = computeFormTrend(entry.punkteHistorie, lastPoints);
 
-  const isMobile = window.innerWidth <= 700;
   const showFinance = FINANCE_ACCESS;
 
   // Form-Trend Badge
@@ -162,7 +161,6 @@ function renderUserInfo(userId, transfersCount) {
       <div class="user-info-header">
         <div class="user-info-avatar" style="${avatarStyle}">${escapeHtml(initials)}</div>
         <div class="user-info-identity">
-          ${isMobile ? `<span class="user-info-initials-mobile">${escapeHtml(initials)} </span>` : ''}
           <div class="user-info-name">${escapeHtml(name)}</div>
           ${ login ? `<div class="user-info-login">@${escapeHtml(login)}</div>` : '' }
           <div class="user-badges">
@@ -173,6 +171,7 @@ function renderUserInfo(userId, transfersCount) {
         </div>
       </div>
 
+      <div data-mobile-disclosure="Kennzahlen" data-mobile-open="true">
       <div class="user-stats-group">
         <div class="user-stats-tiles">
           ${teamValue !== null ? `
@@ -217,14 +216,16 @@ function renderUserInfo(userId, transfersCount) {
           <div class="user-tile-value">${escapeHtml(punkte)}</div>
           ${lastPoints !== '—' ? `<div class="user-tile-sub">letzte: ${escapeHtml(lastPoints)}</div>` : ''}
         </div>
-        ${!isMobile ? `<div class="user-sparkline-section">
+        <div class="user-sparkline-section">
           <div class="user-info-section-label">Punkte Verlauf</div>
           <div class="user-sparkline-container">${spark}<div class="user-sparkline-tooltip"></div></div>
-        </div>` : ''}
+        </div>
+      </div>
       </div>
     </div>
   `;
   container.style.display = '';
+  window.initMobileDisclosures?.(container);
 
   try { attachSparklineInteractions(container); } catch (e) { console.warn('sparkline attach error', e); }
 }

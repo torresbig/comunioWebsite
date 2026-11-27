@@ -555,7 +555,7 @@ function renderTable(players, ownerName) {
         const status = (statusEntry && statusEntry.status) ? statusEntry.status : 'AKTIV';
         const statusDotClass = getStatusDotColorClass(status);
         const statusTooltip = statusEntry?.notInLiga ? buildNotInLigaTooltip(statusEntry) : buildInjuryStatusTooltip(statusEntry, status);
-        const statusHtml = `<span class="status-dot ${statusDotClass}" title="${escapeHtml(statusTooltip)}"></span>`;
+        const statusHtml = `<span class="status-dot ${statusDotClass}" role="img" aria-label="${escapeHtml(statusTooltip)}" title="${escapeHtml(statusTooltip)}"></span>`;
 
         const marketValue = getPlayerMarketValue(player);
         const mvTrend = unicodeTrend(getPlayerValueTrend(player));
@@ -700,7 +700,7 @@ function renderTransfers(userId, transfers) {
         const badge = t.type === 'KAUF' ? 'badge--bad' : (t.type === 'VERKAUF' ? 'badge--good' : 'badge--warn');
         const rowClass = t.stornoDate ? ' class="transfer-row--storno"' : '';
         const stornoBadge = t.stornoDate ? ' <span class="badge badge--bad" title="Storniert am ' + escapeHtml(formatDate(t.stornoDate)) + '">STORNO</span>' : '';
-        return '<tr data-transfer-type="' + t.type + '"' + rowClass + '><td>' + escapeHtml(formatDate(t.date)) + '</td><td><a href="javascript:void(0)" class="player-name-link" data-player-id="' + t.playerId + '">' + escapeHtml(t.playerName) + '</a></td><td><span class="badge ' + badge + '">' + escapeHtml(t.type) + '</span>' + stornoBadge + '</td><td class="text-right ' + priceClass + '">' + pricePrefix + formatValue(t.price) + '</td><td>' + partnerLink + '</td><td class="text-right">' + (t.marketValue ? formatValue(t.marketValue) : '—') + '</td></tr>';
+        return '<tr data-transfer-type="' + t.type + '"' + rowClass + '><td data-label="Datum">' + escapeHtml(formatDate(t.date)) + '</td><td data-label="Spieler"><a href="javascript:void(0)" class="player-name-link" data-player-id="' + t.playerId + '">' + escapeHtml(t.playerName) + '</a></td><td data-label="Typ"><span class="badge ' + badge + '">' + escapeHtml(t.type) + '</span>' + stornoBadge + '</td><td data-label="Preis" class="text-right ' + priceClass + '">' + pricePrefix + formatValue(t.price) + '</td><td data-label="Partner">' + partnerLink + '</td><td data-label="Marktwert" class="text-right">' + (t.marketValue ? formatValue(t.marketValue) : '—') + '</td></tr>';
     }).join('');
     tbody.querySelectorAll('.player-name-link').forEach(link => {
         link.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const playerId = link.dataset.playerId; if (window.playerOverlay) window.playerOverlay.openPlayerOverlay(playerId); });

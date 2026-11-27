@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="cirrel-full.css?v=20261143">
 
 </head>
-<body class="app">
+<body class="app user-overview-page">
     <div class="bg"><i></i><i></i><i></i><i></i></div>
     <aside class="side" id="sidebar">
         <div class="side__head">
@@ -141,7 +141,7 @@
                             <div class="overview-table-wrap">
                                 <div class="table-toolbar">
                                     <h3 class="fs-sm muted">Kader</h3>
-                                    <div class="table-filters">
+                                    <div class="table-filters" data-mobile-disclosure="Filter">
                                         <select class="input input--glass" id="positionFilter" aria-label="Position filtern">
                                             <option value="">Alle Positionen</option>
                                             <option value="TORHÜTER">Torhüter</option>
@@ -193,7 +193,7 @@
                                     <h2>Transfers</h2>
                                     <p id="transfersCount">Lade...</p>
                                 </div>
-                                <div class="transfer-filter-chips" role="group" aria-label="Transfer-Filter">
+                                <div class="transfer-filter-chips" role="group" aria-label="Transfer-Filter" data-mobile-disclosure="Filter">
                                     <button class="chip active" data-filter="all">Alle</button>
                                     <button class="chip" data-filter="buy">Käufe</button>
                                     <button class="chip" data-filter="sell">Verkäufe</button>

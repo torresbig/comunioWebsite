@@ -242,10 +242,10 @@ function renderTable(data) {
         }
 
         row.innerHTML = `
-            <td data-sort="${statusValue}" style="width: 50px; text-align: center; white-space: nowrap; vertical-align: middle;" title="${escapeHtml(statusTooltip)}">
-                <span class="status-dot ${statusDotClass}" style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0;" title="${escapeHtml(statusTooltip)}"></span>
+            <td data-label="Status" data-sort="${statusValue}" style="width: 50px; text-align: center; white-space: nowrap; vertical-align: middle;" title="${escapeHtml(statusTooltip)}">
+                <span class="status-dot ${statusDotClass}" role="img" aria-label="${escapeHtml(statusTooltip)}" style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0;" title="${escapeHtml(statusTooltip)}"></span>
             </td>
-            <td data-sort="${playerName}" style="text-align: left; white-space: nowrap; vertical-align: middle;">
+            <td data-label="Spieler" data-sort="${playerName}" style="text-align: left; white-space: nowrap; vertical-align: middle;">
                 <div style="display: flex; align-items: center; gap: var(--space-2); min-width: 0;">
                     ${logoHtml}
                     <div style="min-width: 0;">
@@ -253,15 +253,15 @@ function renderTable(data) {
                     </div>
                 </div>
             </td>
-            <td data-sort="${item.position || ''}" style="width: 60px; text-align: center; vertical-align: middle;">${positionHtml}</td>
-            <td data-sort="${points}" style="width: 70px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums;">${points}</td>
+            <td data-label="Position" data-sort="${item.position || ''}" style="width: 60px; text-align: center; vertical-align: middle;">${positionHtml}</td>
+            <td data-label="Punkte" data-sort="${points}" style="width: 70px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums;">${points}</td>
             <td class="sparkline-cell hide-mobile" data-player-id="${playerId}" style="width: 200px; text-align: center; vertical-align: middle; padding-top: 6px;"></td>
-            <td data-sort="${preis}" style="width: 140px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;">
+            <td data-label="Preis / Marktwert" data-sort="${preis}" style="width: 140px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;">
                 <div style="font-weight: 700; color: ${isGoodDeal ? 'var(--good)' : 'var(--ink)'};">${preisFormatted}</div>
                 <div style="font-size: var(--fs-xs); color: var(--muted); opacity: 0.8;">(${wertFormatted})</div>
             </td>
-            <td data-sort="${ownerName}" style="width: 120px; text-align: center; vertical-align: middle; white-space: nowrap;">${ownerHtml}</td>
-            <td data-sort="${getTimeLeftForSort(item.remainingDate)}" style="width: 100px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;" class="${timeClass}">${remainingTime}</td>
+            <td data-label="Besitzer" data-sort="${ownerName}" style="width: 120px; text-align: center; vertical-align: middle; white-space: nowrap;">${ownerHtml}</td>
+            <td data-label="Restzeit" data-sort="${getTimeLeftForSort(item.remainingDate)}" style="width: 100px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;" class="${timeClass}">${remainingTime}</td>
         `;
         tbody.appendChild(row);
     });

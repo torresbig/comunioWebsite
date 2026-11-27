@@ -5827,6 +5827,7 @@ img.recommendation-position-logo {
 
 /* === Leaderboard Tiles (Statistik) === */
 .stat-grid--lb {
+  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--gap);
   margin-top: var(--space-4);
@@ -7523,4 +7524,185 @@ img.recommendation-position-logo {
   .player-history-grid { grid-template-columns: minmax(0, 1fr); }
   .player-dashboard .card { padding: var(--space-4); }
   .player-kpi { padding: var(--space-3); }
+}
+
+/* Statistik-Dashboard */
+.statistics-page [hidden] { display: none !important; }
+.statistics-page #mainArea, .statistics-page .area, .statistics-page section { min-width: 0; }
+.statistics-page .area { gap: var(--space-4); }
+.statistics-page .tabs { margin-bottom: var(--space-4); }
+.statistics-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.statistics-pair--wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.statistics-chart { position: relative; width: 100%; aspect-ratio: 2 / 1; min-height: 280px; }
+.statistics-chart canvas { display: block; }
+.statistics-notice { margin-bottom: var(--space-4); }
+.statistics-bars { display: grid; gap: var(--space-4); }
+.statistics-bar__label { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-sm); }
+.statistics-bar__track { background: var(--card-2); border-radius: var(--r-sm); overflow: hidden; margin-top: var(--space-2); }
+.statistics-bar__fill { height: 10px; background: var(--good); border-radius: inherit; }
+.statistics-bar__fill--sell { background: var(--accent); }
+.statistics-finance-wrap { min-width: 0; }
+.statistics-finance { min-width: 1120px; }
+.statistics-finance th:not(:first-child), .statistics-finance td:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.statistics-sort { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; white-space: nowrap; }
+.statistics-finance th[aria-sort="ascending"] .statistics-sort::after { content: " ▲"; }
+.statistics-finance th[aria-sort="descending"] .statistics-sort::after { content: " ▼"; }
+.statistics-player-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.statistics-scope { display: contents; }
+.statistics-player-head > div { flex: 1 1 100%; }
+.statistics-player-head > p { flex: 1 1 100%; margin: 0; }
+.statistics-group + .statistics-group { margin-top: var(--space-5); }
+.statistics-group h2 { font-size: var(--fs-lg); }
+.statistics-page .stat-grid--lb { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.statistics-page .stat-card { min-width: 0; }
+.statistics-card-description { margin: 0; font-size: var(--fs-xs); }
+.statistics-page .lb-item { gap: var(--space-2); }
+.statistics-page .lb-rank { min-width: 1.5em; }
+.statistics-page .lb-value { flex-shrink: 0; font-size: var(--fs-sm); }
+.statistics-logos { display: inline-flex; gap: 2px; flex-shrink: 0; }
+.statistics-logos img { width: 22px; height: 22px; object-fit: contain; }
+.statistics-expand { width: 100%; border: 0; background: none; cursor: pointer; font-family: inherit; }
+@media (max-width: 760px) {
+  .statistics-pair, .statistics-pair--wide { grid-template-columns: minmax(0, 1fr); }
+  .statistics-page .db-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statistics-chart { aspect-ratio: 1 / 1; min-height: 320px; }
+  .statistics-player-head select { flex: 1 1 100%; }
+  .statistics-scope { display: flex; flex-wrap: wrap; width: 100%; gap: var(--space-2); }
+}
+
+.mobile-disclosure-toggle { display: none; }
+.transfer-market-page #filterForm[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  .mobile-disclosure-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--card-2);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mobile-disclosure-toggle::after { content: "▾"; }
+  .mobile-disclosure-toggle[aria-expanded="false"]::after { content: "▸"; }
+  .mobile-is-closed { display: none !important; }
+  [data-mobile-disclosure]:not(.mobile-is-closed) { margin-top: var(--space-2); }
+  .db-kpi-group, .transfers-page .db-kpi-group, .statistics-page .db-figs,
+  .user-stats-tiles, .player-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+  .db-kpi-group .card, .db-fig, .user-tile, .player-kpi { padding: var(--space-2) !important; min-width: 0; }
+  .db-kpi-label, .db-kpi-value, .user-tile-label, .user-tile-value,
+  .db-fig__v, .player-kpi > strong { white-space: normal !important; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+  .db-kpi-label { font-size: var(--fs-xs); letter-spacing: normal; overflow-wrap: normal; hyphens: auto; }
+  .user-info-card { padding: var(--space-3); gap: var(--space-2); }
+  .user-info-avatar { width: 40px; height: 40px; }
+  .user-info-header { gap: var(--space-2); }
+  .user-info-login { margin-bottom: var(--space-1); }
+  #userInfo [data-mobile-disclosure] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+  #userInfo :is(.user-stats-group, .user-stats-tiles, .user-points-row) { display: contents; }
+  #userInfo .user-points-row .user-tile { min-width: 0; }
+  #userInfo .user-sparkline-section { display: none; }
+  .tabs, .player-tabs { flex-wrap: wrap; overflow: visible; }
+  .tab-button { flex: 1 1 auto; justify-content: center; }
+  .table-toolbar { flex-wrap: wrap; }
+  .table-toolbar .mobile-disclosure-toggle { width: auto; margin-left: auto; }
+  .table-toolbar .table-filters { flex-basis: 100%; }
+  .overflow-x-auto, .table-wrap, .lineup-table-wrap, .player-table-scroll { overflow-x: visible; min-width: 0; }
+  #spielerdb-playerTable, #playerTable, #transferTable, #transfersTable,
+  .statistics-finance, .player-table-scroll .table { min-width: 0; width: 100%; }
+
+  #spielerdb-playerTable, #playerTable { table-layout: fixed; }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td):nth-child(1) { width: 24px !important; }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td):nth-child(2) { width: auto !important; }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td):nth-child(3) { width: 28px !important; }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td):nth-child(4) { width: 38px !important; }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td):nth-child(6) { width: 88px !important; }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td):is(:nth-child(5), :nth-child(7)) { display: none; }
+  :is(#spielerdb-playerTable, #playerTable) th:is(:nth-child(1), :nth-child(3), :nth-child(4), :nth-child(6)) button { font-size: 0; }
+  :is(#spielerdb-playerTable, #playerTable) th:nth-child(1) button::after { content: "S"; font-size: var(--fs-xs); }
+  :is(#spielerdb-playerTable, #playerTable) th:nth-child(3) button::after { content: "P"; font-size: var(--fs-xs); }
+  :is(#spielerdb-playerTable, #playerTable) th:nth-child(4) button::after { content: "Pkt."; font-size: var(--fs-xs); }
+  :is(#spielerdb-playerTable, #playerTable) th:nth-child(6) button::after { content: "Wert"; font-size: var(--fs-xs); }
+  :is(#spielerdb-playerTable, #playerTable) :is(th, td) { padding: var(--space-1) 2px !important; overflow-wrap: anywhere; }
+  :is(#spielerdb-playerTable, #playerTable) :is(.player-name-text, .player-name-link) { white-space: normal; overflow-wrap: anywhere; }
+  :is(#spielerdb-playerTable, #playerTable) .club-logo,
+  :is(#spielerdb-playerTable, #playerTable) .pos-logo { width: 20px; height: 20px; }
+  :is(#spielerdb-playerTable, #playerTable) td:nth-child(6) { white-space: normal !important; font-size: var(--fs-xs); }
+
+  :is(.transfer-market-page #transferTable, #tabTransfers #transferTable, #transfersTable,
+      #userTable, #pointsTable .table, #transferHistory .table, #comparisonTable .table) {
+    display: block;
+    table-layout: auto !important;
+  }
+  :is(.transfer-market-page #transferTable, #tabTransfers #transferTable, #transfersTable,
+      #userTable, #pointsTable .table, #transferHistory .table, #comparisonTable .table) tbody { display: block; }
+  :is(.transfer-market-page #transferTable, #tabTransfers #transferTable, #transfersTable,
+      #userTable, #pointsTable .table, #transferHistory .table, #comparisonTable .table) tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  :is(.transfer-market-page #transferTable, #tabTransfers #transferTable, #transfersTable,
+      #userTable, #pointsTable .table, #transferHistory .table, #comparisonTable .table) tbody td {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  :is(.transfer-market-page #transferTable, #tabTransfers #transferTable, #transfersTable,
+      #userTable, #pointsTable .table, #transferHistory .table, #comparisonTable .table) td[data-label]::before {
+    content: attr(data-label);
+    display: inline;
+    margin-right: var(--space-1);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  :is(.transfer-market-page #transferTable, #transfersTable, #userTable, #comparisonTable .table) thead,
+  :is(.transfer-market-page #transferTable, #transfersTable, #userTable, #comparisonTable .table) thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  :is(.transfer-market-page #transferTable, #transfersTable, #userTable, #comparisonTable .table) th {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: var(--space-1) !important;
+  }
+  .transfer-market-page #transferTable th:not(:nth-child(2)):not(:nth-child(4)):not(:nth-child(6)),
+  #transfersTable th:not(:nth-child(1)):not(:nth-child(2)):not(:nth-child(5)),
+  #userTable th:not(:nth-child(1)):not(:nth-child(2)):not(:nth-child(3)),
+  #comparisonTable th:is(:nth-child(3), :nth-child(4), :nth-child(6), :nth-child(7)),
+  #tabTransfers #transferTable thead, #pointsTable thead, #transferHistory thead { display: none; }
+  .transfer-market-page #transferTable td:nth-child(5),
+  #comparisonTable td:is(:nth-child(3), :nth-child(6), :nth-child(7)) { display: none; }
+  :is(.transfer-market-page #transferTable, #tabTransfers #transferTable, #transfersTable, #comparisonTable .table) td:nth-child(2),
+  #userTable td:first-child, #transferHistory td[colspan] { grid-column: 1 / -1; }
+  .transfer-market-page #transferTable td:nth-child(2) a,
+  .player-comparison-name, .player-comparison-status { white-space: normal !important; overflow: visible !important; }
+  #marketTable .table, .statistics-page .player-chart-data .table { table-layout: fixed; }
+  #marketTable .table :is(th, td), .statistics-page .player-chart-data .table :is(th, td) { overflow-wrap: anywhere; }
+  .user-overview-page .lineup-table :is(.note-col, .min-col) { display: none; }
+  .user-overview-page .lineup-table { table-layout: fixed; }
+  .user-overview-page .lineup-md-body { padding: 0 var(--space-2) var(--space-2); }
+  .user-overview-page .lineup-player-name { white-space: normal; overflow-wrap: anywhere; }
+  #lineupList .lineup-table, .non-starter-table { table-layout: fixed; }
+  #lineupList .lineup-table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(8)) { display: none; }
+  #lineupList .lineup-table :is(th, td):nth-child(1),
+  #lineupList .lineup-table :is(th, td):nth-child(3) { width: 28px; }
+  #lineupList .lineup-table :is(th, td):nth-child(6) { width: 76px; }
+  #lineupList .lineup-table :is(th, td):nth-child(7) { width: 40px; }
+  :is(#lineupList .lineup-table, .non-starter-table) :is(th, td) { padding: var(--space-1) 2px; overflow-wrap: anywhere; }
 }

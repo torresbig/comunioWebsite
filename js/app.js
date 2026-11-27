@@ -40,6 +40,51 @@
   console.log('[app.js] Cirrel-App initialisiert.');
 })();
 
+let mobileDisclosureId = 0;
+window.initMobileDisclosures = function (root = document) {
+  root.querySelectorAll('[data-mobile-disclosure]').forEach(content => {
+    if (content.dataset.mobileInitialized) return;
+    content.dataset.mobileInitialized = 'true';
+    if (!content.id) content.id = `mobile-disclosure-${++mobileDisclosureId}`;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mobile-disclosure-toggle';
+    button.setAttribute('aria-controls', content.id);
+    const label = content.dataset.mobileDisclosure;
+    const open = content.dataset.mobileOpen === 'true';
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', label);
+    button.textContent = label;
+    content.classList.toggle('mobile-is-closed', !open);
+    content.before(button);
+    button.addEventListener('click', () => {
+      const expanded = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(expanded));
+      content.classList.toggle('mobile-is-closed', !expanded);
+    });
+    if (label === 'Filter') {
+      const update = () => {
+        const active = [...content.querySelectorAll('input, select')].some(field => {
+          if (field.type === 'checkbox' || field.type === 'radio') return field.checked;
+          if (field.tagName === 'SELECT') {
+            const initial = field.querySelector('option[selected]') || field.options[0];
+            return field.value !== (initial?.value ?? '');
+          }
+          return field.value !== field.defaultValue;
+        }) || !!content.querySelector('[aria-pressed="true"], [aria-checked="true"], .chip.active:not([data-filter="all"])');
+        button.textContent = active ? `${label} · aktiv` : label;
+        button.setAttribute('aria-label', button.textContent);
+      };
+      content.addEventListener('input', update);
+      content.addEventListener('change', update);
+      content.addEventListener('click', () => setTimeout(update, 0));
+      content.addEventListener('reset', () => setTimeout(update, 0));
+      update();
+    }
+  });
+};
+document.addEventListener('DOMContentLoaded', () => window.initMobileDisclosures());
+
 /**
  * Hamburger-Menü initialisierung – generiert das Menü aus HAMBURGER_MENU_CONFIG.
  * Wird von app.js aufgerufen, sobald DOM geladen ist.

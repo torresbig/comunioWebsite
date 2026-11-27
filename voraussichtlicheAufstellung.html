@@ -101,7 +101,7 @@
         <div class="content">
             <div class="grid col-span-12">
                       <!-- Spieltag-Info Karte (kompakt) -->
-                <div class="card mb-4">
+                <div class="card mb-4" data-mobile-disclosure="Spieltag" data-mobile-open="true">
                     <div class="flex flex-wrap items-center justify-between gap-4 fs-sm muted">
                         <span>Spieltag: <b id="statMatchday" class="muted">–</b></span>
                         <span>Letztes Update: <b id="statLastUpdate" class="muted">–</b></span>
@@ -109,12 +109,13 @@
                 </div>
 
                 <!-- Club-Diagramm: Spieler pro Verein -->
-                <div class="card mb-4">
+                <div class="card mb-4" data-mobile-disclosure="Besitzerstatistik" data-mobile-open="true">
                     <div id="ownerStatsList"></div>
                 </div>
 
                 <!-- Filter-Karte -->
                 <div class="card mb-4">
+                    <div data-mobile-disclosure="Filter">
                     <div class="flex flex-wrap gap-4 mb-4">
                         <div class="flex-1" style="min-width:200px;">
                             <select class="input" id="clubSelect" aria-label="Verein"><option value="">Alle Vereine</option></select>
@@ -148,6 +149,7 @@
                             Filter zurücksetzen
                         </button>
                         </div>
+                    </div>
                     </div>
                     <div id="filterResultInfo" class="fs-sm muted mb-3"></div>
                     <div id="selectionInfo" class="hidden"></div>

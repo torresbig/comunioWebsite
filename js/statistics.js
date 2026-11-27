@@ -1,531 +1,506 @@
-console.log("[Statistics] File loaded");
-// ============================================================================
-// STATISTIK.JS — Master Design (Cirrel Dashboard Style)
-// KPI Figures, Charts, Transfer Split, Recent Transfers, User Table, Top Performers
-console.log("[Statistics] File loaded");
-// ============================================================================
+"use strict";
 
-// --- Chart.js Defaults ---
-const CHART_COLORS = {
-  accent: '#0a84ff',
-  accentFill: 'rgba(10,132,255,0.15)',
-  good: '#30d158',
-  goodFill: 'rgba(48,209,88,0.15)',
-  bad: '#ff6f66',
-  badFill: 'rgba(255,111,102,0.15)',
-  warn: '#ffb340',
-  warnFill: 'rgba(255,179,64,0.15)',
-  muted: '#b6bfcd',
-  lines: 'rgba(255,255,255,0.05)',
-  text: '#4c5566',
-  userPalette: [
-    '#0a84ff', '#30d158', '#ffb340', '#ff6f66', '#a8d05a',
-    '#64d2ff', '#ff7b55', '#a3b0c6', '#0a50aa', '#96481e'
-  ]
-};
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const number = value => value === null || value === undefined || (typeof value === 'string' && !value.trim()) || !Number.isFinite(Number(value)) ? null : Number(value);
+  const fmt = value => value === null ? '—' : value.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const money = value => value === null ? '—' : `${fmt(value)} €`;
+  const compact = value => value === null ? '—' : Math.abs(value) >= 1000000
+    ? `${(value / 1000000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio. €` : money(value);
+  const signedMoney = value => value === null ? '—' : `${value > 0 ? '+' : ''}${money(value)}`;
+  const id = value => String(value ?? '');
+  const isManager = value => id(value) !== '' && id(value) !== '0' && id(value) !== '1';
+  const dateValue = value => {
+    const match = String(value || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    if (!match) return null;
+    const date = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+    return date.getFullYear() === Number(match[3]) && date.getMonth() === Number(match[2]) - 1 && date.getDate() === Number(match[1]) ? date.getTime() : null;
+  };
+  const sourceDefinitions = {
+    users: { label: 'Manager', valid: Array.isArray, required: true },
+    players: { label: 'Spieler', valid: data => Array.isArray(data?.playerDB), required: true },
+    news: { label: 'Transfers', valid: data => Array.isArray(data?.newsDB) },
+    points: { label: 'Spieltagsdaten', valid: data => data?.pointsMap && typeof data.pointsMap === 'object' && !Array.isArray(data.pointsMap) },
+    injuries: { label: 'Spielerstatus', valid: data => data?.injuriedAndBannedPlayer && typeof data.injuriedAndBannedPlayer === 'object' },
+    clubs: { label: 'Vereine', valid: Array.isArray },
+    playerToUser: { label: 'Besitzer', valid: Array.isArray }
+  };
+  let state, chart;
 
-Chart.defaults.set('color', CHART_COLORS.text);
-Chart.defaults.font = { family: 'Urbanist', size: 11, weight: 500 };
-Chart.defaults.plugins.legend.labels.color = CHART_COLORS.muted;
-Chart.defaults.plugins.legend.labels.font = { size: 11, weight: 500, family: 'Urbanist' };
-Chart.defaults.plugins.legend.labels.padding = 16;
-Chart.defaults.plugins.legend.position = 'bottom';
-Chart.defaults.animation.duration = 400;
-Chart.defaults.animation.easing = 'easeOutQuart';
-Chart.defaults.responsive = true;
-Chart.defaults.maintainAspectRatio = false;
+  async function fetchSource(key, definition) {
+    const response = await fetch(DATA_URLS[key]);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    if (!definition.valid(data)) throw new Error('Unbekanntes Datenformat');
+    return data;
+  }
 
-const chartRegistry = new Map();
-function createChart(canvasId, config, chartKey) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return null;
-  const ctx = canvas.getContext('2d');
-  if (chartRegistry.has(chartKey)) chartRegistry.get(chartKey).destroy();
-  const chart = new Chart(ctx, config);
-  chartRegistry.set(chartKey, chart);
-  return chart;
-}
-window.addEventListener('beforeunload', () => {
-  chartRegistry.forEach(c => c.destroy());
-  chartRegistry.clear();
-});
-
-// --- Format Helpers ---
-function fmtNum(n) { return Number(n || 0).toLocaleString('de-DE'); }
-function fmtEur(n) { return '€' + fmtNum(n); }
-function fmtMio(n) { return '€' + (Number(n || 0) / 1e6).toFixed(1) + 'M'; }
-function fmtK(n) { return '€' + (Number(n || 0) / 1e3).toFixed(0) + 'k'; }
-function pct(n) { return (n >= 0 ? '+' : '') + n.toFixed(1) + '%'; }
-
-// --- Main Module ---
-const Statistics = {
-  state: {
-    users: [],
-    playersById: {},
-    marktwerteByPlayer: {},
-    pointsByPlayer: {},
-    injuriesCurrent: {},
-    injuriesHistory: {},
-    playerToUser: {},
-    clubsById: {},
-    transfers: [],
-    pointsHistory: [],
-    lineups: {},
-    hasFinanceAccess: false
-  },
-
-  async init() {
-    this.state.hasFinanceAccess = window.hasFinanceAccess();
-
-    // Apply to all finance-hidden elements
-    document.querySelectorAll('.finance-hidden').forEach(el => {
-      const shouldShow = this.state.hasFinanceAccess;
-      el.classList.toggle('show', shouldShow);
-    });
-
-    await this.loadAllData();
-    this.buildLookupMaps();
-    this.renderKPIs();
-    this.initCharts();
-    this.renderTransferSplit();
-    this.renderRecentTransfers();
-    this.renderFinanceTable();
-    this.renderTopPerformers();
-    this.renderBestPerformers();
-
-    document.getElementById('loadingState')?.classList.add('hidden');
-  },
-
-  async loadAllData() {
-    document.getElementById('loadingState')?.classList.remove('hidden');
-
-    const [
-      usersRes,
-      newsRes,
-      playersRes,
-      marktwerteRes,
-      pointsDBRes,
-      injuriesRes,
-      lineupsRes,
-      playerToUserRes
-    ] = await Promise.all([
-      fetch(DATA_URLS.users).then(r => r.json()).catch(() => []),
-      fetch(DATA_URLS.news).then(r => r.json()).catch(() => ({ newsDB: [] })),
-      fetch(DATA_URLS.players).then(r => r.json()).catch(() => ({ playerDB: [] })),
-      fetch(DATA_URLS.marktwerte).then(r => r.json()).catch(() => []),
-      fetch(DATA_URLS.points).then(r => r.json()).catch(() => ({ pointsMap: {} })),
-      fetch(DATA_URLS.injuries).then(r => r.json()).catch(() => ({ injuriedAndBannedPlayer: {}, history: {} })),
-      fetch(DATA_URLS.lineups).then(r => r.json()).catch(() => ({})),
-      fetch(DATA_URLS.playerToUser).then(r => r.json()).catch(() => [])
-    ]);
-
-    this.state.users = usersRes || [];
-    this.state.transfers = this.extractTransfers(newsRes);
-    this.state.pointsHistory = this.buildPointsHistory(usersRes);
-
-    const playerDB = playersRes?.playerDB || [];
-    this.state.playersById = Object.fromEntries(playerDB.map(p => [p.id, p]));
-    this.state.marktwerteByPlayer = Object.fromEntries(marktwerteRes.map(e => [e.id, e]));
-    this.state.pointsByPlayer = pointsDBRes?.pointsMap || {};
-    this.state.injuriesCurrent = injuriesRes?.injuriedAndBannedPlayer || {};
-    this.state.injuriesHistory = injuriesRes?.history || {};
-    this.state.lineups = lineupsRes || {};
-    this.state.playerToUser = Object.assign({}, ...playerToUserRes.map(o => o));
-
-    const clubsRes = await fetch(DATA_URLS.clubs).then(r => r.json()).catch(() => []);
-    this.state.clubsById = Object.fromEntries(clubsRes.map(c => [c.id, c]));
-  },
-
-  extractTransfers(newsData) {
-    const transfers = [];
-    if (newsData?.newsDB && Array.isArray(newsData.newsDB)) {
-      newsData.newsDB.forEach(day => {
-        if (day.news && Array.isArray(day.news)) {
-          day.news.forEach(n => {
-            if (n.art === 'TRANSFER' || n.art === 'TRANSFER_STORNO') {
-              try {
-                const t = JSON.parse(n.text);
-                t.date = n.date;
-                t.id = n.id;
-                t.art = n.art;
-                t.playerId = n.playerId;
-                transfers.push(t);
-              } catch (e) {}
-            }
-          });
-        }
-      });
-    }
-    return transfers;
-  },
-
-  buildPointsHistory(users) {
-    const points = [];
-    users.forEach(user => {
-      if (user.punkteHistorie && user.user) {
-        Object.entries(user.punkteHistorie).forEach(([spieltag, punkte]) => {
-          points.push({ userId: user.user.id, userName: user.user.name, spieltag, punkte });
-        });
+  async function load() {
+    $('loadingState').hidden = false;
+    $('errorState').hidden = true;
+    $('mainArea').hidden = true;
+    const entries = Object.entries(sourceDefinitions);
+    const results = await Promise.allSettled(entries.map(([key, definition]) => fetchSource(key, definition)));
+    const sources = {};
+    const unavailable = [];
+    entries.forEach(([key, definition], index) => {
+      const result = results[index];
+      if (result.status === 'fulfilled') sources[key] = result.value;
+      else {
+        console.warn(`[Statistik] ${definition.label} nicht verfügbar:`, result.reason);
+        unavailable.push(definition.label);
       }
     });
-    return points;
-  },
-
-  buildLookupMaps() {}
-  ,
-
-  // --- KPI Rendering ---
-  renderKPIs() {
-    const usersArr = this.state.users.filter(u => u.user && u.user.id !== '1' && u.user.id !== '0');
-    const totalUsers = usersArr.length;
-    const totalTeamValue = usersArr.reduce((s, u) => s + (u.teamValue || 0), 0);
-    const avgTeamValue = totalUsers > 0 ? totalTeamValue / totalUsers : 0;
-    const totalPoints = usersArr.reduce((s, u) => s + (u.punkte || 0), 0);
-    const totalTransfers = usersArr.reduce((s, u) => s + Math.abs(u.transfers || 0), 0);
-
-    let kaufVol = 0, verkaufVol = 0;
-    this.state.transfers.forEach(t => {
-      const price = Number(t.price) || 0;
-      if (t.art === 'TRANSFER') {
-        if (this.isRealUser(t.buyerId)) kaufVol += price;
-        if (this.isRealUser(t.sellerId)) verkaufVol += price;
-      }
-    });
-    const transferVolume = kaufVol + verkaufVol;
-
-    // Values
-    document.getElementById('kpiTotalUsers').textContent = totalUsers;
-    document.getElementById('kpiTotalTeamValue').textContent = fmtMio(totalTeamValue);
-    document.getElementById('kpiAvgTeamValue').textContent = fmtMio(avgTeamValue);
-    document.getElementById('kpiTotalPoints').textContent = fmtNum(totalPoints);
-    document.getElementById('kpiTotalTransfers').textContent = totalTransfers;
-    document.getElementById('kpiTransferVolume').textContent = fmtMio(transferVolume);
-
-    // Period text
-    const maxSpieltag = Math.max(...this.state.pointsHistory.map(p => parseInt(p.spieltag) || 0), 1);
-    document.getElementById('statsPeriod').textContent = `Spieltag 1–${maxSpieltag} • ${totalUsers} Manager`;
-    document.getElementById('goalPeriod').textContent = `Spieltag 1–${maxSpieltag}`;
-    document.getElementById('transferPeriod').textContent = `Spieltag 1–${maxSpieltag}`;
-
-    // Deltas (simplified - vs previous period)
-    document.getElementById('kpiUsersDelta').textContent = '+0%'; // Placeholder
-    document.getElementById('kpiTeamValueDelta').textContent = '+0%'; // Placeholder
-    document.getElementById('kpiAvgDelta').textContent = '+0%'; // Placeholder
-    document.getElementById('kpiPointsDelta').textContent = '+0%'; // Placeholder
-    document.getElementById('kpiTransfersDelta').textContent = '+0%'; // Placeholder
-    document.getElementById('kpiVolumeDelta').textContent = '+0%'; // Placeholder
-  },
-
-  // --- Charts ---
-  initCharts() {
-    this.initTeamwertChart();
-  },
-
-  initTeamwertChart() {
-    const usersArr = this.state.users.filter(u => u.user && u.user.id !== '1' && u.user.id !== '0');
-    const topUsers = usersArr
-      .sort((a, b) => (b.teamValue || 0) - (a.teamValue || 0))
-      .slice(0, 5);
-
-    const datasets = topUsers.map((user, i) => {
-      const playerIds = Object.keys(this.state.playerToUser).filter(pid => this.state.playerToUser[pid] === user.user.id);
-      const historyMap = {};
-      playerIds.forEach(pid => {
-        const mv = this.state.marktwerteByPlayer[pid];
-        if (mv?.data?.normal) {
-          mv.data.normal.forEach(d => {
-            const dateKey = d.date;
-            if (!historyMap[dateKey]) historyMap[dateKey] = 0;
-            historyMap[dateKey] += d.wert;
-          });
-        }
-      });
-      const sortedDates = Object.keys(historyMap).sort((a, b) => new Date(a.split('.').reverse().join('-')) - new Date(b.split('.').reverse().join('-')));
-      return {
-        label: user.user.name,
-        data: sortedDates.map(d => ({ x: d, y: historyMap[d] })),
-        borderColor: CHART_COLORS.userPalette[i % CHART_COLORS.userPalette.length],
-        backgroundColor: CHART_COLORS.userPalette[i % CHART_COLORS.userPalette.length].replace(')', ',0.15)').replace('rgb', 'rgba'),
-        fill: true,
-        tension: 0.4,
-        pointRadius: 0,
-        pointHoverRadius: 5,
-        borderWidth: 2.5
-      };
-    });
-
-    const allDates = [...new Set(datasets.flatMap(d => d.data.map(p => p.x)))].sort((a, b) => new Date(a.split('.').reverse().join('-')) - new Date(b.split('.').reverse().join('-')));
-    const tableBody = document.getElementById('teamwertChartData');
-    const rows = datasets.flatMap(dataset => dataset.data.map(point => {
-      const row = document.createElement('tr');
-      [point.x, dataset.label, fmtEur(point.y)].forEach(value => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
-      return row;
-    }));
-    tableBody.replaceChildren(...rows);
-    document.getElementById('teamwertChartEmpty').hidden = rows.length > 0;
-    const formattedLabels = allDates.map(d => { const p = d.split('.'); return p[0] + '.' + p[1] + '.'; });
-    const indexedDatasets = datasets.map(ds => ({
-      ...ds,
-      data: ds.data.map(p => ({ x: allDates.indexOf(p.x), y: p.y }))
-    }));
-
-    // Chart.js Scale Config - explicit grid objects
-    // Chart.js 3.9.1 - create chart
-    createChart('chartTeamwertVerlauf', {
-      type: 'line',
-      data: { labels: formattedLabels, datasets: indexedDatasets },
-      options: {
-        plugins: {
-          tooltip: { mode: 'index', intersect: false, callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtMio(ctx.parsed.y) } },
-          legend: { display: true }
-        },
-        scales: {
-          x: { type: 'category' },
-          y: { beginAtZero: false }
-        },
-        interaction: { mode: 'nearest', axis: 'x', intersect: false }
-      }
-    }, 'teamwertVerlauf');
-
-    // Update Y-axis labels
-    const maxVal = Math.max(...indexedDatasets.flatMap(d => d.data.map(p => p.y)));
-    document.getElementById('chartYMax').textContent = fmtMio(maxVal);
-    document.getElementById('chartYMid').textContent = fmtMio(maxVal / 2);
-    document.getElementById('chartYMin').textContent = '€0';
-  },
-
-  // --- Transfer Split (Donut-style horizontal bar) ---
-  renderTransferSplit() {
-    let kaufVol = 0, verkaufVol = 0, stornoVol = 0;
-    this.state.transfers.forEach(t => {
-      const price = Number(t.price) || 0;
-      if (t.art === 'TRANSFER') {
-        if (this.isRealUser(t.buyerId)) kaufVol += price;
-        if (this.isRealUser(t.sellerId)) verkaufVol += price;
-      } else if (t.art === 'TRANSFER_STORNO') {
-        stornoVol += price;
-      }
-    });
-    const total = kaufVol + verkaufVol + stornoVol || 1;
-
-    const splitEl = document.getElementById('transferSplit');
-    if (!splitEl) return;
-
-    splitEl.innerHTML = '';
-    const segments = [
-      { key: 'kauf', val: kaufVol, color: CHART_COLORS.good, label: 'Käufe' },
-      { key: 'verkauf', val: verkaufVol, color: CHART_COLORS.bad, label: 'Verkäufe' },
-      { key: 'storno', val: stornoVol, color: CHART_COLORS.warn, label: 'Stornos' }
-    ].filter(s => s.val > 0);
-
-    segments.forEach(s => {
-      const seg = document.createElement('div');
-      seg.className = 'split__seg';
-      seg.style.height = (s.val / total * 100) + '%';
-      seg.style.background = s.color;
-      seg.style.flexGrow = (s.val / total).toFixed(4);
-      seg.title = `${s.label}: ${fmtEur(s.val)} (${(s.val/total*100).toFixed(1)}%)`;
-      splitEl.appendChild(seg);
-    });
-
-    // Legend
-    const legendEl = document.getElementById('transferLegend');
-    if (legendEl) {
-      legendEl.innerHTML = segments.map(s => `
-        <span class="db-ch__legend-item">
-          <span class="db-ch__legend-dot" style="background: ${s.color};"></span>
-          ${s.label}: ${fmtEur(s.val)} (${(s.val/total*100).toFixed(1)}%)
-        </span>
-      `).join('');
-    }
-  },
-
-  // --- Recent Transfers ---
-  renderRecentTransfers() {
-    const listEl = document.getElementById('recentTransfers');
-    const countEl = document.getElementById('transfersCount');
-    if (!listEl) return;
-
-    const realTransfers = this.state.transfers.filter(t => t.art === 'TRANSFER' && this.isRealUser(t.buyerId) && this.isRealUser(t.sellerId));
-    const sorted = realTransfers
-      .sort((a, b) => new Date(b.date.split('.').reverse().join('-')) - new Date(a.date.split('.').reverse().join('-')))
-      .slice(0, 5);
-
-    if (countEl) countEl.textContent = `${realTransfers.length} Transfers in dieser Saison`;
-
-    if (sorted.length === 0) {
-      listEl.innerHTML = '<div style="padding: 16px; color: var(--muted); text-align: center;">Keine Transfers gefunden</div>';
+    const missingRequired = entries.filter(([key, definition]) => definition.required && !sources[key]);
+    if (missingRequired.length) {
+      $('loadingState').hidden = true;
+      $('errorMessage').textContent = `Die Daten für ${missingRequired.map(([, item]) => item.label).join(' und ')} konnten nicht geladen werden.`;
+      $('errorState').hidden = false;
       return;
     }
 
-    listEl.innerHTML = sorted.map(t => {
-      const player = this.state.playersById[t.playerId];
-      const buyer = this.state.users.find(u => u.user.id === t.buyerId);
-      const seller = this.state.users.find(u => u.user.id === t.sellerId);
-      const price = Number(t.price) || 0;
-      const isOutgoing = seller && seller.user.id === this.getCurrentUserId();
-      return `
-        <div class="db-queue__row">
-          <div class="db-queue__avatar">${player?.name?.charAt(0) || '?'}</div>
-          <div class="db-queue__info">
-            <div class="db-queue__name">${player?.name || 'Unbekannt'}</div>
-            <div class="db-queue__meta">${seller?.user?.name || '?'} → ${buyer?.user?.name || '?'} • ${t.date}</div>
-          </div>
-          <div class="db-queue__value ${isOutgoing ? 'loss' : 'profit'}">${isOutgoing ? '-' : '+'}${fmtEur(price)}</div>
-        </div>
-      `;
-    }).join('');
-  },
+    const owners = sources.playerToUser ? Object.assign({}, ...sources.playerToUser) : null;
+    const managers = sources.users.filter(user => isManager(user.user?.id));
+    const players = sources.players.playerDB.filter(player => player && id(player.id));
+    const transferResult = sources.news ? extractTransfers(sources.news) : null;
+    state = {
+      sources, managers, players, owners,
+      managersById: new Map(managers.map(user => [id(user.user.id), user])),
+      playersById: new Map(players.map(player => [id(player.id), player])),
+      clubsById: new Map((sources.clubs || []).map(club => [id(club.id), club])),
+      finance: window.hasFinanceAccess(),
+      transfers: transferResult?.transfers ?? null
+    };
+    const notices = [];
+    if (unavailable.length) notices.push(`Nicht verfügbar: ${unavailable.join(', ')}.`);
+    if (transferResult?.invalid) notices.push(`${transferResult.invalid} Transferereignisse konnten nicht ausgewertet werden; Transferstatistiken sind nicht verfügbar.`);
+    if (transferResult?.unlinked) notices.push('Ein Storno konnte keinem Transfer zugeordnet werden; Transferstatistiken sind nicht verfügbar.');
+    $('statsNotice').hidden = !notices.length;
+    $('statsNotice').textContent = notices.join(' ');
+    $('playerScope').querySelector('[value="owned"]').disabled = !owners;
+    if (!owners) $('playerScope').value = 'all';
+    document.querySelectorAll('.finance-hidden').forEach(element => element.classList.toggle('show', state.finance));
+    renderUsers();
+    renderPlayers();
+    $('loadingState').hidden = true;
+    $('mainArea').hidden = false;
+    renderPointsChart();
+  }
 
-  getCurrentUserId() {
-    // Try to get current user from URL or localStorage
-    return null;
-  },
+  function extractTransfers(news) {
+    const events = news.newsDB.flatMap(day => (Array.isArray(day.news) ? day.news : []).filter(event => event.art === 'TRANSFER' || event.art === 'TRANSFER_STORNO').map(event => ({ ...event, date: event.date || day.date })));
+    const parsed = [];
+    let invalid = 0;
+    events.forEach(event => {
+      try {
+        const data = JSON.parse(event.text);
+        if (!data || typeof data !== 'object') throw new Error('Ungültiger Transfer');
+        parsed.push({ ...data, eventId: id(event.id), playerId: id(event.playerId ?? data.playerId), date: event.date, time: dateValue(event.date), art: event.art });
+      } catch (error) {
+        invalid++;
+        console.warn('[Statistik] Transferereignis konnte nicht gelesen werden:', error);
+      }
+    });
+    const unlinked = parsed.some(event => event.art === 'TRANSFER_STORNO' && !event.origTransferId);
+    const cancelled = new Set(parsed.filter(event => event.art === 'TRANSFER_STORNO' && event.origTransferId).map(event => id(event.origTransferId)));
+    return { transfers: unlinked || invalid ? null : parsed.filter(event => event.art === 'TRANSFER' && !cancelled.has(event.eventId)), invalid, unlinked };
+  }
 
-  // --- Finance Table ---
-  renderFinanceTable() {
-    if (!this.state.hasFinanceAccess) return;
+  function userLink(user) {
+    return `<a class="news-link news-link--user" href="useruebersicht.html?userId=${encodeURIComponent(id(user.user.id))}">${esc(user.user.name || user.user.loginName || 'Unbekannt')}</a>`;
+  }
 
-    const tableBody = document.getElementById('userTableBody');
-    if (!tableBody) return;
+  function playerLink(playerId, name) {
+    return playerId && state.playersById.has(id(playerId))
+      ? `<a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(id(playerId))}">${esc(name)}</a>`
+      : esc(name || 'Unbekannter Spieler');
+  }
 
-    const usersArr = this.state.users.filter(u => u.user && u.user.id !== '1' && u.user.id !== '0');
-    const START_GUTHABEN = 20000000;
+  function makeLeaderboard(container, title, description, entries, options = {}) {
+    if (!entries.length && options.hideEmpty) return;
+    const article = document.createElement('article');
+    article.className = 'stat-card';
+    const shown = entries.slice(0, 10);
+    const rows = shown.map((entry, index) => `
+      <li class="lb-item"${index >= 3 ? ' hidden' : ''}>
+        <span class="lb-rank">${index + 1}.</span>
+        ${entry.logo || ''}
+        <div class="lb-info"><span class="lb-name">${entry.name}</span>${entry.meta ? `<span class="lb-meta" title="${esc(entry.meta)}">${esc(entry.meta)}</span>` : ''}</div>
+        <span class="lb-value${entry.tone ? ` lb-value--${entry.tone}` : ''}">${esc(entry.value)}</span>
+      </li>`).join('');
+    article.innerHTML = `<div class="stat-card__head"><h3 class="stat-card__title">${esc(title)}</h3><span class="stat-card__count">Top ${Math.min(3, shown.length)}</span></div>
+      ${description ? `<p class="statistics-card-description muted">${esc(description)}</p>` : ''}
+      ${rows ? `<ol class="leaderboard-list">${rows}</ol>` : '<p class="muted">Keine auswertbaren Daten vorhanden.</p>'}
+      ${shown.length > 3 ? '<button type="button" class="stat-card__footer statistics-expand" aria-expanded="false">Top 10 anzeigen ↓</button>' : ''}`;
+    const button = article.querySelector('.statistics-expand');
+    if (button) button.addEventListener('click', () => {
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      article.querySelectorAll('.lb-item').forEach((row, index) => { if (index >= 3) row.hidden = expanded; });
+      button.setAttribute('aria-expanded', String(!expanded));
+      button.textContent = expanded ? 'Top 10 anzeigen ↓' : 'Weniger anzeigen ↑';
+      article.querySelector('.stat-card__count').textContent = `Top ${expanded ? 3 : shown.length}`;
+    });
+    container.appendChild(article);
+  }
 
-    tableBody.innerHTML = usersArr.map(user => {
-      const expectedKontostand = START_GUTHABEN + (user.eingenommen || 0) - (user.ausgegeben || 0) + (user.punkteEinnahmen || 0);
-      const tooltip = expectedKontostand !== user.guthaben ? `Erwarteter Kontostand: ${fmtEur(expectedKontostand)}` : '';
-      const ausgegebenSign = user.ausgegeben > 0 ? '-' : (user.ausgegeben < 0 ? '+' : '');
-      const eingenommenSign = user.eingenommen > 0 ? '+' : (user.eingenommen < 0 ? '-' : '');
-      return `
-        <tr>
-          <td><a class="user-name" href="useruebersicht.html?id=${user.user.id}">${user.user.name}</a></td>
-          <td class="currency${user.guthaben < 0 ? ' negative' : ' positive'}"${tooltip ? ` title="${tooltip}"` : ''}>${fmtEur(user.guthaben)}</td>
-          <td class="currency">${fmtEur(user.teamValue)}</td>
-          <td class="currency">${fmtEur((user.teamValue || 0) + (user.guthaben || 0))}</td>
-          <td class="r">${user.transfers || 0}</td>
-          <td class="r">${user.punkte || 0}</td>
-          <td class="currency positive">+${fmtEur(user.punkteEinnahmen)}</td>
-          <td class="currency">${ausgegebenSign}${fmtEur(Math.abs(user.ausgegeben || 0))}</td>
-          <td class="currency">${eingenommenSign}${fmtEur(Math.abs(user.eingenommen || 0))}</td>
-          <td class="currency profit">${fmtEur((user.eingenommen || 0) - (user.ausgegeben || 0) + (user.punkteEinnahmen || 0))}</td>
-        </tr>
-      `;
-    }).join('');
+  function sortEntries(entries, direction = -1) {
+    return entries.slice().sort((a, b) => direction * (a.raw - b.raw) || a.sortName.localeCompare(b.sortName, 'de') || id(a.sortId).localeCompare(id(b.sortId), 'de', { numeric: true }));
+  }
 
-    this.bindSortableTable('userTable');
-  },
+  function managerEntry(user, raw, value, meta = '') {
+    return { raw, value, meta, name: userLink(user), sortName: user.user.name || '', sortId: user.user.id };
+  }
 
-  // --- Top Performers (Goal Card) ---
-  renderTopPerformers() {
-    const listEl = document.getElementById('topPerformers');
-    const fillEl = document.getElementById('goalFill');
-    const currentEl = document.getElementById('goalCurrent');
-    const targetEl = document.getElementById('goalTarget');
-    if (!listEl) return;
+  function transferCounts() {
+    if (!state.transfers) return null;
+    const counts = new Map();
+    state.transfers.forEach(transfer => {
+      const involved = new Set([id(transfer.buyerId), id(transfer.sellerId)].filter(managerId => state.managersById.has(managerId)));
+      involved.forEach(managerId => counts.set(managerId, (counts.get(managerId) || 0) + 1));
+    });
+    return counts;
+  }
 
-    const usersArr = this.state.users.filter(u => u.user && u.user.id !== '1' && u.user.id !== '0');
-    const top = usersArr
-      .sort((a, b) => (b.punkte || 0) - (a.punkte || 0))
-      .slice(0, 5);
+  function renderUsers() {
+    const users = state.managers;
+    const counts = transferCounts();
+    const teamValues = users.map(user => number(user.teamValue));
+    const pointValues = users.map(user => number(user.punkte));
+    const sumComplete = values => values.length && values.every(value => value !== null) ? values.reduce((sum, value) => sum + value, 0) : null;
+    const totalTeam = sumComplete(teamValues);
+    const totalPoints = sumComplete(pointValues);
+    const transfers = state.transfers?.filter(transfer => state.managersById.has(id(transfer.buyerId)) || state.managersById.has(id(transfer.sellerId))) ?? null;
+    const prices = transfers?.map(transfer => number(transfer.price));
+    const volume = prices && prices.every(value => value !== null && value >= 0) ? prices.reduce((sum, value) => sum + value, 0) : null;
+    $('kpiTotalUsers').textContent = fmt(users.length);
+    $('kpiTotalTeamValue').textContent = compact(totalTeam);
+    $('kpiAvgTeamValue').textContent = compact(totalTeam !== null && users.length ? totalTeam / users.length : null);
+    $('kpiTotalPoints').textContent = fmt(totalPoints);
+    $('kpiTotalTransfers').textContent = transfers ? fmt(transfers.length) : '—';
+    $('kpiTransferVolume').textContent = compact(volume);
+    const matchdays = users.flatMap(user => Object.keys(user.punkteHistorie || {}).map(Number).filter(Number.isFinite));
+    $('statsPeriod').textContent = `${users.length} Manager · ${matchdays.length ? `Spieltage bis ${Math.max(...matchdays)}` : 'Spieltag nicht verfügbar'}`;
+    renderTopPerformers(counts);
+    renderTransfers(transfers);
+    renderFinance(counts);
+    renderUserLeaderboards(counts, transfers);
+  }
 
-    if (top.length > 0 && fillEl) {
-      const maxPunkte = top[0].punkte || 1;
-      top.forEach((user, i) => {
-        const pct = (user.punkte / maxPunkte) * 100;
-        const item = document.createElement('div');
-        item.className = 'db-goal__item';
-        item.innerHTML = `
-          <span class="db-goal__item-rank">${i + 1}.</span>
-          <span class="db-goal__item-name">${user.user.name}</span>
-          <span class="db-goal__item-value">${fmtNum(user.punkte)} Pkt</span>
-        `;
-        listEl.appendChild(item);
-        if (i === 0 && fillEl) fillEl.style.width = '100%';
-      });
-      if (currentEl) currentEl.textContent = fmtNum(top[0].punkte);
-      if (targetEl) targetEl.textContent = fmtNum(maxPunkte);
-    }
-  },
-
-  // --- Best Performers Detail (db-top) ---
-  renderBestPerformers() {
-    const listEl = document.getElementById('bestPerformers');
-    if (!listEl) return;
-
-    const usersArr = this.state.users.filter(u => u.user && u.user.id !== '1' && u.user.id !== '0');
-
-    // Best Teamwert
-    const bestTeamwert = [...usersArr].sort((a, b) => (b.teamValue || 0) - (a.teamValue || 0))[0];
-    // Meiste Punkte
-    const mostPoints = [...usersArr].sort((a, b) => (b.punkte || 0) - (a.punkte || 0))[0];
-    // Meiste Transfers
-    const mostTransfers = [...usersArr].sort((a, b) => Math.abs(b.transfers || 0) - Math.abs(a.transfers || 0))[0];
-    // Bester Kontostand
-    const bestBalance = [...usersArr].sort((a, b) => (b.guthaben || 0) - (a.guthaben || 0))[0];
-    // Effizienz (Teamwert / Punkte)
-    const bestEfficiency = [...usersArr]
-      .filter(u => u.punkte >= 50)
-      .sort((a, b) => (a.teamValue / a.punkte) - (b.teamValue / b.punkte))[0];
-
-    const items = [
-      { label: 'Höchster Teamwert', name: bestTeamwert?.user?.name, value: fmtMio(bestTeamwert?.teamValue), meta: `${bestTeamwert?.punkte || 0} Pkt` },
-      { label: 'Meiste Punkte', name: mostPoints?.user?.name, value: fmtNum(mostPoints?.punkte), meta: fmtMio(mostPoints?.teamValue) },
-      { label: 'Meiste Transfers', name: mostTransfers?.user?.name, value: Math.abs(mostTransfers?.transfers || 0), meta: `${mostTransfers?.punkte || 0} Pkt` },
-      ...(this.state.hasFinanceAccess ? [{ label: 'Bester Kontostand', name: bestBalance?.user?.name, value: fmtEur(bestBalance?.guthaben), meta: fmtMio(bestBalance?.teamValue) }] : []),
-      { label: 'Beste Effizienz', name: bestEfficiency?.user?.name, value: fmtK(bestEfficiency?.teamValue / (bestEfficiency?.punkte || 1)), meta: `${bestEfficiency?.punkte || 0} Pkt` }
+  function renderTopPerformers(counts) {
+    const points = sortEntries(state.managers.filter(user => number(user.punkte) !== null).map(user => managerEntry(user, number(user.punkte), `${fmt(number(user.punkte))} Pkt.`)));
+    $('topPerformers').innerHTML = points.slice(0, 5).map((entry, index) => `<div class="db-goal__item"><span class="db-goal__item-rank">${index + 1}.</span><span class="db-goal__item-name">${entry.name}</span><span class="db-goal__item-value">${esc(entry.value)}</span></div>`).join('') || '<p class="muted">Keine Punktedaten vorhanden.</p>';
+    const categories = [
+      ['Höchster Teamwert', user => number(user.teamValue), compact],
+      ['Meiste Punkte', user => number(user.punkte), value => `${fmt(value)} Pkt.`],
+      ...(counts ? [['Meiste Transfers', user => counts.get(id(user.user.id)) || 0, fmt]] : []),
+      ...(state.finance ? [['Bester Kontostand', user => number(user.guthaben), money]] : [])
     ];
+    const results = categories.flatMap(([label, getter, format]) => {
+      const entries = sortEntries(state.managers.flatMap(user => {
+        const value = getter(user);
+        return value === null ? [] : [managerEntry(user, value, format(value))];
+      }));
+      return entries.length ? [{ label, entry: entries[0] }] : [];
+    });
+    $('bestPerformers').innerHTML = results.map(({ label, entry }, index) => `<div class="db-top__row"><span class="db-top__rank">${index + 1}</span><div class="db-top__info"><div class="db-top__name">${entry.name}</div><div class="db-top__meta">${esc(label)}</div></div><div class="db-top__value">${esc(entry.value)}</div></div>`).join('') || '<p class="muted">Keine Bestleistungen verfügbar.</p>';
+  }
 
-    listEl.innerHTML = items.map((item, i) => `
-      <a class="db-top__row" href="useruebersicht.html?id=${this.state.users.find(u => u.user?.name === item.name)?.user?.id || ''}">
-        <span class="db-top__rank">${i + 1}</span>
-        <span class="db-top__thumb"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span>
-        <div class="db-top__info">
-          <div class="db-top__name">${item.name || '—'}</div>
-          <div class="db-top__meta"><span>${item.label}</span></div>
-        </div>
-        <div class="db-top__value">${item.value}</div>
-      </a>
-    `).join('');
-  },
+  function renderTransfers(transfers) {
+    if (!transfers) {
+      $('transferPeriod').textContent = 'Daten nicht verfügbar';
+      $('transferSplit').innerHTML = '<p class="muted">Transferdaten konnten nicht geladen werden.</p>';
+      $('transfersCount').textContent = 'Daten nicht verfügbar';
+      $('recentTransfers').innerHTML = '';
+      return;
+    }
+    const dated = transfers.filter(transfer => transfer.time !== null).sort((a, b) => b.time - a.time);
+    $('transferPeriod').textContent = dated.length ? `Verfügbare Transfers: ${dated[dated.length - 1].date} – ${dated[0].date} · ohne Stornos` : 'Verfügbare Transfers · ohne Stornos';
+    const groups = [
+      ['Käufe', transfers.filter(transfer => state.managersById.has(id(transfer.buyerId)))],
+      ['Verkäufe', transfers.filter(transfer => state.managersById.has(id(transfer.sellerId)))]
+    ];
+    const values = groups.map(([, items]) => {
+      const prices = items.map(item => number(item.price));
+      return prices.every(value => value !== null && value >= 0) ? prices.reduce((sum, value) => sum + value, 0) : null;
+    });
+    const max = Math.max(...values.filter(value => value !== null), 0);
+    $('transferSplit').innerHTML = groups.map(([label, items], index) => `<div class="statistics-bar"><div class="statistics-bar__label"><span>${label} · ${fmt(items.length)}</span><strong>${esc(money(values[index]))}</strong></div><div class="statistics-bar__track" aria-hidden="true"><div class="statistics-bar__fill ${index ? 'statistics-bar__fill--sell' : ''}" style="width:${max && values[index] !== null ? values[index] / max * 100 : 0}%"></div></div></div>`).join('');
+    $('transfersCount').textContent = `${fmt(transfers.length)} Transfers · ohne Stornos`;
+    $('recentTransfers').innerHTML = dated.slice(0, 5).map(transfer => {
+      const player = state.playersById.get(id(transfer.playerId));
+      const name = player?.name || transfer.playerName || 'Unbekannter Spieler';
+      return `<div class="db-queue__row"><div class="db-queue__avatar">${esc(name.charAt(0))}</div><div class="db-queue__info"><div class="db-queue__name">${playerLink(transfer.playerId, name)}</div><div class="db-queue__meta">${esc(transfer.seller || '?')} → ${esc(transfer.buyer || '?')} · ${esc(transfer.date)}</div></div><div class="db-queue__value">${esc(money(number(transfer.price)))}</div></div>`;
+    }).join('') || '<p class="muted">Keine datierten Transfers vorhanden.</p>';
+  }
 
-  // --- Helpers ---
-  isRealUser(userId) {
-    return userId && userId !== '1' && userId !== '0' && userId !== 1 && userId !== 0;
-  },
-
-  bindSortableTable(tableId) {
-    const table = document.getElementById(tableId);
-    if (!table) return;
+  function renderFinance(counts) {
+    if (!state.finance) return;
+    const labels = [...$('userTable').querySelectorAll('th')].map(header => header.textContent);
+    const rows = state.managers.map(user => {
+      const balance = number(user.guthaben), team = number(user.teamValue), buys = number(user.buyValue), sells = number(user.sellValue);
+      const values = [user.user.name || '', balance, team, balance !== null && team !== null ? balance + team : null, counts ? counts.get(id(user.user.id)) || 0 : null, number(user.punkte), number(user.punkteGeld), buys, sells, buys !== null && sells !== null ? sells - buys : null];
+      const tr = document.createElement('tr');
+      values.forEach((value, index) => {
+        const td = document.createElement('td');
+        td.dataset.sortValue = value === null ? '' : String(value);
+        td.dataset.label = labels[index];
+        if (index === 0) td.innerHTML = userLink(user);
+        else {
+          td.textContent = index === 4 || index === 5 ? fmt(value) : index === 9 ? signedMoney(value) : money(value);
+          if (index !== 4 && index !== 5 && value !== null) td.classList.toggle('negative', value < 0);
+        }
+        tr.appendChild(td);
+      });
+      return tr;
+    });
+    $('userTableBody').replaceChildren(...rows);
+    const table = $('userTable');
     table.querySelectorAll('th').forEach((header, index) => {
-      header.style.cursor = 'pointer';
-      header.addEventListener('click', () => {
-        const rows = Array.from(table.querySelectorAll('tbody tr'));
-        const isAsc = header.getAttribute('data-sort') === 'asc';
-        rows.sort((a, b) => {
-          const cellA = a.cells[index];
-          const cellB = b.cells[index];
-          let valA = cellA.textContent.trim();
-          let valB = cellB.textContent.trim();
-          if (index >= 1 && index <= 9) {
-            valA = parseFloat(valA.replace(/[^\d.-]/g, '')) || 0;
-            valB = parseFloat(valB.replace(/[^\d.-]/g, '')) || 0;
-            return isAsc ? valB - valA : valA - valB;
-          } else {
-            return isAsc ? valB.localeCompare(valA) : valA.localeCompare(valB);
-          }
+      const text = header.textContent;
+      header.setAttribute('aria-sort', 'none');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'statistics-sort';
+      button.textContent = text;
+      header.replaceChildren(button);
+      button.addEventListener('click', () => {
+        const ascending = header.getAttribute('aria-sort') !== 'ascending';
+        table.querySelectorAll('th').forEach(item => item.setAttribute('aria-sort', 'none'));
+        header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+        const sorted = [...$('userTableBody').rows].sort((a, b) => {
+          const first = a.cells[index].dataset.sortValue, second = b.cells[index].dataset.sortValue;
+          if (first === '' || second === '') return first === second ? 0 : first === '' ? 1 : -1;
+          const result = index === 0 ? first.localeCompare(second, 'de') : Number(first) - Number(second);
+          return ascending ? result : -result;
         });
-        table.querySelector('tbody').innerHTML = '';
-        rows.forEach(row => table.querySelector('tbody').appendChild(row));
-        header.setAttribute('data-sort', isAsc ? 'desc' : 'asc');
-        table.querySelectorAll('th').forEach(h => { if (h !== header) h.removeAttribute('data-sort'); });
+        $('userTableBody').replaceChildren(...sorted);
       });
     });
   }
-};
 
-Statistics.init().catch(console.error);
+  function renderUserLeaderboards(counts, transfers) {
+    const container = $('leaderboardGrid');
+    container.replaceChildren();
+    const managerRanking = (title, getter, format, description) => {
+      const entries = state.managers.flatMap(user => {
+        const value = getter(user);
+        return value === null ? [] : [managerEntry(user, value, format(value))];
+      });
+      makeLeaderboard(container, title, description, sortEntries(entries));
+    };
+    managerRanking('Meiste Punkte', user => number(user.punkte), value => `${fmt(value)} Pkt.`, 'Aktuelle Saison');
+    managerRanking('Höchster Teamwert', user => number(user.teamValue), money, 'Aktueller Kaderwert');
+    if (counts) managerRanking('Meiste Transfers', user => counts.get(id(user.user.id)) || 0, value => `${fmt(value)} Transfers`, 'Käufe und Verkäufe · ohne Stornos');
+    if (!transfers) return;
+    const transferRanking = (title, filter, description) => {
+      const entries = transfers.filter(filter).flatMap(transfer => {
+        const value = number(transfer.price);
+        if (value === null || value < 0) return [];
+        const name = state.playersById.get(id(transfer.playerId))?.name || transfer.playerName || 'Unbekannter Spieler';
+        return [{ raw: value, value: money(value), name: playerLink(transfer.playerId, name), meta: `${transfer.seller || '?'} → ${transfer.buyer || '?'} · ${transfer.date || 'Datum unbekannt'}`, sortName: name, sortId: transfer.eventId }];
+      });
+      makeLeaderboard(container, title, description, sortEntries(entries));
+    };
+    transferRanking('Teuerste Käufe', transfer => state.managersById.has(id(transfer.buyerId)), 'Käufe von Ligamanagern · ohne Stornos');
+    transferRanking('Teuerste Verkäufe', transfer => state.managersById.has(id(transfer.sellerId)), 'Verkäufe von Ligamanagern · ohne Stornos');
+    const dealRanking = (title, side, direction) => {
+      const entries = transfers.flatMap(transfer => {
+        const price = number(transfer.price), market = number(transfer.playerValue);
+        const managerId = side === 'buyer' ? transfer.buyerId : transfer.sellerId;
+        if (!state.managersById.has(id(managerId)) || price === null || price < 0 || market === null || market <= 0) return [];
+        const delta = side === 'buyer' ? market - price : price - market;
+        if (direction === -1 ? delta <= 0 : delta >= 0) return [];
+        const name = state.playersById.get(id(transfer.playerId))?.name || transfer.playerName || 'Unbekannter Spieler';
+        return [{ raw: delta, value: signedMoney(delta), name: playerLink(transfer.playerId, name), meta: `${side === 'buyer' ? transfer.buyer : transfer.seller} · ${transfer.date || 'Datum unbekannt'}`, sortName: name, sortId: transfer.eventId, tone: delta > 0 ? 'good' : 'bad' }];
+      });
+      makeLeaderboard(container, title, side === 'buyer' ? 'Marktwert beim Transfer minus Kaufpreis' : 'Verkaufspreis minus Marktwert beim Transfer', sortEntries(entries, direction), { hideEmpty: true });
+    };
+    dealRanking('Beste Kaufdeals', 'buyer', -1);
+    dealRanking('Schlechteste Kaufdeals', 'buyer', 1);
+    dealRanking('Beste Verkaufsdeals', 'seller', -1);
+    dealRanking('Schlechteste Verkaufsdeals', 'seller', 1);
+  }
+
+  function renderPointsChart() {
+    if (chart) { chart.destroy(); chart = null; }
+    const users = state.managers.filter(user => user.punkteHistorie && typeof user.punkteHistorie === 'object');
+    const days = [...new Set(users.flatMap(user => Object.keys(user.punkteHistorie).filter(key => /^\d+$/.test(key))))].sort((a, b) => Number(a) - Number(b));
+    const rows = [];
+    days.forEach(day => users.forEach(user => {
+      const value = number(user.punkteHistorie[day]);
+      if (value === null) return;
+      const row = document.createElement('tr');
+      [day, user.user.name || 'Unbekannt', fmt(value)].forEach(text => {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        row.appendChild(cell);
+      });
+      rows.push(row);
+    }));
+    $('pointsChartData').replaceChildren(...rows);
+    const status = $('pointsChartStatus');
+    status.hidden = true;
+    if (!days.length || typeof Chart === 'undefined') {
+      status.textContent = days.length ? 'Diagramm nicht verfügbar. Die Punktedaten stehen in der Tabelle.' : 'Keine Spieltagsdaten verfügbar.';
+      status.hidden = false;
+      return;
+    }
+    const colors = ['#0a84ff', '#30d158', '#ffb340', '#ff6f66', '#a8d05a', '#64d2ff', '#ff7b55', '#a3b0c6', '#a78bfa', '#f472b6', '#14b8a6', '#eab308'];
+    try {
+      chart = new Chart($('pointsChart'), {
+        type: 'line',
+        data: { labels: days.map(day => `ST ${day}`), datasets: users.map((user, index) => ({ label: user.user.name || 'Unbekannt', data: days.map(day => number(user.punkteHistorie[day])), borderColor: colors[index % colors.length], backgroundColor: colors[index % colors.length], tension: 0.2, pointRadius: 2, spanGaps: false })) },
+        options: { responsive: true, maintainAspectRatio: false, locale: 'de-DE', interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), boxWidth: 10 } } }, scales: { x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), maxTicksLimit: 10 } }, y: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } } } }
+      });
+    } catch (error) {
+      console.warn('[Statistik] Punktediagramm konnte nicht erstellt werden:', error);
+      status.textContent = 'Diagramm nicht verfügbar. Die Punktedaten stehen in der Tabelle.';
+      status.hidden = false;
+    }
+  }
+
+  function playerRows() {
+    const scope = $('playerScope').value;
+    return state.players.filter(player => scope === 'all' || (state.owners && state.managersById.has(id(state.owners[id(player.id)])))).map(player => {
+      const entries = state.sources.points ? getPointsEntriesForPlayer(state.sources.points, id(player.id)) : [];
+      const played = entries.filter(entry => {
+        const status = String(entry.status || '').toUpperCase();
+        return ['FULL', 'SUBOUT', 'SUBIN'].includes(status) || (!status && number(entry.active) === 1);
+      });
+      const sum = field => played.length && played.every(entry => number(entry[field]) !== null) ? played.reduce((total, entry) => total + number(entry[field]), 0) : null;
+      const times = played.map(entry => number(entry.einsatzzeit));
+      const goals = sum('tore'), assists = sum('goalAssists'), xg = sum('xgoals');
+      const pointValues = played.map(entry => number(entry.points));
+      const pointsComplete = played.length > 0 && pointValues.every(value => value !== null);
+      const pointTotal = pointsComplete ? pointValues.reduce((total, value) => total + value, 0) : null;
+      const injury = state.sources.injuries?.injuriedAndBannedPlayer?.[id(player.id)];
+      const current = number(player.data?.wert), previous = number(player.data?.lastWert);
+      return {
+        player, played, games: played.length, entries,
+        points: number(player.data?.punkte),
+        average: played.length >= 3 && pointTotal !== null ? pointTotal / played.length : null,
+        bestDay: pointValues.filter(value => value !== null).length ? Math.max(...pointValues.filter(value => value !== null)) : null,
+        worstDay: pointValues.filter(value => value !== null).length ? Math.min(...pointValues.filter(value => value !== null)) : null,
+        minutes: played.length && times.every(value => value !== null && value >= 0) ? times.reduce((total, value) => total + value, 0) : null,
+        starts: played.length && played.every(entry => ['FULL', 'SUBOUT', 'SUBIN'].includes(String(entry.status || '').toUpperCase())) ? played.filter(entry => ['FULL', 'SUBOUT'].includes(String(entry.status).toUpperCase())).length : null,
+        goals, assists, scorers: goals !== null && assists !== null ? goals + assists : null, xg,
+        xgDelta: goals !== null && xg !== null ? goals - xg : null,
+        yellow: sum('gelbekarten'), yellowRed: sum('gelbrotekarten'), red: sum('rotekarten'), ownGoals: sum('ownGoals'), pensMissed: sum('pensMissed'),
+        current, delta: current !== null && previous !== null ? current - previous : null,
+        injury
+      };
+    });
+  }
+
+  function renderPlayers() {
+    const container = $('playerLeaderboards');
+    container.replaceChildren();
+    const rows = playerRows();
+    const lastDay = number(state.sources.points?.lastProcessedMatchday);
+    $('playerStatsPeriod').textContent = `${fmt(rows.length)} Spieler · ${lastDay === null ? 'verfügbare Spieltagsdaten' : `Spieltagsdaten bis Spieltag ${fmt(lastDay)}`} · Datenstand Spielerdatenbank: ${state.sources.players.lastUpdate || 'unbekannt'}`;
+    const groups = [
+      ['Leistung & Einsatz', [
+        ['Meiste Saisonpunkte', 'points', -1, 'Aktuelle Comunio-Punkte', value => `${fmt(value)} Pkt.`],
+        ['Wenigste Saisonpunkte', 'points', 1, 'Aktuelle Comunio-Punkte', value => `${fmt(value)} Pkt.`],
+        ['Beste Punkte pro Einsatz', 'average', -1, 'Mindestens drei Einsätze mit vollständigen Punkten', value => `${fmt(value)} Pkt.`],
+        ['Schlechteste Punkte pro Einsatz', 'average', 1, 'Mindestens drei Einsätze mit vollständigen Punkten', value => `${fmt(value)} Pkt.`],
+        ['Bester Spieltag', 'bestDay', -1, 'Höchste einzelne Spieltagspunktzahl', value => `${fmt(value)} Pkt.`],
+        ['Schlechtester Spieltag', 'worstDay', 1, 'Niedrigste einzelne Spieltagspunktzahl', value => `${fmt(value)} Pkt.`],
+        ['Meiste Einsätze', 'games', -1, 'Erfasste Bundesliga-Einsätze', value => `${fmt(value)} Spiele`],
+        ['Meiste Einsatzminuten', 'minutes', -1, 'Erfasste Spielzeit', value => `${fmt(value)} Min.`],
+        ['Meiste Startelfeinsätze', 'starts', -1, 'Bundesliga-Startelf laut Spieltagsstatus', value => `${fmt(value)} Starts`]
+      ]],
+      ['Offensive & xG', [
+        ['Meiste Tore', 'goals', -1, 'Erfasste Spieltage', value => fmt(value)],
+        ['Meiste Vorlagen', 'assists', -1, 'Erfasste Spieltage', value => fmt(value)],
+        ['Meiste Scorerpunkte', 'scorers', -1, 'Tore + Vorlagen', value => fmt(value)],
+        ['Höchster xG-Wert', 'xg', -1, 'Erwartete Tore aus den Spieltagsdaten', value => fmt(value)],
+        ['Über xG', 'xgDelta', -1, 'Tore minus erwartete Tore', value => `${value > 0 ? '+' : ''}${fmt(value)}`, value => value > 0],
+        ['Unter xG', 'xgDelta', 1, 'Tore minus erwartete Tore', value => fmt(value), value => value < 0]
+      ]],
+      ['Marktwert', [
+        ['Höchster Marktwert', 'current', -1, 'Aktueller Comunio-Marktwert', money],
+        ['Größte Marktwertsteigerung', 'delta', -1, 'Aktueller Wert minus Vorwert', signedMoney, value => value > 0],
+        ['Größter Marktwertverlust', 'delta', 1, 'Aktueller Wert minus Vorwert', signedMoney, value => value < 0]
+      ]],
+      ['Disziplin & Verfügbarkeit', [
+        ['Gelbe Karten', 'yellow', -1, 'Erfasste Spieltage', value => fmt(value), value => value > 0],
+        ['Gelb-rote Karten', 'yellowRed', -1, 'Erfasste Spieltage', value => fmt(value), value => value > 0],
+        ['Rote Karten', 'red', -1, 'Erfasste Spieltage', value => fmt(value), value => value > 0],
+        ['Eigentore', 'ownGoals', -1, 'Erfasste Spieltage', value => fmt(value), value => value > 0],
+        ['Verschossene Elfmeter', 'pensMissed', -1, 'Erfasste Spieltage', value => fmt(value), value => value > 0]
+      ]]
+    ];
+    groups.forEach(([heading, definitions]) => {
+      const section = document.createElement('section');
+      section.className = 'statistics-group';
+      const h2 = document.createElement('h2');
+      h2.textContent = heading;
+      const grid = document.createElement('div');
+      grid.className = 'stat-grid stat-grid--lb';
+      section.append(h2, grid);
+      definitions.forEach(([title, field, direction, description, format, predicate]) => {
+        const entries = rows.flatMap(row => {
+          const value = row[field];
+          if (value === null || value === undefined || (field === 'games' && !value) || (predicate && !predicate(value))) return [];
+          const player = row.player, position = player.data?.position || '', club = state.clubsById.get(id(player.data?.verein));
+          const status = state.sources.injuries ? getStatusDisplayName(row.injury?.status || 'AKTIV') : 'Status unbekannt';
+          const meta = [club?.name || 'Verein unbekannt', position, status, field === 'average' ? `${row.games} Einsätze` : ''].filter(Boolean).join(' · ');
+          const logo = `<span class="statistics-logos"><img src="logos/${esc(getLogoFileName(id(player.data?.verein)))}" alt=""><img src="logos/${esc(getLogoPositionFilename(position))}" alt=""></span>`;
+          return [{ raw: value, value: format(value), name: playerLink(player.id, player.name || `Spieler ${player.id}`), meta, logo, sortName: player.name || '', sortId: player.id }];
+        });
+        makeLeaderboard(grid, title, description, sortEntries(entries, direction));
+      });
+      if (heading === 'Disziplin & Verfügbarkeit' && state.sources.injuries) {
+        const injured = rows.filter(row => row.injury?.status === 'VERLETZT').map(row => {
+          const player = row.player, position = player.data?.position || '', club = state.clubsById.get(id(player.data?.verein));
+          return { raw: 0, value: 'Verletzt', name: playerLink(player.id, player.name || `Spieler ${player.id}`), meta: [club?.name || 'Verein unbekannt', position, row.injury.reason].filter(Boolean).join(' · '), logo: `<span class="statistics-logos"><img src="logos/${esc(getLogoFileName(id(player.data?.verein)))}" alt=""><img src="logos/${esc(getLogoPositionFilename(position))}" alt=""></span>`, sortName: player.name || '', sortId: player.id };
+        });
+        makeLeaderboard(grid, 'Aktuell verletzt', 'Alphabetisch · keine Aussage über Ausfalltage', sortEntries(injured, 1));
+      }
+      container.appendChild(section);
+    });
+  }
+
+  function initTabs() {
+    const tabs = [...$('statsTabs').querySelectorAll('[role="tab"]')];
+    function select(tab) {
+      tabs.forEach(item => {
+        const active = item === tab;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-selected', String(active));
+        item.tabIndex = active ? 0 : -1;
+        $(item.getAttribute('aria-controls')).hidden = !active;
+      });
+      if (tab.id === 'statsUserTab') chart?.resize?.();
+    }
+    tabs.forEach(tab => tab.addEventListener('click', () => select(tab)));
+    $('statsTabs').addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const index = tabs.indexOf(document.activeElement);
+      if (index < 0) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      select(tabs[next]);
+      tabs[next].focus();
+    });
+  }
+
+  initTabs();
+  $('playerScope').addEventListener('change', renderPlayers);
+  function start() {
+    load().catch(error => {
+      console.error('[Statistik] Unerwarteter Fehler:', error);
+      $('loadingState').hidden = true;
+      $('mainArea').hidden = true;
+      $('errorMessage').textContent = 'Die Statistiken konnten nicht dargestellt werden. Bitte erneut versuchen.';
+      $('errorState').hidden = false;
+    });
+  }
+  $('retryBtn').addEventListener('click', start);
+  new MutationObserver(() => {
+    if (state && !$('mainArea').hidden) renderPointsChart();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  start();
+})();

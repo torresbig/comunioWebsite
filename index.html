@@ -101,7 +101,7 @@
         </header>
         <div class="content">
             <!-- KPI-Kacheln für News-Dashboard -->
-            <div class="db-kpi-group mb-4">
+            <div class="db-kpi-group mb-4" data-mobile-disclosure="Kennzahlen" data-mobile-open="true">
                 <div class="card p-3">
                     <div class="db-kpi-label">News gesamt</div>
                     <div class="db-kpi-value" id="kpiTotalNews">—</div>
@@ -117,7 +117,7 @@
             </div>
             <div class="em">
                 <section class="em-pane em-list card card--flush" aria-label="News Liste">
-                    <div class="em-list__head flex flex-col gap-2">
+                    <div class="em-list__head flex flex-col gap-2" data-mobile-disclosure="Filter">
                         <input type="text" id="newsSearch" placeholder="Suche..." aria-label="News durchsuchen" class="input input--full input--glass news-search" style="font-size:var(--fs-sm);">
                         <div class="news-filters">
                             <select id="newsTypeFilter" aria-label="Newstyp filtern" class="input input--full input--glass select">

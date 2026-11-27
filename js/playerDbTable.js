@@ -23,6 +23,10 @@ function renderTable(players) {
         row.setAttribute('data-player-id', player.id);
         row.addEventListener('click', (e) => {
             if (e.target.tagName !== 'TH' && !e.target.closest('th')) {
+                if (e.target.closest('a')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
                 addDebug(`Spieler angeklickt: ${player.name} (ID: ${player.id})`);
                 if (typeof showPlayerDetailLayer === 'function') {
                     showPlayerDetailLayer(player.id);
@@ -41,7 +45,7 @@ function renderTable(players) {
         const logoHtml = `<img src="logos/${logoFile}" class="club-logo" alt="${clubName}" title="${clubName}">`;
         const playerName = player.name || "Unbekannt";
         const playerId = player.id || "";
-        const playerNameHtml = `<span title="${playerName} (ID: ${playerId})">${playerName}</span>`;
+        const playerNameHtml = `<a href="${getPlayerUrl(playerId)}" class="player-name-link" title="${localEscapeHtmlTable(playerName)}">${localEscapeHtmlTable(playerName)}</a>`;
         const position = player.position || "Unbekannt";
         const hauptposition = player.data?.spielerDaten?.hauptposition || "N/A";
         const nebenpositionen = player.data?.spielerDaten?.nebenpositionen || [];
@@ -69,7 +73,7 @@ function renderTable(players) {
 
         row.innerHTML = `
         <td data-sort="${status}" style="width: 50px; text-align: center; white-space: nowrap; vertical-align: middle;" title="${localEscapeHtmlTable(statusTooltip)}">
-            <span class="status-dot ${statusDotClass}" title="${localEscapeHtmlTable(statusTooltip)}" style="width: 10px; height: 10px; flex-shrink: 0;"></span>
+            <span class="status-dot ${statusDotClass}" role="img" aria-label="${localEscapeHtmlTable(statusTooltip)}" title="${localEscapeHtmlTable(statusTooltip)}" style="width: 10px; height: 10px; flex-shrink: 0;"></span>
         </td>
         <td data-sort="${playerName}" class="club-name-combined" style="text-align: left; min-width: 0;">
             <div class="club-name-row" style="display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); min-width: 0;">

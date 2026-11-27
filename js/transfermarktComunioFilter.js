@@ -11,14 +11,22 @@ function setupFilterMenu() {
 
     if (!filterForm || !toggleBtn || !resetBtn) return;
 
-    let open = !window.matchMedia('(max-width: 767px)').matches;
-    filterForm.hidden = !open;
-    toggleBtn.setAttribute('aria-expanded', String(open));
-
-    toggleBtn.addEventListener('click', () => {
-        open = !open;
+    const mobile = window.matchMedia('(max-width: 760px)');
+    let mobileOpen = false;
+    let desktopOpen = true;
+    toggleBtn.setAttribute('aria-controls', filterForm.id);
+    const syncVisibility = () => {
+        const open = mobile.matches ? mobileOpen : desktopOpen;
         filterForm.hidden = !open;
         toggleBtn.setAttribute('aria-expanded', String(open));
+    };
+    syncVisibility();
+    mobile.addEventListener('change', syncVisibility);
+
+    toggleBtn.addEventListener('click', () => {
+        if (mobile.matches) mobileOpen = !mobileOpen;
+        else desktopOpen = !desktopOpen;
+        syncVisibility();
     });
 
     // Checkbox Events
@@ -127,6 +135,7 @@ function applyAllFilters() {
 
     // Wenn KEIN Filter aktiv ist, zeigen wir die absoluten Zahlen aus baseList
     const noneActive = !isComputerOwner && !isPrice160000 && !isNotStatusAktiv && !isPriceBelowValue;
+    document.getElementById('transferFilterLabel').textContent = noneActive ? 'Filter' : 'Filter · aktiv';
     
     if (noneActive) {
         updatePillCount('pillFilterComputerOwner', baseList.filter(matchesComputerOwner).length);
