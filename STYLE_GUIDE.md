@@ -969,3 +969,7 @@ Das Script rendert prozedural:
 - Der Punkteverlauf der letzten fünf Spieltage bleibt im zentralen Spieler-Overlay. Desktop-Trendspalte, Desktop-Tabellenstruktur sowie Sortier-, Filter-, Besitzerlink-, Spielerprofil- und Statuslogik werden nicht verändert.
 - Alle neuen Layout-Regeln sind auf `body.transfer-market-page` und den mobilen Breakpoint bis 760 px begrenzt.
 
+
+### Ergänzung 11.23 – Statusabstand und heutige Ablaufzeit
+- Die Statusspalte erhält auf Mobilgeräten mehr Breite, damit der Statuspunkt optisch klar vom Vereinslogo getrennt bleibt.
+- Angebote mit einer tatsächlichen Restlaufzeit von weniger als 24 Stunden werden anhand des Zeitstempels (nicht anhand gerundeter Stunden) mit `time-today` markiert und mobil rot/fett dargestellt. Abgelaufene Angebote behalten die bestehende `expired`-Kennzeichnung.
