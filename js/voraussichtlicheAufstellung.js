@@ -940,30 +940,47 @@ function renderPlayerRow(player) {
       <div class="owner-player-bar-fill" style="width: ${ownerPercent}%;"></div>
     </div>`;
 
+  const positionLogoHtml = `<img src="logos/${getLogoPositionFilename(player.position)}" class="pos-logo"
+       width="24" height="24" alt="${escapeHtml(player.position)}" title="${escapeHtml(player.position)}">`;
+  const mobileOwnerHtml = renderOwnerLink(player.owner);
+  const recentFormHtml = renderRecentForm(player.recentForm);
+
   row.innerHTML = `
     <td class="lineup-status-cell" data-label="Status">
       <span class="lineup-status-dot ${player.statusClass}" role="img"
             aria-label="${escapeHtml(player.statusTooltip)}" title="${escapeHtml(player.statusTooltip)}"></span>
     </td>
-    <td class="col-pos" data-label="Pos.">
-      <img src="logos/${getLogoPositionFilename(player.position)}" class="pos-logo"
-           width="16" height="16" alt="${escapeHtml(player.position)}" title="${escapeHtml(player.position)}">
-    </td>
-    <td class="lineup-player-column" data-label="Spieler">
+
+    <!-- Desktop-Spalten: bleiben für die breite Tabellenansicht erhalten. -->
+    <td class="col-pos lineup-desktop-cell" data-label="Pos.">${positionLogoHtml}</td>
+    <td class="lineup-player-column lineup-desktop-cell" data-label="Spieler">
       <span class="lineup-player-cell">
         <span class="lineup-player-main">${playerLinkHtml}${ligainsiderHtml}</span>
-        <span class="lineup-player-sub">${escapeHtml(player.position)} · Note ${player.noteRaw ? escapeHtml(player.noteRaw) : '–'}</span>
       </span>
     </td>
-    <td class="lineup-note-cell" data-label="Note">${noteHtml}</td>
-    <td data-label="Letzte Einsätze">${renderRecentForm(player.recentForm)}</td>
-    <td class="market-value" data-label="Marktwert">${player.marketValueHtml}</td>
-    <td class="points-cell" data-label="Punkte">${player.points}</td>
-    <td data-label="Owner">
+    <td class="lineup-note-cell lineup-desktop-cell" data-label="Note">${noteHtml}</td>
+    <td class="lineup-desktop-cell" data-label="Letzte Einsätze">${recentFormHtml}</td>
+    <td class="market-value lineup-desktop-cell" data-label="Marktwert">${player.marketValueHtml}</td>
+    <td class="points-cell lineup-desktop-cell" data-label="Punkte">${player.points}</td>
+    <td class="lineup-desktop-cell" data-label="Owner">
       <div class="owner-cell">
         ${renderOwnerLink(player.owner)}
         ${ownerBarHtml}
       </div>
+    </td>
+
+    <!-- Mobile-Zellen folgen exakt dem kompakten PlayerDB-Muster. -->
+    <td class="lineup-mobile-identity">
+      <div class="lineup-mobile-player-name">${playerLinkHtml}${ligainsiderHtml}</div>
+      <div class="lineup-mobile-owner">${mobileOwnerHtml}</div>
+      ${ownerBarHtml}
+    </td>
+    <td class="lineup-mobile-position">${positionLogoHtml}</td>
+    <td class="lineup-mobile-metrics">
+      <div class="lineup-mobile-metric-primary">${player.points} <span>Pkt.</span></div>
+      <div class="lineup-mobile-metric-value">${player.marketValueHtml}</div>
+      <div class="lineup-mobile-metric-note">Note: ${noteHtml}</div>
+      <div class="lineup-mobile-metric-form">${recentFormHtml}</div>
     </td>`;
   return row;
 }
