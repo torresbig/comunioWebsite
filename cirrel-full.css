@@ -8005,6 +8005,22 @@ img.recommendation-position-logo {
   body:has(#spielerdb-playerTable) #filterForm {
     margin: 0 0 10px !important;
   }
+
+  /* Eigene Glass-Karte nur um die Spielertabelle.
+     Der äußere Sammel-Card-Layer bleibt transparent. */
+  body:has(#spielerdb-playerTable) .overflow-x-auto[role="region"][aria-label="Spielertabelle"] {
+    position: relative;
+    overflow-x: auto !important;
+    padding: 8px !important;
+    background: var(--glass-hi) !important;
+    border: 1px solid var(--line-2) !important;
+    border-radius: 16px !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      0 8px 24px rgba(0, 0, 0, 0.12) !important;
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+  }
 }
 
 
