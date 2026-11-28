@@ -8024,11 +8024,13 @@ img.recommendation-position-logo {
 
 
 
-/* Hidden on desktop; shown as the second line of the player name on mobile. */
-.mobile-player-club { display: none; }
 
-/* Player DB mobile table: two-line player rows with owner visible.
-   Desktop table layout and sorting data attributes stay unchanged. */
+/* Mobile-only player identity helper; desktop keeps the original row content. */
+.mobile-player-owner,
+.mobile-player-metrics { display: none; }
+
+/* Player DB — fixed compact mobile row layout.
+   One horizontal row per player; only the identity block has two text lines. */
 @media (max-width: 760px) {
   body:has(#spielerdb-playerTable) #spielerdb-playerTable {
     display: block;
@@ -8039,109 +8041,85 @@ img.recommendation-position-logo {
     border-spacing: 0;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead,
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead { display: none !important; }
   body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody {
     display: block;
     width: 100%;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead tr,
   body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody tr {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) 34px minmax(62px, auto);
-    grid-template-areas:
-      "status player position points"
-      "status value owner owner";
+    grid-template-columns: 12px 34px minmax(0, 1fr) 25px minmax(76px, auto);
+    grid-template-areas: "status identity identity position metrics";
     align-items: center;
-    column-gap: 5px;
-  }
-
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead tr {
-    padding: 5px 4px 8px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody tr {
-    min-height: 66px;
-    padding: 7px 4px;
-    border-bottom: 1px solid var(--line);
-    background: transparent;
+    column-gap: 7px;
+    min-height: 58px;
+    padding: 7px 5px !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: transparent !important;
   }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody tr:last-child {
-    border-bottom: 0;
+    border-bottom: 0 !important;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td) {
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td {
     display: block;
     min-width: 0;
     width: auto !important;
-    padding: 2px 3px !important;
-    border: 0;
+    padding: 0 !important;
+    border: 0 !important;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(1) { grid-area: status; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(2) { grid-area: player; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(3) { grid-area: position; text-align: center !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(4) { grid-area: points; text-align: right !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(5) { display: none !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(6) { grid-area: value; text-align: left !important; white-space: normal !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable :is(th, td):nth-child(7) { grid-area: owner; text-align: right !important; white-space: nowrap; }
-
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th {
-    align-self: end;
-    color: var(--ink-2);
-    font-size: 9px !important;
-    line-height: 1.15;
-    white-space: nowrap;
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(1) { grid-area: status; }
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(2) { grid-area: identity; }
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(3) { grid-area: position; text-align: center !important; }
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(4),
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(5),
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(7) {
+    display: none !important;
   }
-
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(1) { font-size: 0 !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(1)::after {
-    content: "S";
-    font-size: 9px;
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td:nth-child(6) {
+    grid-area: metrics;
+    display: block !important;
+    text-align: right !important;
+    white-space: nowrap !important;
   }
-
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(2) { font-size: 9px !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(3) { font-size: 0 !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(3)::after {
-    content: "POS";
-    font-size: 9px;
-  }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(4) { font-size: 9px !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(6) { font-size: 0 !important; }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(6)::after {
-    content: "WERT";
-    font-size: 9px;
-  }
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable thead th:nth-child(7) { font-size: 9px !important; }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .club-name-row {
-    gap: 7px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0;
   }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .club-logo {
-    width: 24px !important;
-    height: 24px !important;
-    flex: 0 0 24px;
+    display: block;
+    width: 32px !important;
+    height: 32px !important;
+    flex: 0 0 32px !important;
+    object-fit: contain;
   }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .player-name-text,
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .player-name-link {
     display: block;
+    min-width: 0;
     font-size: 12px !important;
-    line-height: 1.2;
-    white-space: normal !important;
-    overflow-wrap: anywhere;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-club {
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-owner {
     display: block;
-    margin-top: 2px;
+    margin-top: 3px;
     color: var(--ink-2);
-    font-size: 9px;
+    font-size: 10px !important;
+    font-weight: 400;
     line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
@@ -8149,65 +8127,56 @@ img.recommendation-position-logo {
   }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .pos-logo {
-    width: 21px !important;
-    height: 21px !important;
+    display: block;
+    width: 23px !important;
+    height: 23px !important;
+    object-fit: contain;
   }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(1) .status-dot {
+    display: block;
     width: 9px !important;
     height: 9px !important;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(4) {
-    font-size: 12px;
-    font-weight: 700;
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-metrics {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
     white-space: nowrap;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(6),
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(7) {
-    color: var(--ink-2);
-    font-size: 10px !important;
-    line-height: 1.2;
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-points {
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.1;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(6)::before {
-    content: "Wert: ";
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-points small {
     color: var(--ink-2);
-    font-weight: 600;
+    font-size: 9px;
+    font-weight: 500;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(7)::before {
-    content: "Besitzer: ";
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-market-value {
+    display: block;
+    max-width: 100%;
     color: var(--ink-2);
-    font-weight: 600;
-  }
-
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable td:nth-child(7) {
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.1;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  body:has(#spielerdb-playerTable) #spielerdb-playerTable .sparkline-cell {
+  /* Keep the original sortable/filter data in the DOM, but out of the
+     compact mobile presentation. Owner filtering still uses ownersMap. */
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td.owner-sort-cell,
+  body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody td.points-sort-cell {
     display: none !important;
-  }
-}
-
-/* Player DB table: keep its own glass surface after removing the
-   shared outer card. This is intentionally limited to the table
-   wrapper; KPIs and filters keep their independent surfaces. */
-@media (max-width: 760px) {
-  body:has(#spielerdb-playerTable) .overflow-x-auto[role="region"][aria-label="Spielertabelle"] {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    padding: 8px !important;
-    overflow-x: auto;
-    border: 1px solid var(--line-2) !important;
-    border-radius: 16px !important;
-    background: var(--glass-hi) !important;
-    -webkit-backdrop-filter: var(--blur);
-    backdrop-filter: var(--blur);
-    box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow) !important;
   }
 }
