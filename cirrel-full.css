@@ -8666,3 +8666,43 @@ img.recommendation-position-logo {
   .player-detail-layer .pd-market-history { margin:10px 14px 0; padding:11px 12px; border-radius:16px; }
   .player-detail-layer .pd-market-chart { height:126px; }
 }
+
+/* Player-Overlay – Kopfbereich, 15/30-Tage-Graph und externe Profile (Folgekorrektur). */
+.player-detail-layer .pd-head {
+  display:grid !important;
+  grid-template-columns:54px minmax(0,1fr) auto !important;
+  align-items:center;
+  gap:12px;
+  flex-wrap:nowrap;
+}
+.player-detail-layer .pd-head-info { min-width:0; flex:initial; }
+.player-detail-layer .pd-name { overflow-wrap:anywhere; }
+.player-detail-layer .pd-head-actions { width:auto; grid-column:3; }
+.player-detail-layer .pd-head-actions .btn { width:auto; white-space:nowrap; }
+.player-detail-layer .pd-chart-card__head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.player-detail-layer .pd-chart-period { display:flex; gap:5px; padding:3px; border:1px solid var(--line-2); border-radius:999px; background:rgba(255,255,255,.055); }
+.player-detail-layer .pd-chart-period-btn {
+  border:0; border-radius:999px; padding:6px 11px; color:var(--ink-2);
+  background:transparent; font:inherit; font-size:11px; font-weight:700; cursor:pointer;
+}
+.player-detail-layer .pd-chart-period-btn--active {
+  color:var(--ink); background:var(--accent-soft,rgba(10,132,255,.22));
+  box-shadow:inset 0 0 0 1px rgba(10,132,255,.28);
+}
+.player-detail-layer .pd-chart-render { min-height:110px; }
+.player-detail-layer .pd-external-links { display:block !important; }
+.player-detail-layer .pd-external-links .pd-links { display:flex; flex-wrap:wrap; gap:8px; }
+.player-detail-layer .pd-external-links .pd-link { display:inline-flex; align-items:center; justify-content:center; }
+@media(max-width:640px) {
+  .player-detail-layer .pd-head {
+    grid-template-columns:46px minmax(0,1fr) !important;
+    gap:10px;
+  }
+  .player-detail-layer .pd-head-actions {
+    grid-column:2; width:auto; justify-self:start; margin-top:5px;
+  }
+  .player-detail-layer .pd-head-actions .btn { width:auto; }
+  .player-detail-layer .pd-market-history { margin:10px 12px 0; }
+  .player-detail-layer .pd-chart-card__head { align-items:center; }
+  .player-detail-layer .pd-chart-period-btn { padding:6px 9px; }
+}
