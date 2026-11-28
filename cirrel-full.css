@@ -8719,383 +8719,135 @@ img.recommendation-position-logo {
 .lineup-status-dot.status-verletzt,.lineup-status-dot.status-gesperrt{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
 .lineup-status-dot.status-reha{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
 .lineup-status-dot.status-nichtliga{background:var(--out);box-shadow:0 0 0 3px color-mix(in srgb,var(--out) 15%,transparent)}
-@media(max-width:760px){
- .lineup-club-header{gap:var(--space-3);margin-bottom:var(--space-2);padding-bottom:var(--space-2)}
- .lineup-club-logo{width:36px;height:36px}.lineup-club-name{font-size:var(--fs-lg)}.lineup-club-body{padding:0}
- .lineup-table{display:block;width:100%}.lineup-table thead{display:none}.lineup-table tbody{display:flex;flex-direction:column;gap:6px}
- .lineup-table tr{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;grid-template-areas:'status player player player' 'status form value points' 'status owner owner owner';align-items:center;gap:5px 8px;padding:10px 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card-2)}
- .lineup-table td{display:block;min-width:0;padding:0;border:0;font-size:var(--fs-sm)}
- .lineup-table .lineup-status-cell{grid-area:status;width:auto;align-self:stretch;display:flex;justify-content:center;align-items:flex-start;padding-top:5px}
- .lineup-table .col-pos,.lineup-table .lineup-note-cell{display:none}.lineup-table .lineup-player-column{grid-area:player}.lineup-table .lineup-player-sub{display:block}
- .lineup-table td[data-label='Letzte Einsätze']{grid-area:form}
- .lineup-table td[data-label='Letzte Einsätze']::before,.lineup-table td[data-label='Marktwert']::before,.lineup-table td[data-label='Punkte']::before,.lineup-table td[data-label='Owner']::before{content:attr(data-label) ': ';color:var(--muted);font-size:var(--fs-2xs);font-weight:600}
- .lineup-table td[data-label='Marktwert']{grid-area:value;text-align:right;white-space:nowrap}.lineup-table td[data-label='Punkte']{grid-area:points;text-align:right;white-space:nowrap}
- .lineup-table td[data-label='Owner']{grid-area:owner;padding-top:3px}.lineup-table .owner-cell{display:flex;align-items:center;gap:var(--space-2)}.lineup-table .owner-player-bar{width:52px;max-width:18vw}.lineup-table .recent-form{display:inline-flex;gap:2px}
-}
 
-/* Korrektur Mobile-Aufstellung: Spielername bekommt die volle Breite */
+/* Mobile-Aufstellung: echte Tabellenzeilen statt Grid-Karten oder gestapelter Zellen.
+   Die Desktop-Spalten bleiben im DOM und werden nur mobil ausgeblendet. */
 @media (max-width: 760px) {
-  .lineup-table tr {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr);
-    grid-template-areas:
-      "status player"
-      "status form"
-      "status value"
-      "status points"
-      "status owner";
-    align-items: center;
-    gap: 5px 9px;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .lineup-table .lineup-status-cell {
-    grid-area: status;
-    width: 20px;
-    min-width: 20px;
+  body:has(#lineupList) #lineupList .lineup-club-header {
     display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding-top: 4px;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+    padding-bottom: var(--space-2);
   }
-  .lineup-table .lineup-player-column {
-    grid-area: player;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
+  body:has(#lineupList) #lineupList .lineup-club-logo {
+    width: 36px; height: 36px; flex: 0 0 36px; object-fit: contain;
   }
-  .lineup-table .lineup-player-cell,
-  .lineup-table .lineup-player-main {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
+  body:has(#lineupList) #lineupList .lineup-club-name {
+    font-size: var(--fs-lg); line-height: 1.2;
   }
-  .lineup-table .lineup-player-main a {
-    display: inline;
-    white-space: normal;
-    word-break: normal;
-    overflow-wrap: break-word;
-    line-height: 1.35;
+  body:has(#lineupList) #lineupList .lineup-club-body {
+    padding: 0; min-width: 0;
   }
-  .lineup-table .lineup-player-sub {
-    display: block;
-    width: 100%;
-    white-space: normal;
-    word-break: normal;
-  }
-  .lineup-table td[data-label="Letzte Einsätze"] { grid-area: form; }
-  .lineup-table td[data-label="Marktwert"] { grid-area: value; text-align: left; }
-  .lineup-table td[data-label="Punkte"] { grid-area: points; text-align: left; }
-  .lineup-table td[data-label="Owner"] { grid-area: owner; }
-}
-
-
-/* Mobile-Aufstellung: finale, seitengebundene Tabellenanordnung.
-   Die Zeilen werden als echte zweispaltige Karten gerendert. Status bleibt links,
-   Spieleridentität erhält die gesamte Restbreite; Zusatzwerte stehen darunter.
-   Ausschließlich auf voraussichtlicheAufstellung.html aktiv.
-   */
-@media (max-width: 760px) {
   body:has(#lineupList) #lineupList .lineup-table {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    table-layout: auto;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table > thead {
-    display: none !important;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table > tbody {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    width: 100%;
-    min-width: 0;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table > tbody > tr {
-    display: grid !important;
-    grid-template-columns: 20px minmax(0, 1fr) !important;
-    grid-template-areas:
-      "status player"
-      "status form"
-      "status value"
-      "status points"
-      "status owner";
-    align-items: center;
-    column-gap: 9px;
-    row-gap: 5px;
-    flex: 0 0 auto;
-    align-self: stretch;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 10px 8px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: var(--r-md);
-    background: var(--card-2);
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table > tbody > tr > td {
-    display: block;
-    width: auto !important;
-    min-width: 0;
-    max-width: 100%;
-    padding: 0 !important;
-    border: 0 !important;
-    box-sizing: border-box;
-    font-size: var(--fs-sm);
-    text-align: left;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .lineup-status-cell {
-    grid-area: status;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    width: 20px !important;
-    min-width: 20px;
-    padding-top: 4px !important;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .col-pos,
-  body:has(#lineupList) #lineupList .lineup-table .lineup-note-cell {
-    display: none !important;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .lineup-player-column {
-    grid-area: player;
-    display: block;
-    width: 100% !important;
-    min-width: 0;
-    max-width: 100%;
-    overflow: visible;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .lineup-player-cell {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow: visible;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .lineup-player-main {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow: visible;
-    white-space: normal;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .lineup-player-main > a:first-child {
-    display: inline !important;
-    max-width: 100%;
-    white-space: normal !important;
-    word-break: normal !important;
-    overflow-wrap: break-word !important;
-    hyphens: none;
-    line-height: 1.35;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .lineup-player-sub {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    margin-top: 2px;
-    white-space: normal;
-    word-break: normal;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table td[data-label="Letzte Einsätze"] {
-    grid-area: form;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table td[data-label="Marktwert"] {
-    grid-area: value;
-    white-space: nowrap;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table td[data-label="Punkte"] {
-    grid-area: points;
-    white-space: nowrap;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table td[data-label="Owner"] {
-    grid-area: owner;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .owner-cell {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  body:has(#lineupList) #lineupList .lineup-table .owner-player-bar {
-    width: 52px;
-    max-width: 18vw;
-  }
-}
-
-
-/* Mobile-Aufstellung: PlayerDB-Zeilenaufbau mit eigener Identitäts-, Positions- und Kennzahlenspalte. */
-@media (max-width: 760px) {
-  body:has(#lineupList) #lineupList .lineup-table {
-    display: block !important;
+    display: table !important;
     width: 100% !important;
     min-width: 0 !important;
-    table-layout: auto !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
   }
   body:has(#lineupList) #lineupList .lineup-table thead { display: none !important; }
   body:has(#lineupList) #lineupList .lineup-table tbody {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 7px !important;
-    width: 100% !important;
-    min-width: 0 !important;
+    display: table-row-group !important; width: 100% !important;
   }
   body:has(#lineupList) #lineupList .lineup-table tbody tr {
-    display: grid !important;
-    grid-template-columns: 18px minmax(0, 1fr) 26px minmax(88px, auto) !important;
-    grid-template-areas: "status identity position metrics" !important;
-    align-items: center !important;
-    column-gap: 8px !important;
-    row-gap: 0 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 10px 8px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: var(--r-md) !important;
-    background: var(--card-2) !important;
+    display: table-row !important;
+    width: auto !important; min-width: 0 !important;
+    padding: 0 !important; border: 0 !important;
+    border-radius: 0 !important; background: transparent !important;
   }
   body:has(#lineupList) #lineupList .lineup-table tbody tr > td {
-    display: block !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    padding: 0 !important;
-    border: 0 !important;
-    box-sizing: border-box !important;
-    text-align: left !important;
-    overflow-wrap: normal !important;
-    word-break: normal !important;
+    display: table-cell !important;
+    min-width: 0 !important; max-width: none !important;
+    padding: 9px 3px !important;
+    border: 0 !important; border-bottom: 1px solid var(--line) !important;
+    vertical-align: middle !important; box-sizing: border-box !important;
+    font-size: var(--fs-xs) !important; line-height: 1.25 !important;
+    overflow-wrap: normal !important; word-break: normal !important;
+  }
+  body:has(#lineupList) #lineupList .lineup-table .lineup-desktop-cell {
+    display: none !important;
   }
   body:has(#lineupList) #lineupList .lineup-table .lineup-status-cell {
-    grid-area: status !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: flex-start !important;
-    padding-top: 5px !important;
+    display: table-cell !important; width: 22px !important;
+    text-align: center !important; white-space: nowrap !important;
   }
-  body:has(#lineupList) #lineupList .lineup-status-dot {
-    display: block !important;
-    flex: 0 0 9px !important;
-    width: 9px !important;
-    height: 9px !important;
+  body:has(#lineupList) #lineupList .lineup-table .lineup-status-dot {
+    display: inline-block !important; width: 9px !important;
+    height: 9px !important; min-width: 9px !important;
+    vertical-align: middle !important;
   }
-  body:has(#lineupList) #lineupList .lineup-desktop-cell { display: none !important; }
-  body:has(#lineupList) #lineupList .lineup-mobile-identity {
-    grid-area: identity !important;
-    display: block !important;
-    min-width: 0 !important;
-    width: 100% !important;
+  body:has(#lineupList) #lineupList .lineup-table .lineup-mobile-identity {
+    display: table-cell !important; width: auto !important;
+    text-align: left !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-player-name {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    font-size: var(--fs-sm) !important;
-    font-weight: 700 !important;
-    line-height: 1.3 !important;
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-    word-break: normal !important;
+    display: block !important; width: 100% !important; min-width: 0 !important;
+    font-size: var(--fs-sm) !important; font-weight: 700 !important;
+    line-height: 1.25 !important; white-space: normal !important;
+    overflow-wrap: break-word !important; word-break: normal !important;
   }
-  body:has(#lineupList) #lineupList .lineup-mobile-player-name > a:first-child {
-    display: inline !important;
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-    word-break: normal !important;
+  body:has(#lineupList) #lineupList .lineup-mobile-player-name a {
+    display: inline !important; white-space: normal !important;
+    overflow-wrap: break-word !important; word-break: normal !important;
     hyphens: none !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-owner {
-    display: block !important;
-    margin-top: 3px !important;
-    color: var(--ink-2) !important;
-    font-size: var(--fs-xs) !important;
-    line-height: 1.2 !important;
-    white-space: normal !important;
+    display: block !important; margin-top: 2px !important;
+    color: var(--ink-2) !important; font-size: 10px !important;
+    line-height: 1.2 !important; white-space: normal !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-identity .owner-player-bar {
-    width: 64px !important;
-    max-width: 45% !important;
-    margin-top: 5px !important;
+    width: 58px !important; max-width: 45% !important;
+    height: 3px !important; margin-top: 4px !important;
   }
-  body:has(#lineupList) #lineupList .lineup-mobile-position {
-    grid-area: position !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
+  body:has(#lineupList) #lineupList .lineup-table .lineup-mobile-position {
+    display: table-cell !important; width: 31px !important;
+    text-align: center !important; white-space: nowrap !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-position .pos-logo {
-    display: block !important;
-    width: 24px !important;
-    height: 24px !important;
-    max-width: none !important;
-    object-fit: contain !important;
+    display: inline-block !important; width: 24px !important;
+    height: 24px !important; max-width: none !important;
+    object-fit: contain !important; vertical-align: middle !important;
   }
-  body:has(#lineupList) #lineupList .lineup-mobile-metrics {
-    grid-area: metrics !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-end !important;
-    justify-content: center !important;
-    gap: 3px !important;
-    min-width: 0 !important;
-    text-align: right !important;
-    white-space: nowrap !important;
-    font-size: var(--fs-xs) !important;
+  body:has(#lineupList) #lineupList .lineup-table .lineup-mobile-metrics {
+    display: table-cell !important; width: 104px !important;
+    text-align: right !important; white-space: nowrap !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-metric-primary {
-    color: var(--ink) !important;
-    font-size: var(--fs-sm) !important;
-    font-weight: 700 !important;
-    line-height: 1.1 !important;
+    display: block !important; color: var(--good) !important;
+    font-size: var(--fs-sm) !important; font-weight: 800 !important;
+    line-height: 1.15 !important; white-space: nowrap !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-metric-primary span {
-    color: var(--ink-2) !important;
-    font-size: 10px !important;
-    font-weight: 500 !important;
+    color: var(--good) !important; font-size: 10px !important;
+    font-weight: 600 !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-metric-value,
   body:has(#lineupList) #lineupList .lineup-mobile-metric-note,
   body:has(#lineupList) #lineupList .lineup-mobile-metric-form {
-    display: block !important;
-    max-width: 100% !important;
-    color: var(--ink-2) !important;
-    font-size: 10px !important;
-    line-height: 1.2 !important;
-    text-align: right !important;
+    display: block !important; max-width: 100% !important;
+    margin-top: 2px !important; color: var(--ink-2) !important;
+    font-size: 10px !important; line-height: 1.15 !important;
+    text-align: right !important; white-space: nowrap !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-metric-note .note-badge {
-    font-size: 10px !important;
+    padding: 1px 5px !important; font-size: 10px !important;
   }
   body:has(#lineupList) #lineupList .lineup-mobile-metric-form .recent-form {
-    display: inline-flex !important;
-    gap: 2px !important;
+    display: inline-flex !important; gap: 2px !important;
+    vertical-align: middle !important;
+  }
+  body:has(#lineupList) #lineupList .lineup-table tr:hover {
+    background: var(--card-2) !important;
   }
 }
 @media (min-width: 761px) {
   body:has(#lineupList) #lineupList .lineup-mobile-identity,
   body:has(#lineupList) #lineupList .lineup-mobile-position,
-  body:has(#lineupList) #lineupList .lineup-mobile-metrics { display: none !important; }
+  body:has(#lineupList) #lineupList .lineup-mobile-metrics {
+    display: none !important;
+  }
 }
