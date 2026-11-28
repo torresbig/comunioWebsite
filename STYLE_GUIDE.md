@@ -876,3 +876,10 @@ Das Script rendert prozedural:
 - Beide Gruppen verwenden ein eigenes responsives Grid: Desktop mit flexibler Spaltenzahl, Mobile mit zwei gleich breiten Spalten.
 - KPI-Beschriftungen und Werte dürfen umbrechen; sie werden nicht mehr pauschal mit Ellipsis abgeschnitten.
 - Der Punkteverlauf bleibt auf Desktop sichtbar und wird auf schmalen Displays ausgeblendet, damit die Kennzahlen nicht gequetscht werden.
+
+
+### 11.11 Aufstellungs-Statistiken und mobile Detailzeilen (28.11.2026)
+- Die Aufstellung nutzt `UserLineups.json` für gespeicherte Spieler, Position, Ersatzbank-Status, Taktik und damaligen `quotedprice`. Die Spieltagswerte kommen separat aus `PointsDB.json` über `pointsMap[playerId][matchday]`.
+- Die Detailansicht wertet die flachen Points-DB-Felder aus: Comunio-Punkte, Status, Einsatzzeit, Wechselminuten, Note, Tore, Vorlagen, xGoals, Karten, Elfmeter, Eigentore, Fouls, Man of the Match, Torwartwerte, ESPN-Saisonwerte sowie Noten- und Punktedurchschnitt (sofern in den Daten vorhanden).
+- Mobile Aufstellungstabellen behalten alle fünf Spalten bei. Die Detailzeile verwendet `colspan="5"`; Note und Spielzeit dürfen deshalb nicht per `display:none` aus dem Tabellenraster entfernt werden. Andernfalls kann der Browser die Spalten beim Aufklappen falsch neu berechnen.
+- Detailwerte dürfen umbrechen und ihre Gruppen müssen innerhalb der Tabellenbreite bleiben.
