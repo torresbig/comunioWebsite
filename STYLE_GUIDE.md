@@ -868,3 +868,11 @@ Das Script rendert prozedural:
 - Die Darstellung wird zentral über `unicodeTrend()` in `js/utils.js` und `.trend-mini` in `cirrel-full.css` gesteuert; sie gilt auf Desktop und Mobile.
 - In der mobilen Spielerdatenbank bleibt die Spieler-/Besitzer-Spalte flexibel und erhält Ellipsis bei langen Besitzernamen. Der Abstand zur Positionsspalte ist klein und die Position sitzt fest in ihrer eigenen Grid-Spalte.
 - Punkte werden mittig über dem rechtsbündigen Marktwert ausgerichtet. Beide Werte bleiben im selben Kennzahlenblock und in derselben Spielerzeile.
+
+
+### 11.10 KPI-Gruppierung der Userübersicht (28.11.2026)
+- Die Profil-KPIs sind in „Mannschaft & Leistung“ und „Finanzübersicht“ getrennt.
+- Die Finanzübersicht wird ausschließlich bei gültigem `?access=torresbig`-Zugriff gerendert. Das gilt auch für Punkte-Geld.
+- Beide Gruppen verwenden ein eigenes responsives Grid: Desktop mit flexibler Spaltenzahl, Mobile mit zwei gleich breiten Spalten.
+- KPI-Beschriftungen und Werte dürfen umbrechen; sie werden nicht mehr pauschal mit Ellipsis abgeschnitten.
+- Der Punkteverlauf bleibt auf Desktop sichtbar und wird auf schmalen Displays ausgeblendet, damit die Kennzahlen nicht gequetscht werden.
