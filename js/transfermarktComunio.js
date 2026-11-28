@@ -229,13 +229,18 @@ function renderTable(data) {
 
         // Restzeit
         const remainingTime = calculateRemainingTime(item.remainingDate);
+        const deadline = getDeadlineDate(item.remainingDate);
+        const remainingMs = deadline.getTime() - Date.now();
         let timeClass = '';
-        if (remainingTime === '0h 0m') {
+        if (remainingMs <= 0) {
             row.classList.add('expired');
             timeClass = 'expired';
+        } else if (remainingMs < 24 * 60 * 60 * 1000) {
+            // Läuft innerhalb der nächsten 24 Stunden ab (einschließlich heute): rot markieren.
+            timeClass = 'time-today';
         } else {
             const match = remainingTime.match(/(\d+)h/);
-            const hoursLeft = match ? parseInt(match[1]) : 72;
+            const hoursLeft = match ? parseInt(match[1], 10) : 72;
             if (hoursLeft > 24) timeClass = 'time-high';
             else if (hoursLeft > 5) timeClass = 'time-medium';
             else timeClass = 'time-low';
