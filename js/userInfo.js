@@ -171,58 +171,64 @@ function renderUserInfo(userId, transfersCount) {
         </div>
       </div>
 
-      <div data-mobile-disclosure="Kennzahlen" data-mobile-open="true">
-      <div class="user-stats-group">
-        <div class="user-stats-tiles">
-          ${teamValue !== null ? `
-          <div class="user-tile">
-            <div class="user-tile-label">Teamwert</div>
-            <div class="user-tile-value">${formatCurrencyEUR(teamValue)}</div>
-          </div>` : ''}
-          ${showFinance && sellValue !== null ? `
-          <div class="user-tile">
-            <div class="user-tile-label">Verkaufswert</div>
-            <div class="user-tile-value">${formatCurrencyEUR(sellValue)}</div>
-          </div>` : ''}
-          ${showFinance && buyValue !== null ? `
-          <div class="user-tile">
-            <div class="user-tile-label">Kaufwert</div>
-            <div class="user-tile-value">${formatCurrencyEUR(buyValue)}</div>
-          </div>` : ''}
-          ${showFinance && guthaben !== null ? `
-          <div class="user-tile">
-            <div class="user-tile-label">Guthaben</div>
-            <div class="user-tile-value">${formatCurrencyEUR(guthaben)}</div>
-          </div>` : ''}
-          ${punkteGeld !== null ? `
-          <div class="user-tile">
-            <div class="user-tile-label">Punkte-Geld</div>
-            <div class="user-tile-value">${formatCurrencyEUR(punkteGeld)}</div>
-          </div>` : ''}
-          ${showFinance && totalValue !== null ? `
-          <div class="user-tile">
-            <div class="user-tile-label">Gesamtwert</div>
-            <div class="user-tile-value">${formatCurrencyEUR(totalValue)}</div>
-          </div>` : ''}
-          <div class="user-tile user-tile-transfers">
-            <div class="user-tile-label">Transfers</div>
-            <div class="user-tile-value">${typeof transfersCount === 'number' ? transfersCount.toLocaleString('de-DE') : '—'}</div>
+      <div class="user-kpi-area" data-mobile-disclosure="Kennzahlen" data-mobile-open="true">
+        <section class="user-kpi-section user-kpi-performance" aria-label="Mannschaft und Leistung">
+          <div class="user-kpi-section-title">Mannschaft &amp; Leistung</div>
+          <div class="user-kpi-grid">
+            ${teamValue !== null ? `
+            <div class="user-tile">
+              <div class="user-tile-label">Teamwert</div>
+              <div class="user-tile-value">${formatCurrencyEUR(teamValue)}</div>
+            </div>` : ''}
+            <div class="user-tile user-tile-points-standalone">
+              <div class="user-tile-label">Punkte</div>
+              <div class="user-tile-value">${escapeHtml(punkte)}</div>
+              ${lastPoints !== '—' ? `<div class="user-tile-sub">Letzter Spieltag: ${escapeHtml(lastPoints)}</div>` : ''}
+            </div>
+            <div class="user-tile user-tile-transfers">
+              <div class="user-tile-label">Transfers</div>
+              <div class="user-tile-value">${typeof transfersCount === 'number' ? transfersCount.toLocaleString('de-DE') : '—'}</div>
+            </div>
           </div>
-        </div>
-      </div>
-      <div class="user-points-row">
-        <div class="user-tile user-tile-points-standalone">
-          <div class="user-tile-label">Punkte</div>
-          <div class="user-tile-value">${escapeHtml(punkte)}</div>
-          ${lastPoints !== '—' ? `<div class="user-tile-sub">letzte: ${escapeHtml(lastPoints)}</div>` : ''}
-        </div>
+        </section>
+
+        ${showFinance && [sellValue, buyValue, guthaben, punkteGeld, totalValue].some(value => value !== null) ? `
+        <section class="user-kpi-section user-kpi-finance" aria-label="Finanzübersicht">
+          <div class="user-kpi-section-title">Finanzübersicht</div>
+          <div class="user-kpi-grid">
+            ${sellValue !== null ? `
+            <div class="user-tile">
+              <div class="user-tile-label">Verkaufswert</div>
+              <div class="user-tile-value">${formatCurrencyEUR(sellValue)}</div>
+            </div>` : ''}
+            ${buyValue !== null ? `
+            <div class="user-tile">
+              <div class="user-tile-label">Kaufwert</div>
+              <div class="user-tile-value">${formatCurrencyEUR(buyValue)}</div>
+            </div>` : ''}
+            ${guthaben !== null ? `
+            <div class="user-tile">
+              <div class="user-tile-label">Guthaben</div>
+              <div class="user-tile-value">${formatCurrencyEUR(guthaben)}</div>
+            </div>` : ''}
+            ${punkteGeld !== null ? `
+            <div class="user-tile">
+              <div class="user-tile-label">Punkte-Geld</div>
+              <div class="user-tile-value">${formatCurrencyEUR(punkteGeld)}</div>
+            </div>` : ''}
+            ${totalValue !== null ? `
+            <div class="user-tile user-tile-total">
+              <div class="user-tile-label">Gesamtwert</div>
+              <div class="user-tile-value">${formatCurrencyEUR(totalValue)}</div>
+            </div>` : ''}
+          </div>
+        </section>` : ''}
+
         <div class="user-sparkline-section">
-          <div class="user-info-section-label">Punkte Verlauf</div>
+          <div class="user-info-section-label">Punkteverlauf</div>
           <div class="user-sparkline-container">${spark}<div class="user-sparkline-tooltip"></div></div>
         </div>
-      </div>
-      </div>
-    </div>
+      </div>    </div>
   `;
   container.style.display = '';
   window.initMobileDisclosures?.(container);
