@@ -17,6 +17,8 @@
     let notInLigaMapCache = new Map();
     let isInitialized = false;
     let dataPromise = null;
+    let marketValuesCache = null;
+    let marketValuesPromise = null;
     let previousFocus = null;
 
     // DOM-Elemente (werden in initPlayerOverlay gesetzt)
@@ -148,6 +150,69 @@
         }
     }
 
+
+    /** Lädt die Marktwerthistorie einmalig; fehlende Daten beeinträchtigen das Overlay nicht. */
+    async function loadMarketValues() {
+        if (marketValuesCache) return marketValuesCache;
+        if (!marketValuesPromise) marketValuesPromise = (async () => {
+            const response = await fetch(DATA_URLS.marktwerte);
+            if (!response.ok) throw new Error(`Marktwerte HTTP ${response.status}`);
+            const entries = await response.json();
+            if (!Array.isArray(entries)) throw new Error('Ungültiges Marktwertformat');
+            marketValuesCache = entries;
+            return marketValuesCache;
+        })();
+        try { return await marketValuesPromise; }
+        finally { marketValuesPromise = null; }
+    }
+
+    /** Parst das Comunio-Datumsformat TT.MM.JJJJ. */
+    function parseMarketDate(value) {
+        const match = String(value || '').match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+        const date = match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : new Date(value);
+        return Number.isFinite(date.getTime()) ? date : null;
+    }
+
+    /** Rendert den Verlauf als responsives SVG, unabhängig von Chart.js. */
+    function renderMarketValueChart(playerId) {
+        if (!marketValuesCache) return '<div class="pd-chart-empty">Marktwertverlauf konnte nicht geladen werden.</div>';
+        const entry = marketValuesCache.find(item => String(item.id) === String(playerId));
+        const values = (Array.isArray(entry?.data?.normal) ? entry.data.normal : [])
+            .map(item => ({ date: parseMarketDate(item.date), rawDate: item.date, value: Number(item.wert) }))
+            .filter(item => item.date && Number.isFinite(item.value))
+            .sort((a, b) => a.date - b.date);
+        if (!values.length) return '<div class="pd-chart-empty">Keine historischen Marktwerte vorhanden.</div>';
+        const maxPoints = 90;
+        const plotted = values.length <= maxPoints ? values : Array.from({length:maxPoints}, (_,i) => values[Math.round(i*(values.length-1)/(maxPoints-1))]);
+        const width=640, height=190, padX=12, padTop=16, padBottom=30;
+        const min=Math.min(...plotted.map(v=>v.value)), max=Math.max(...plotted.map(v=>v.value)), range=Math.max(1,max-min);
+        const x=i=>padX+i*(width-2*padX)/Math.max(1,plotted.length-1);
+        const y=value=>padTop+(max-value)*(height-padTop-padBottom)/range;
+        const points=plotted.map((v,i)=>[x(i),y(v.value)]);
+        const line=points.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+        const area=`M ${points[0][0].toFixed(1)} ${height-padBottom} L ${points.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join(' L ')} L ${points.at(-1)[0].toFixed(1)} ${height-padBottom} Z`;
+        const first=values[0], last=values.at(-1), change=last.value-first.value;
+        const tone=change>0?'is-positive':change<0?'is-negative':'';
+        return `
+          <div class="pd-chart-summary"><span>${escapeHtml(first.rawDate)} – ${escapeHtml(last.rawDate)}</span><strong class="${tone}">${change>0?'+':change<0?'−':'±'}${formatEuroShort(Math.abs(change))}</strong></div>
+          <div class="pd-market-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Marktwertentwicklung von ${escapeHtml(first.rawDate)} bis ${escapeHtml(last.rawDate)}">
+            <defs><linearGradient id="pdMarketFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#0a84ff" stop-opacity=".32"/><stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/></linearGradient></defs>
+            <path class="pd-chart-grid" d="M${padX} 55 H${width-padX} M${padX} 105 H${width-padX} M${padX} 155 H${width-padX}"/>
+            <path d="${area}" fill="url(#pdMarketFill)"/><polyline points="${line}" fill="none" stroke="#3d9bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="${points.at(-1)[0]}" cy="${points.at(-1)[1]}" r="5" fill="#3d9bff" stroke="var(--glass-solid)" stroke-width="3"/>
+          </svg></div>
+          <div class="pd-chart-foot"><span>Start: ${formatEuroShort(first.value)}</span><span>Aktuell: ${formatEuroShort(last.value)}</span></div>`;
+    }
+
+    /** Ermittelt das passende vorhandene Positionslogo. */
+    function getPositionLogo(player) {
+        const raw=String(player.data?.position || player.position || player.data?.spielerDaten?.hauptposition || '').toUpperCase();
+        const normalized=raw==='TORWART'?'TORHÜTER':raw;
+        return typeof window.getLogoPositionFilename==='function'
+            ? window.getLogoPositionFilename(normalized)
+            : ({STURM:'sts.png',MITTELFELD:'mits.png',ABWEHR:'defs.png',TORHÜTER:'tors.png'}[normalized] || 'ubs.png');
+    }
+
     function findPlayer(playerId) {
         return allPlayersCache.find(p => String(p.id) === String(playerId)) || notInLigaMapCache.get(String(playerId));
     }
@@ -208,16 +273,7 @@
         const wertDelta = (Number.isFinite(wert) && Number.isFinite(lastWert)) ? wert - lastWert : null;
         const trend = getValueTrend(data.wert, data.lastWert);
 
-        const positionMap = {
-            'TORWART': 'TW', 'ABWEHR': 'AB', 'MITTELFELD': 'MF', 'STURM': 'ST',
-            'LIBERO': 'LIB', 'MANNDECKER': 'MD', 'AUSSENVERTEIDIGER': 'AV',
-            'INNENVERTEIDIGER': 'IV', 'DEFENSIVES MITTELFELD': 'DM',
-            'ZENTRALES MITTELFELD': 'ZM', 'OFFENSIVES MITTELFELD': 'OM',
-            'FLUEGEL': 'FL', 'STUERMER': 'ST', 'HAENGENDE SPITZE': 'HS'
-        };
-        const positionBadge = sd.hauptposition
-            ? `<span class="pd-position pd-position--${String(sd.hauptposition).toLowerCase().replace(/\s+/g, '-')}">${positionMap[sd.hauptposition.toUpperCase()] || sd.hauptposition}</span>`
-            : (data.position ? `<span class="pd-position">${escapeHtml(positionMap[String(data.position).toUpperCase()] || data.position)}</span>` : '');
+        const positionBadge = `<img class="pd-position-logo" src="logos/${escapeHtml(getPositionLogo(player))}" alt="${escapeHtml(sd.hauptposition || player.position || 'Position unbekannt')}" title="${escapeHtml(sd.hauptposition || player.position || 'Position')}">`;
 
         const statusClass = getStatusClass(status);
 
@@ -305,7 +361,7 @@
                     ${positionBadge}
                     <span class="status-chip ${statusClass}">${escapeHtml(getStatusDisplayName(status))}</span>
                     <div class="pd-club-owner">
-                        <span class="pd-owner">Besitzer: ${escapeHtml(owner)}</span>
+                        <span class="pd-owner">${escapeHtml(owner)}</span>
                     </div>
                 </div>
                 ${hintsHtml}
@@ -318,6 +374,7 @@
             <div class="pd-hero-value">${formatEuroShort(wert)} ${unicodeTrend(trend)}<span class="trend-mini ${trendDir}"></span>${wertDeltaHtml}</div>
             <div class="pd-hero-label">Marktwert</div>
         </div>
+        <section class="pd-market-history" aria-label="Marktwertentwicklung"><div class="pd-group-title">Marktwertentwicklung</div>${renderMarketValueChart(player.id)}</section>
         <div class="pd-groups">
             <div class="pd-group"><div class="pd-group-title">Saison</div><div class="pd-tiles">${seasonTiles}</div></div>
             <div class="pd-group"><div class="pd-group-title">Marktwerte</div><div class="pd-tiles">${marketTiles}</div></div>
@@ -345,6 +402,7 @@
 
         try {
             await loadPlayerData();
+            try { await loadMarketValues(); } catch (marketError) { console.warn('[playerOverlay] Marktwertverlauf nicht verfügbar:', marketError); }
             if (currentPlayerId !== String(playerId)) return;
             const player = findPlayer(playerId);
             if (!player) throw new Error('Spieler nicht gefunden.');
