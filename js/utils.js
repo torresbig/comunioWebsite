@@ -72,13 +72,15 @@ function getLokalOderGitURL(websiteUrl, lokalUrl) {
 
 function getPlayerUrl(playerId) {
   const currentUrl = window.location.href;
-  if (currentUrl.includes('htmlpreview.github.io')) {
-    return WEBSITE_URLS.playerUrl + `${playerId}`;
-  } else if (currentUrl.includes('github.com') || currentUrl.includes('githubusercontent.com')) {
-    return WEBSITE_URLS.playerUrl + `${playerId}`;
-  } else {
-    return `player.html?id=${playerId}`;
-  }
+  const baseUrl = (currentUrl.includes('htmlpreview.github.io') || currentUrl.includes('github.com') || currentUrl.includes('githubusercontent.com'))
+    ? WEBSITE_URLS.playerUrl + encodeURIComponent(playerId)
+    : `player.html?id=${encodeURIComponent(playerId)}`;
+  const target = new URL(baseUrl, window.location.href);
+  target.searchParams.set('id', String(playerId));
+  const currentParams = new URLSearchParams(window.location.search);
+  if (typeof COMMUNITY_ID !== 'undefined' && COMMUNITY_ID) target.searchParams.set('communityId', COMMUNITY_ID);
+  if (currentParams.has('access')) target.searchParams.set('access', currentParams.get('access'));
+  return target.href;
 }
 
 function getValueTrend(value, lastValue) {
