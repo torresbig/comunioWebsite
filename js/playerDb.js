@@ -658,7 +658,7 @@ function renderPlayerDetailHtml(player, model) {
                 ${positionBadge}
                 <span class="status-chip ${statusClass}">${localEscapeHtml(getStatusDisplayName(status))}</span>
                 <div class="pd-club-owner">
-                    <span class="pd-owner">Besitzer: ${localEscapeHtml(owner)}</span>
+                    <span class="pd-owner">${localEscapeHtml(owner)}</span>
                 </div>
             </div>
             ${hintsHtml}
