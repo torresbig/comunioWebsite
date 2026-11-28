@@ -985,4 +985,4 @@ window.renderTransfers = renderTransfers;
 window.renderLineups = renderLineups;
 window.renderRecommendations = renderRecommendations;
 
-document.addEventListener('DOMContentLoaded', () => { loadData(); });
+document.addEventListener('DOMContentLoaded', () => { if (!IS_COMMUNITY_MODE) return; loadData(); });
