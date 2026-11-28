@@ -967,3 +967,11 @@ Das Script rendert prozedural:
 - Der Trend/Sparkline bleibt als zweite, schmale Zeile sichtbar und wird nicht wie zuvor auf Mobilgeräten ausgeblendet.
 - Die ursprünglichen Tabellenzellen und Sortierwerte bleiben erhalten. Ausgeblendete Desktop-Spalten werden nur visuell durch kompakte mobile Duplikate ersetzt; die Sortier- und Filterdaten bleiben im DOM.
 - Sortier-, Filter-, Besitzerlink-, Spielerprofil- und Statusfunktionen bleiben unverändert.
+
+
+## 11.24 Transfermarkt Mobil – Tabellenlabels entfernen und Punkteverlauf ins Spieler-Overlay (28.11.2026)
+- Die automatisch eingeblendeten `data-label`-Überschriften werden in der mobilen Transfermarkt-Tabelle unterdrückt. Dadurch steht z. B. nicht mehr „Status“ vor dem Statuspunkt.
+- Die Punkte-Sparkline der letzten fünf Spieltage wird aus der Transfermarkt-Tabelle entfernt, damit die Zeilen kompakt bleiben.
+- Der Punkteverlauf wird stattdessen zentral im Spieler-Overlay als eigener Abschnitt mit Balken, Spieltagsnummern und Punktwerten angezeigt.
+- Die Daten stammen aus der bestehenden Points-DB über `getPlayerSpieltagspunkte()`; der Datenabruf ist optional und darf das Öffnen des Overlays nicht verhindern.
+- Desktop-Layout und bestehende Transfer-/Sortier-/Filterlogik bleiben erhalten.
