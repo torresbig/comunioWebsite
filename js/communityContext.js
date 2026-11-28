@@ -58,6 +58,7 @@
     hideCommunityElement('#owner', '.filter-field');
     hideCommunityElement('#ownerSelect', '.flex-1');
     hideCommunityElement('#financeTableSection');
+    hideCommunityElement('#kpiTransfers', '.card');
     hideCommunityElement('#statsUserTab');
     hideCommunityElement('#ownerStatsList', '.card');
     hideCommunityElement('#selectionInfo');
