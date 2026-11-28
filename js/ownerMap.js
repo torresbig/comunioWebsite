@@ -2,6 +2,10 @@
 window.globalOwnersMap = new Map();
 
 async function loadOwnersData() {
+    if (typeof IS_COMMUNITY_MODE !== 'undefined' && !IS_COMMUNITY_MODE) {
+        window.globalOwnersMap.clear();
+        return;
+    }
     addDebug('Lade Besitzerdaten...', 'info');
     try {
         const [usersData, playerToUserMap] = await Promise.all([
