@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comunio Ultra - News</title>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="cirrel-full.css?v=20261143">
+    <link rel="stylesheet" href="cirrel-full.css?v=20261144">
 </head>
 <body class="app">
     <div class="bg"><i></i><i></i><i></i><i></i></div>
@@ -101,7 +101,7 @@
         </header>
         <div class="content">
             <!-- KPI-Kacheln für News-Dashboard -->
-            <div class="db-kpi-group mb-4" data-mobile-disclosure="Kennzahlen" data-mobile-open="true">
+            <div class="db-kpi-group mb-4">
                 <div class="card p-3">
                     <div class="db-kpi-label">News gesamt</div>
                     <div class="db-kpi-value" id="kpiTotalNews">—</div>
@@ -117,7 +117,7 @@
             </div>
             <div class="em">
                 <section class="em-pane em-list card card--flush" aria-label="News Liste">
-                    <div class="em-list__head flex flex-col gap-2" data-mobile-disclosure="Filter">
+                    <div class="em-list__head flex flex-col gap-2">
                         <input type="text" id="newsSearch" placeholder="Suche..." aria-label="News durchsuchen" class="input input--full input--glass news-search" style="font-size:var(--fs-sm);">
                         <div class="news-filters">
                             <select id="newsTypeFilter" aria-label="Newstyp filtern" class="input input--full input--glass select">
@@ -138,6 +138,7 @@
                     </div>
                 </section>
             </div>
+            <div class="mobile-news-feed" id="mobileNewsFeed" aria-label="Alle News nach Datum"></div>
             <div class="card text-center py-6 hidden" id="errorState">
                 <svg class="ico" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>
                 <h3 class="error-title">Fehler beim Laden</h3>
@@ -154,7 +155,7 @@
     <script src="js/app.js"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/globalSearch.js?v=20261143"></script>
-    <script src="js/news.js?v=20261142"></script>
+    <script src="js/news.js?v=20261144"></script>
     <script src="playerOverlay.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
