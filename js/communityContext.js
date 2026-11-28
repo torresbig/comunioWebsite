@@ -39,6 +39,7 @@
       const path = href.split('?')[0].split('#')[0].split('/').pop();
       if (communityPages.includes(path)) {
         link.hidden = true;
+        link.style.display = 'none';
         link.setAttribute('aria-hidden', 'true');
         link.tabIndex = -1;
       }
@@ -50,22 +51,25 @@
       document.querySelectorAll(selector).forEach(element => {
         const wrapper = element.closest('.filter-field, .filter-bar__fields, .card, section, [data-community-section]') || element;
         wrapper.hidden = true;
+        wrapper.style.display = 'none';
       });
     });
 
     const userPanel = document.getElementById('statsUserPanel');
     const playerPanel = document.getElementById('statsPlayerPanel');
-    if (userPanel) userPanel.hidden = true;
-    if (playerPanel) playerPanel.hidden = false;
+    if (userPanel) { userPanel.hidden = true; userPanel.style.display = 'none'; }
+    if (playerPanel) { playerPanel.hidden = false; playerPanel.style.display = ''; }
     const playerTab = document.getElementById('statsPlayerTab');
     if (playerTab) {
       playerTab.hidden = false;
+      playerTab.style.display = '';
       playerTab.classList.add('active');
       playerTab.setAttribute('aria-selected', 'true');
       playerTab.tabIndex = 0;
     }
     const ownedOption = document.querySelector('#playerScope option[value="owned"]');
     if (ownedOption) ownedOption.remove();
+    document.querySelectorAll('#spielerdb-playerTable th:last-child, #spielerdb-playerTable td:last-child, .player-history-transfers, .elfdestages-player__owner').forEach(element => { element.hidden = true; element.style.display = 'none'; });
     const scope = document.getElementById('playerScope');
     if (scope) scope.value = 'all';
 
@@ -82,6 +86,11 @@
       }
     }
   }
+
+  // Community-Bestandteile in öffentlichen Ansichten ausblenden, auch wenn sie dynamisch gerendert werden.
+  const publicStyle = document.createElement('style');
+  publicStyle.textContent = 'html[data-community-mode="off"] .elfdestages-player__owner, html[data-community-mode="off"] .player-history-transfers { display:none !important; }';
+  document.head.appendChild(publicStyle);
 
   // Alle internen HTML-Links behalten die aktuelle Community-ID.
   document.addEventListener('click', event => {
