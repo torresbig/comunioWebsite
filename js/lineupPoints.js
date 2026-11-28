@@ -236,9 +236,23 @@ function buildLineupDetailGroups(player) {
   pushSeason('Schüsse aufs Tor (Saison)', entry?.shotsOnTarget);
   pushSeason('Abseits (Saison)', entry?.offsides);
   pushSeason('Paraden (Saison)', entry?.saves);
-  pushSeason('Torschüsse gegen (Saison)', entry?.shotsFaced);
+  pushSeason('Schüsse auf das Tor gegen (Saison)', entry?.shotsFaced);
   pushSeason('Gegentore (Saison)', entry?.goalsConceded);
   if (season.length) groups.push({ title: 'Saison (ESPN)', items: season });
+
+  // ===== Ergänzende Leistungswerte =====
+  // Diese beiden Durchschnittswerte sind in der Points-DB vorhanden, werden
+  // aber nicht mit den saisonalen ESPN-Zählwerten vermischt.
+  const averages = [];
+  const ratingAverage = toLineupNumber(entry?.notenDurchschnitt);
+  if (ratingAverage !== null && ratingAverage > 0) {
+    averages.push({ label: 'Notendurchschnitt', value: formatLineupRating(ratingAverage) });
+  }
+  const pointsAverage = toLineupNumber(entry?.punkteDurchschnitt);
+  if (pointsAverage !== null) {
+    averages.push({ label: 'Punktedurchschnitt', value: pointsAverage.toFixed(2).replace('.', ',') });
+  }
+  if (averages.length) groups.push({ title: 'Durchschnittswerte', items: averages });
 
   return groups;
 }
