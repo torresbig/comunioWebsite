@@ -8020,3 +8020,23 @@ img.recommendation-position-logo {
     margin: 0 0 10px !important;
   }
 }
+
+
+/* Player DB table: keep its own glass surface after removing the
+   shared outer card. This is intentionally limited to the table
+   wrapper; KPIs and filters keep their independent surfaces. */
+@media (max-width: 760px) {
+  body:has(#spielerdb-playerTable) .overflow-x-auto[role="region"][aria-label="Spielertabelle"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 8px !important;
+    overflow-x: auto;
+    border: 1px solid var(--line-2) !important;
+    border-radius: 16px !important;
+    background: var(--glass-hi) !important;
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow) !important;
+  }
+}
