@@ -3604,37 +3604,23 @@ img.recommendation-position-logo {
   border-color: var(--line-2);
 }
 
-/* Trend-Mini Pfeil / Kreis bei Marktwerten */
+/* Dezente Marktwert-Trends: nur Pfeilspitze bzw. Punkt, ohne Badge-Fläche. */
 .trend-mini {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
+  display: inline;
+  width: auto;
+  height: auto;
+  line-height: 1;
   text-align: center;
   font-size: 11px;
   font-weight: 700;
-  border-radius: 4px;
-  vertical-align: middle;
-  margin-left: 4px;
+  border-radius: 0;
+  vertical-align: baseline;
+  margin-left: 3px;
+  background: transparent !important;
 }
-
-.trend-mini.trend-up {
-  color: #fff;
-  background: var(--good);
-  /* grün */
-}
-
-.trend-mini.trend-down {
-  color: #fff;
-  background: var(--bad);
-  /* rot */
-}
-
-.trend-mini.trend-eq {
-  color: #fff;
-  background: var(--ink);
-  /* weißer Kreis (Standardfarbe) */
-}
+.trend-mini.trend-up { color: #35c879; }
+.trend-mini.trend-down { color: #e06b6b; }
+.trend-mini.trend-eq { color: #9299a3; font-size: 10px; }
 
 /* === Spieler-Detail-Layer (Overlay) – rechtsseitig, eingefahren === */
 .player-detail-layer {
@@ -8049,10 +8035,10 @@ img.recommendation-position-logo {
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable tbody tr {
     display: grid;
-    grid-template-columns: 12px 34px minmax(0, 1fr) 25px minmax(76px, auto);
+    grid-template-columns: 12px 34px minmax(0, 1fr) 23px minmax(72px, 82px);
     grid-template-areas: "status identity identity position metrics";
     align-items: center;
-    column-gap: 7px;
+    column-gap: 4px;
     min-height: 58px;
     padding: 7px 5px !important;
     border-bottom: 1px solid var(--line) !important;
@@ -8142,7 +8128,7 @@ img.recommendation-position-logo {
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-metrics {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: stretch;
     justify-content: center;
     gap: 3px;
     min-width: 0;
@@ -8154,6 +8140,8 @@ img.recommendation-position-logo {
     font-size: 12px;
     font-weight: 700;
     line-height: 1.1;
+    width: 100%;
+    text-align: center;
   }
 
   body:has(#spielerdb-playerTable) #spielerdb-playerTable .mobile-player-points small {
@@ -8169,6 +8157,7 @@ img.recommendation-position-logo {
     font-size: 10px;
     font-weight: 500;
     line-height: 1.1;
+    text-align: right;
     overflow: hidden;
     text-overflow: ellipsis;
   }
