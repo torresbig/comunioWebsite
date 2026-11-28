@@ -883,3 +883,9 @@ Das Script rendert prozedural:
 - Die Detailansicht wertet die flachen Points-DB-Felder aus: Comunio-Punkte, Status, Einsatzzeit, Wechselminuten, Note, Tore, Vorlagen, xGoals, Karten, Elfmeter, Eigentore, Fouls, Man of the Match, Torwartwerte, ESPN-Saisonwerte sowie Noten- und Punktedurchschnitt (sofern in den Daten vorhanden).
 - Mobile Aufstellungstabellen behalten alle fünf Spalten bei. Die Detailzeile verwendet `colspan="5"`; Note und Spielzeit dürfen deshalb nicht per `display:none` aus dem Tabellenraster entfernt werden. Andernfalls kann der Browser die Spalten beim Aufklappen falsch neu berechnen.
 - Detailwerte dürfen umbrechen und ihre Gruppen müssen innerhalb der Tabellenbreite bleiben.
+
+
+### 11.12 Desktop-Aufstellung (28.11.2026)
+- Oberhalb von 760 px erhält die Aufstellungsansicht mehr horizontale Luft: Kennzahlen in der Kopfzeile werden als kompakte Pills angeordnet, die Spielertabelle nutzt lesbare Abstände und rechtsbündige Zahlen-Spalten.
+- Aufgeklappte Spieltagsdetails werden auf Desktop in bis zu drei Gruppen-Spalten dargestellt. Innerhalb der Gruppen stehen Kennzahlen in zwei Spalten mit rechts ausgerichteten Werten.
+- Der Desktop-Block ist auf `min-width: 761px` begrenzt. Die mobile Aufstellungsdarstellung bleibt davon unberührt.
