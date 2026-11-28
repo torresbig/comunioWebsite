@@ -9363,3 +9363,13 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   border-color: rgba(100, 116, 139, 0.28) !important;
 }
 
+/* Userübersicht: Disclosure-Schalter im hellen Design gezielt angleichen. */
+@media (max-width: 760px) {
+  html[data-theme="light"] .user-overview-page .mobile-disclosure-toggle {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #243247 !important;
+    border: 1px solid rgba(100, 116, 139, 0.30) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07) !important;
+  }
+}
+
