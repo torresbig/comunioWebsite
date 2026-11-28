@@ -889,3 +889,8 @@ Das Script rendert prozedural:
 - Oberhalb von 760 px erhält die Aufstellungsansicht mehr horizontale Luft: Kennzahlen in der Kopfzeile werden als kompakte Pills angeordnet, die Spielertabelle nutzt lesbare Abstände und rechtsbündige Zahlen-Spalten.
 - Aufgeklappte Spieltagsdetails werden auf Desktop in bis zu drei Gruppen-Spalten dargestellt. Innerhalb der Gruppen stehen Kennzahlen in zwei Spalten mit rechts ausgerichteten Werten.
 - Der Desktop-Block ist auf `min-width: 761px` begrenzt. Die mobile Aufstellungsdarstellung bleibt davon unberührt.
+
+### 11.13 Mobile User-KPIs – standardmäßig eingeklappt (28.11.2026)
+- Die KPI-Fläche der Userübersicht verwendet die bestehende mobile Disclosure „Kennzahlen“ und startet auf Smartphones geschlossen (`data-mobile-open="false"`). Die Werte werden erst nach bewusster Nutzeraktion eingeblendet.
+- Die geöffnete KPI-Fläche bleibt zweispaltig. Kachelhöhe, Innenabstand, Beschriftungen und Zahlen sind auf kleinen Displays kompakter; lange Zahlen werden innerhalb der Kachel gekürzt statt zusätzliche Zeilen und Höhe zu erzeugen.
+- Die Änderung betrifft ausschließlich die mobile Darstellung der User-KPIs. Desktop und die Detail-Aufklappfunktion der Aufstellung bleiben unverändert.
