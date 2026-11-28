@@ -998,3 +998,10 @@ Das Script rendert prozedural:
 - Die Suchfunktion bleibt ein eigenständiges Icon ohne sichtbare Button-Fläche. Menü und Suche behalten ausreichend große Touch-Flächen.
 - Die Sidebar-/Suchfunktion und ihre bestehenden IDs/JavaScript-Handler bleiben unverändert. Die Anordnung wird ausschließlich über gekapselte Mobile-CSS-Regeln gesteuert.
 - Desktop-Header und Desktop-Navigation bleiben unverändert. Keine Änderungen an Seiteninhalten, Routing oder Suchlogik.
+
+
+### 11.24 Spieler-Dashboard: Kennzahlen und mobiler Positionsvergleich
+- Die KPI-Kacheln im Spieler-Dashboard erhalten keinen zusätzlichen mobilen Disclosure-Schalter. Die vier Kennzahlen bleiben direkt sichtbar.
+- Der mobile Positionsvergleich bleibt eine native HTML-Tabelle (keine Karten-/Grid-Umwandlung der Tabellenzeilen).
+- Mobil werden Status, Spieleridentität, Punkte und Marktwert als Hauptspalten gezeigt. Verein/Position sowie der reale Marktwert stehen als kompakte Zweitinformation in der Spieler- bzw. Marktwertzelle; weitere Detailspalten bleiben auf Desktop vollständig verfügbar.
+- Die Anpassungen sind auf das Spieler-Dashboard und den mobilen Breakpoint bis 760 px begrenzt; andere Tabellen und Desktop-Layouts bleiben unverändert.
