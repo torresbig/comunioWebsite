@@ -9534,23 +9534,23 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     text-align: left;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(4),
-  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(4) {
-    width: 48px;
-    text-align: right;
-    white-space: nowrap;
+  /* Die drei fachlich wichtigen Vergleichswerte explizit sichtbar halten.
+     Ältere globale Mobile-Regeln blenden einzelne Tabellenspalten aus. */
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(4), :nth-child(7), :nth-child(8)) {
+    display: table-cell !important;
+    text-align: right !important;
+    white-space: nowrap !important;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(7),
-  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(7),
-  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(8),
-  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(8) {
-    width: 82px;
-    text-align: right;
-    white-space: nowrap;
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):nth-child(4) {
+    width: 48px !important;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(9)) {
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(7), :nth-child(8)) {
+    width: 82px !important;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6)) {
     display: none !important;
   }
 
