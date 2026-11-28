@@ -171,7 +171,7 @@ function renderUserInfo(userId, transfersCount) {
         </div>
       </div>
 
-      <div class="user-kpi-area" data-mobile-disclosure="Kennzahlen" data-mobile-open="true">
+      <div class="user-kpi-area" data-mobile-disclosure="Kennzahlen" data-mobile-open="false">
         <section class="user-kpi-section user-kpi-performance" aria-label="Mannschaft und Leistung">
           <div class="user-kpi-section-title">Mannschaft &amp; Leistung</div>
           <div class="user-kpi-grid">
