@@ -844,3 +844,11 @@ Das Script rendert prozedural:
 - ✅ `useruebersicht.html`: 122 Logos geladen, 0 Errors (1 unrelated 404)
 - ✅ Desktop 1440×900 & Mobile 390×844: Kein Horizontal Overflow, keine Console Errors
 - ✅ Screenshots: `designPic/test_*_v4.png`
+
+
+### 5.6b Spielerdatenbank-Tabelle — eigener Glass-Container (Mobile)
+- In `playerDb.html` ist der gemeinsame äußere Inhalts-Card-Container mobil transparent. KPI-Kacheln und Filter behalten ihre jeweils eigenen Oberflächen.
+- **Die Tabelle muss trotzdem eine eigene Glass-Karte behalten.** Dafür wird ausschließlich der Tabellen-Scrollwrapper `.overflow-x-auto[role="region"][aria-label="Spielertabelle"]` gestylt — nicht `table`, `tbody` oder ein gemeinsamer Parent.
+- Mobile (bis 760px): `background: var(--glass-hi)`, `backdrop-filter: var(--blur)`, feiner Rand `var(--line-2)`, Radius 16px, dezenter innerer Glanz/Schatten und 8px Padding. `overflow-x: auto` bleibt erhalten, damit breite Tabellenspalten erreichbar sind.
+- Diese Regel ist auf die Spielerdatenbank und den mobilen Breakpoint begrenzt. Desktop bleibt unverändert.
+- **Wichtig bei späteren Änderungen:** Nie den Tabellen-Glass-Effekt entfernen, wenn der äußere Sammel-Container entfernt oder transparent gemacht wird. KPI, Filter und Tabelle sind drei getrennte Oberflächen.
