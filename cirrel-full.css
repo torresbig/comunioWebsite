@@ -7823,3 +7823,80 @@ img.recommendation-position-logo {
 @media (min-width: 761px) {
   .mobile-news-feed { display: none !important; }
 }
+
+
+/* =========================================================
+   Einheitliche mobile Kopf- und KPI-Optimierung
+   Ausschließlich für Smartphones/kleine Viewports.
+   ========================================================= */
+@media (max-width: 760px) {
+  /* Aufklapp-Leisten (Kennzahlen, Filter, Spieltag usw.) */
+  .mobile-disclosure-toggle {
+    min-height: 36px;
+    padding: 7px 11px;
+    gap: 8px;
+    border-radius: 13px;
+    border-color: var(--line-2);
+    background: rgba(18, 25, 38, .82);
+    font-size: 13px;
+    line-height: 1.2;
+    font-weight: 650;
+    text-align: left;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  }
+
+  .mobile-disclosure-toggle::after {
+    margin-left: auto;
+    font-size: 14px;
+    line-height: 1;
+    opacity: .7;
+  }
+
+  /* KPI-Karten: weniger Höhe und deutlich zurückhaltendere Zahlen. */
+  .db-kpi-group,
+  .transfers-page .db-kpi-group,
+  .statistics-page .db-figs,
+  .user-stats-tiles,
+  .player-kpis {
+    gap: 6px !important;
+  }
+
+  .db-kpi-group .card,
+  .db-fig,
+  .user-tile,
+  .player-kpi {
+    padding: 7px 8px !important;
+    border-radius: 13px;
+  }
+
+  .db-kpi-label,
+  .user-tile-label {
+    font-size: 9px !important;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  .db-kpi-value,
+  .user-tile-value,
+  .db-fig__v,
+  .player-kpi > strong {
+    margin-top: 3px;
+    font-size: 13px !important;
+    line-height: 1.2;
+    font-weight: 650;
+  }
+
+  /* Die News-Kennzahlen sind dreispaltig und besonders kompakt. */
+  .content > .db-kpi-group .card {
+    padding: 7px 8px !important;
+  }
+
+  .content > .db-kpi-group .db-kpi-label {
+    font-size: 9px !important;
+  }
+
+  .content > .db-kpi-group .db-kpi-value {
+    margin-top: 3px;
+    font-size: 13px !important;
+  }
+}
