@@ -157,7 +157,8 @@
         if (!marketValuesPromise) marketValuesPromise = (async () => {
             const response = await fetch(DATA_URLS.marktwerte);
             if (!response.ok) throw new Error(`Marktwerte HTTP ${response.status}`);
-            const entries = await response.json();
+            const payload = await response.json();
+            const entries = Array.isArray(payload) ? payload : payload.marktwerte;
             if (!Array.isArray(entries)) throw new Error('Ungültiges Marktwertformat');
             marketValuesCache = entries;
             return marketValuesCache;
@@ -173,37 +174,38 @@
         return Number.isFinite(date.getTime()) ? date : null;
     }
 
-    /** Rendert den Verlauf als responsives SVG, unabhängig von Chart.js. */
-    function renderMarketValueChart(playerId) {
+    /** Rendert die letzten 15 oder 30 gespeicherten Marktwert-Messpunkte als SVG. */
+    function renderMarketValueChart(playerId, days = 15) {
         if (!marketValuesCache) return '<div class="pd-chart-empty">Marktwertverlauf konnte nicht geladen werden.</div>';
-        const entry = marketValuesCache.find(item => String(item.id) === String(playerId));
+        const entry = marketValuesCache.find(item => String(item.id ?? item.playerId ?? item.comunioPlayerId) === String(playerId));
         const values = (Array.isArray(entry?.data?.normal) ? entry.data.normal : [])
             .map(item => ({ date: parseMarketDate(item.date), rawDate: item.date, value: Number(item.wert) }))
             .filter(item => item.date && Number.isFinite(item.value))
             .sort((a, b) => a.date - b.date);
-        if (!values.length) return '<div class="pd-chart-empty">Keine historischen Marktwerte vorhanden.</div>';
-        const maxPoints = 90;
-        const plotted = values.length <= maxPoints ? values : Array.from({length:maxPoints}, (_,i) => values[Math.round(i*(values.length-1)/(maxPoints-1))]);
-        const width=640, height=190, padX=12, padTop=16, padBottom=30;
-        const min=Math.min(...plotted.map(v=>v.value)), max=Math.max(...plotted.map(v=>v.value)), range=Math.max(1,max-min);
-        const x=i=>padX+i*(width-2*padX)/Math.max(1,plotted.length-1);
-        const y=value=>padTop+(max-value)*(height-padTop-padBottom)/range;
-        const points=plotted.map((v,i)=>[x(i),y(v.value)]);
-        const line=points.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
-        const area=`M ${points[0][0].toFixed(1)} ${height-padBottom} L ${points.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join(' L ')} L ${points.at(-1)[0].toFixed(1)} ${height-padBottom} Z`;
-        const first=values[0], last=values.at(-1), change=last.value-first.value;
-        const tone=change>0?'is-positive':change<0?'is-negative':'';
-        return `
-          <div class="pd-chart-summary"><span>${escapeHtml(first.rawDate)} – ${escapeHtml(last.rawDate)}</span><strong class="${tone}">${change>0?'+':change<0?'−':'±'}${formatEuroShort(Math.abs(change))}</strong></div>
-          <div class="pd-market-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Marktwertentwicklung von ${escapeHtml(first.rawDate)} bis ${escapeHtml(last.rawDate)}">
+        const plotted = values.slice(-days);
+        if (plotted.length < 2) return '<div class="pd-chart-empty">Für diesen Zeitraum sind noch nicht genügend Marktwertdaten vorhanden.</div>';
+        const width = 640, height = 190, padX = 12, padTop = 16, padBottom = 30;
+        const min = Math.min(...plotted.map(v => v.value));
+        const max = Math.max(...plotted.map(v => v.value));
+        const range = Math.max(1, max - min);
+        const x = index => padX + index * (width - 2 * padX) / Math.max(1, plotted.length - 1);
+        const y = value => padTop + (max - value) * (height - padTop - padBottom) / range;
+        const points = plotted.map((value, index) => [x(index), y(value.value)]);
+        const line = points.map(point => point.map(number => number.toFixed(1)).join(',')).join(' ');
+        const area = `M ${points[0][0].toFixed(1)} ${height-padBottom} L ${points.map(point => point.map(number => number.toFixed(1)).join(' ')).join(' L ')} L ${points.at(-1)[0].toFixed(1)} ${height-padBottom} Z`;
+        const first = plotted[0], last = plotted.at(-1), change = last.value - first.value;
+        const tone = change > 0 ? 'is-positive' : change < 0 ? 'is-negative' : '';
+        return `<div class="pd-chart-content">
+          <div class="pd-chart-summary"><span>${escapeHtml(first.rawDate)} – ${escapeHtml(last.rawDate)}</span><strong class="${tone}">${change > 0 ? '+' : change < 0 ? '−' : '±'}${formatEuroShort(Math.abs(change))}</strong></div>
+          <div class="pd-market-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Marktwertentwicklung der letzten ${days} Messpunkte">
             <defs><linearGradient id="pdMarketFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#0a84ff" stop-opacity=".32"/><stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/></linearGradient></defs>
             <path class="pd-chart-grid" d="M${padX} 55 H${width-padX} M${padX} 105 H${width-padX} M${padX} 155 H${width-padX}"/>
             <path d="${area}" fill="url(#pdMarketFill)"/><polyline points="${line}" fill="none" stroke="#3d9bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="${points.at(-1)[0]}" cy="${points.at(-1)[1]}" r="5" fill="#3d9bff" stroke="var(--glass-solid)" stroke-width="3"/>
           </svg></div>
-          <div class="pd-chart-foot"><span>Start: ${formatEuroShort(first.value)}</span><span>Aktuell: ${formatEuroShort(last.value)}</span></div>`;
+          <div class="pd-chart-foot"><span>Start: ${formatEuroShort(first.value)}</span><span>Aktuell: ${formatEuroShort(last.value)}</span></div>
+        </div>`;
     }
-
     /** Ermittelt das passende vorhandene Positionslogo. */
     function getPositionLogo(player) {
         const raw=String(player.data?.position || player.position || player.data?.spielerDaten?.hauptposition || '').toUpperCase();
@@ -315,16 +317,20 @@
             pdTile('Wert pro Punkt', effizienz !== null ? formatEuroShort(effizienz) : null, effizienz !== null && effizienz < 50000 ? 'positive' : effizienz !== null && effizienz > 150000 ? 'negative' : '')
         ].join('');
 
-        const linksHtml = `
-            <div class="pd-group">
-                <div class="pd-group-title">Externe Links</div>
-                <div class="pd-links">
-                    ${data.ligainsiderId ? `<a class="pd-link" href="https://www.ligainsider.de/spieler/${data.ligainsiderId}/" target="_blank" rel="noopener">Ligainsider ↗</a>` : ''}
-                    ${data.transfermarktDoDe?.url ? `<a class="pd-link" href="${data.transfermarktDoDe.url}" target="_blank" rel="noopener">Transfermarkt ↗</a>` : ''}
-                    ${data.comAnalyticsId ? `<a class="pd-link" href="https://com-analytics.de/player/${data.comAnalyticsId}" target="_blank" rel="noopener">com-analytics ↗</a>` : ''}
-                </div>
-            </div>
-        `;
+        const externalLinks = [];
+        const ligainsiderUrl = data.ligainsider?.playerLink || data.ligainsider?.link ||
+            (data.ligainsiderId ? `https://www.ligainsider.de/spieler/${data.ligainsiderId}/` : '');
+        const transfermarktUrl = data.transfermarktDoDe?.link || data.transfermarktDoDe?.url || data.transfermarkt?.url || '';
+        const analyticsUrl = data.comAnalystics?.link || data.comAnalytics?.link ||
+            (data.comAnalyticsId ? `https://com-analytics.de/player/${data.comAnalyticsId}` : '');
+        if (ligainsiderUrl) externalLinks.push(['Ligainsider', ligainsiderUrl]);
+        if (transfermarktUrl) externalLinks.push(['Transfermarkt', transfermarktUrl]);
+        if (analyticsUrl) externalLinks.push(['com-analytics', analyticsUrl]);
+        const linksHtml = externalLinks.length ? `
+            <div class="pd-group pd-external-links">
+                <div class="pd-group-title">Externe Profile</div>
+                <div class="pd-links">${externalLinks.map(([label, url]) => `<a class="pd-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</div>
+            </div>` : '';
 
         const hints = [];
         if (notInLiga) hints.push('Nicht mehr in der Liga');
@@ -374,7 +380,7 @@
             <div class="pd-hero-value">${formatEuroShort(wert)} ${unicodeTrend(trend)}<span class="trend-mini ${trendDir}"></span>${wertDeltaHtml}</div>
             <div class="pd-hero-label">Marktwert</div>
         </div>
-        <section class="pd-market-history" aria-label="Marktwertentwicklung"><div class="pd-group-title">Marktwertentwicklung</div>${renderMarketValueChart(player.id)}</section>
+        <section class="pd-market-history" aria-label="Marktwertentwicklung"><div class="pd-chart-card__head"><div class="pd-group-title">Marktwertentwicklung</div><div class="pd-chart-period" role="group" aria-label="Zeitraum wählen"><button type="button" class="pd-chart-period-btn" data-market-days="15" aria-pressed="true">15 Tage</button><button type="button" class="pd-chart-period-btn" data-market-days="30" aria-pressed="false">30 Tage</button></div></div><div class="pd-chart-render">${renderMarketValueChart(player.id, 15)}</div></section>
         <div class="pd-groups">
             <div class="pd-group"><div class="pd-group-title">Saison</div><div class="pd-tiles">${seasonTiles}</div></div>
             <div class="pd-group"><div class="pd-group-title">Marktwerte</div><div class="pd-tiles">${marketTiles}</div></div>
@@ -384,9 +390,7 @@
             ${chartsHtml}
             ${linksHtml}
         </div>
-        <div class="pd-footer">
-            <a class="pd-link-btn pd-link-primary" href="${getPlayerUrl(player.id)}">Alle Details & Statistiken anzeigen →</a>
-        </div>`;
+`;
     }
 
     // Overlay öffnen
@@ -453,7 +457,20 @@
         contentEl = document.getElementById('playerDetailContent');
 
         if (closeBtn) closeBtn.addEventListener('click', closePlayerOverlay);
-        layer.addEventListener('click', (e) => { if (e.target === layer) closePlayerOverlay(); });
+        layer.addEventListener('click', (event) => {
+            if (event.target === layer) { closePlayerOverlay(); return; }
+            const periodButton = event.target.closest('[data-market-days]');
+            if (!periodButton || !contentEl?.contains(periodButton)) return;
+            const days = Number(periodButton.dataset.marketDays);
+            if (![15, 30].includes(days)) return;
+            contentEl.querySelectorAll('[data-market-days]').forEach(button => {
+                const active = button === periodButton;
+                button.classList.toggle('pd-chart-period-btn--active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+            const chartTarget = contentEl.querySelector('.pd-chart-render');
+            if (chartTarget) chartTarget.innerHTML = renderMarketValueChart(currentPlayerId, days);
+        });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer && !layer.hidden) closePlayerOverlay(); });
 
         isInitialized = true;
