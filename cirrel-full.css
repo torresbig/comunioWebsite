@@ -7828,8 +7828,11 @@ img.recommendation-position-logo {
   .user-overview-page .lineup-table .points-col { width: 42px; }
   .user-overview-page .lineup-md-body { padding: 0 var(--space-2) var(--space-2); }
   .user-overview-page .lineup-player-name { white-space: normal; overflow-wrap: anywhere; }
-  .user-overview-page .lineup-detail-row { display: table-row !important; }
-  .user-overview-page .lineup-detail-row td { display: table-cell !important; width: 100%; }
+  /* Die Tabellenzeile folgt dem Inline-Zustand der Aufklappfunktion.
+     Kein !important: sonst würde display:none beim Laden überschrieben. */
+  .user-overview-page .lineup-detail-row { display: none; }
+  .user-overview-page .lineup-detail-row[style*="table-row"] { display: table-row; }
+  .user-overview-page .lineup-detail-row td { display: table-cell; width: 100%; }
   #lineupList .lineup-table, .non-starter-table { table-layout: fixed; }
   #lineupList .lineup-table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(8)) { display: none; }
   #lineupList .lineup-table :is(th, td):nth-child(1),
@@ -8419,43 +8422,51 @@ img.recommendation-position-logo {
   }
 }
 
-/* Userübersicht: KPI-Kacheln auf Smartphones kompakt halten.
-   Die Kennzahlen bleiben hinter der Disclosure-Leiste verborgen,
-   bis der Nutzer sie ausdrücklich öffnet. */
+/* Userübersicht: KPIs als kompakte Textliste statt großer Einzelkacheln.
+   Die Werte erscheinen mobil erst nach dem Öffnen von „Kennzahlen“. */
 @media (max-width: 760px) {
-  .user-overview-page #userInfo .user-kpi-area { gap: 9px; }
+  .user-overview-page #userInfo .user-kpi-area { gap: 8px; }
   .user-overview-page #userInfo .user-kpi-section-title {
-    margin-bottom: 5px;
+    margin: 3px 0 4px;
     font-size: 9px;
   }
   .user-overview-page #userInfo .user-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
   }
   .user-overview-page #userInfo .user-kpi-grid > .user-tile {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 0;
-    padding: 7px 8px !important;
-    border-radius: 11px;
+    padding: 5px 1px !important;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
   }
   .user-overview-page #userInfo .user-tile-label {
-    font-size: 9px !important;
-    line-height: 1.15;
+    margin: 0;
+    font-size: 10px !important;
+    line-height: 1.2;
     letter-spacing: 0;
+    text-transform: none;
   }
   .user-overview-page #userInfo .user-tile-value {
-    margin-top: 3px;
+    margin: 0;
+    flex: 0 0 auto;
     font-size: 12px !important;
     line-height: 1.2;
     font-weight: 700;
+    text-align: right !important;
     white-space: nowrap !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    overflow-wrap: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
   .user-overview-page #userInfo .user-tile-sub {
-    margin-top: 3px;
-    font-size: 9px;
-    line-height: 1.2;
-    white-space: normal;
+    display: none;
   }
 }
