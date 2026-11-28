@@ -936,3 +936,10 @@ Das Script rendert prozedural:
 - Jede Spielerzeile verwendet ein festes zweispaltiges Grid: links der Statuspunkt, rechts die volle verfügbare Breite für den Spielernamen. Die Zeile ist als vollbreiter Flex-Eintrag im Tabellen-Body fixiert, damit sie nicht auf ihre minimale Inhaltsbreite zusammenschrumpft.
 - Der Spielerlink erzwingt normalen Wortumbruch statt Buchstabenumbruch. Position/Note bleiben in einer zweiten Identitätszeile; weitere vorhandene Werte stehen in kompakten Folgezeilen.
 - Desktop bleibt unverändert.
+
+
+### 11.20 Mobile-Aufstellung – PlayerDB-Zeilenstruktur übernommen (28.11.2026)
+- Die mobile Aufstellung verwendet jetzt eigene mobile Tabellenzellen nach dem Muster von `playerDbTable.js`: Statuspunkt links, Spielername mit Besitzer darunter, Positionslogo als eigenständige Spalte und Kennzahlen rechts.
+- Die Positionsbezeichnung wird nicht mehr als Text unter dem Spielernamen ausgegeben. Stattdessen wird das Positionslogo über `getLogoPositionFilename()` verwendet.
+- Mobile zeigt Punkte, Marktwert, Note und letzte Einsätze kompakt rechts. Besitzer und Owner-Balken stehen unter dem Spielernamen.
+- Die ursprünglichen Desktop-Spalten bleiben separat erhalten und werden nur auf schmalen Ansichten ausgeblendet. Desktop-Layout und Daten-/Filterlogik bleiben unverändert.
