@@ -168,7 +168,7 @@
 
     /** Parst das Comunio-Datumsformat TT.MM.JJJJ. */
     function parseMarketDate(value) {
-        const match = String(value || '').match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+        const match = String(value || '').match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
         const date = match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : new Date(value);
         return Number.isFinite(date.getTime()) ? date : null;
     }
