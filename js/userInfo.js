@@ -228,7 +228,8 @@ function renderUserInfo(userId, transfersCount) {
           <div class="user-info-section-label">Punkteverlauf</div>
           <div class="user-sparkline-container">${spark}<div class="user-sparkline-tooltip"></div></div>
         </div>
-      </div>    </div>
+      </div>
+    </div>
   `;
   container.style.display = '';
   window.initMobileDisclosures?.(container);
