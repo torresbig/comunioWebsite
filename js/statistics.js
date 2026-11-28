@@ -29,7 +29,7 @@
   let state, chart;
 
   async function fetchSource(key, definition) {
-    if (!DATA_URLS[key]) return definition.valid([]) ? [] : null;
+    if (!DATA_URLS[key] || (!IS_COMMUNITY_MODE && key === 'news')) return definition.valid([]) ? [] : null;
     const response = await fetch(DATA_URLS[key]);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
