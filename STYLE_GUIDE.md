@@ -1005,3 +1005,17 @@ Das Script rendert prozedural:
 - Der mobile Positionsvergleich bleibt eine native HTML-Tabelle (keine Karten-/Grid-Umwandlung der Tabellenzeilen).
 - Mobil werden Status, Spieleridentität, Punkte und Marktwert als Hauptspalten gezeigt. Verein/Position sowie der reale Marktwert stehen als kompakte Zweitinformation in der Spieler- bzw. Marktwertzelle; weitere Detailspalten bleiben auf Desktop vollständig verfügbar.
 - Die Anpassungen sind auf das Spieler-Dashboard und den mobilen Breakpoint bis 760 px begrenzt; andere Tabellen und Desktop-Layouts bleiben unverändert.
+
+## 12 Übergreifende Darstellungsregeln
+
+Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Seitenregeln und ausdrücklich festgelegte responsive Ausnahmen in den vorherigen Abschnitten haben Vorrang.
+
+- **Redundante Beschriftungen vermeiden:** Wenn der Kontext bereits eindeutig macht, welche Information gemeint ist, wird keine zusätzliche erklärende Beschriftung wiederholt.
+- **Besitzernamen:** In kompakten Spieler-Metadaten, Overlays und Identitätszeilen wird nur der Besitzername angezeigt. Die Vorwörter „Besitzer:“ und „Owner:“ entfallen. Eigenständige Tabellenüberschriften, Filterlabels und verständnisnotwendige Beschriftungen bleiben bestehen.
+- **Positionsdarstellung:** Vorhandene Positionslogos dürfen ausgeschriebene Positionsnamen dort ersetzen, wo die Position durch das Logo eindeutig und ohne Informationsverlust erkennbar ist. In ausführlichen Statistiken und erklärungsbedürftigen Ansichten bleibt Text zulässig.
+- **Statusinformationen:** Ein Status soll innerhalb desselben kompakten Anzeige-Kontexts nicht mehrfach redundant erscheinen. Tooltip und zugängliche Beschriftung dürfen zusätzliche Erklärung liefern.
+- **Kennzahlen:** Werte werden einheitlich und entsprechend ihrer Bedeutung hervorgehoben. Zusätzliche Karten, Container oder Hintergrundflächen werden nicht allein aus gestalterischer Gewohnheit ergänzt.
+- **Links und Aktionen:** Doppelte Links oder mehrfach angebotene Aktionen zum selben Ziel werden vermieden, sofern sie keinen klar unterschiedlichen Bediennutzen haben.
+- **Responsive Trennung:** Eine Änderung für Mobile darf Desktop nicht unbeabsichtigt verändern und umgekehrt. Gemeinsame Daten- und Funktionslogik bleibt erhalten; abweichende Darstellungen werden gezielt und nachvollziehbar gekapselt.
+- **Bestehende Funktionalität:** Layout-Optimierungen dürfen Datenquellen, Sortierung, Filter, Auswahl, Links, Berechtigungsprüfungen und sonstige bestehende Logik nicht entfernen oder verändern, sofern dies nicht ausdrücklich beauftragt wurde.
+- **Prüfung:** Nach Änderungen werden die betroffenen Dateien erneut vom Zielbranch gelesen und die relevanten Markup-/Logikpfade geprüft. Eine tatsächliche visuelle Browserprüfung wird nur behauptet, wenn sie ausgeführt wurde.
