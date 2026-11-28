@@ -8851,3 +8851,144 @@ img.recommendation-position-logo {
     display: none !important;
   }
 }
+
+
+/* Aufstellungsseite: Disclosure-Schalter sitzen innerhalb ihrer Glas-Kachel.
+   Die äußere Filter-/Ergebnisstruktur bleibt transparent; einzelne Bereiche
+   erhalten jeweils ihre eigene Glasfläche statt eines zusätzlichen Sammel-Layers. */
+body:has(#lineupList) .lineup-disclosure-card {
+  padding: 10px 12px !important;
+  margin-bottom: 10px !important;
+  background: var(--glass) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-lg) !important;
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+body:has(#lineupList) .lineup-disclosure-card > [data-mobile-disclosure] {
+  margin: 0 !important;
+}
+
+body:has(#lineupList) .lineup-disclosure-card .mobile-disclosure-toggle {
+  margin: 0 0 8px !important;
+  border-radius: var(--r-md) !important;
+  background: color-mix(in srgb, var(--glass) 78%, transparent) !important;
+}
+
+body:has(#lineupList) .lineup-disclosure-card [data-mobile-disclosure].mobile-is-closed + * {
+  margin-top: 0;
+}
+
+body:has(#lineupList) .lineup-matchday-content {
+  min-height: 28px;
+  align-items: center;
+}
+
+body:has(#lineupList) .lineup-controls-shell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+body:has(#lineupList) .lineup-filter-panel {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+body:has(#lineupList) .lineup-filter-panel .mobile-disclosure-toggle {
+  margin: 0 0 10px;
+  background: color-mix(in srgb, var(--glass) 78%, transparent);
+}
+
+body:has(#lineupList) .lineup-filter-panel:not(.mobile-is-closed) {
+  margin-top: 0 !important;
+}
+
+body:has(#lineupList) #filterResultInfo {
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px 0 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+body:has(#lineupList) #selectionInfo:not(.hidden) {
+  padding: 10px 12px;
+  margin: 8px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+body:has(#lineupList) #clubNavContainer:not(.hidden) {
+  padding: 10px 12px;
+  margin: 10px 0 14px !important;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+body:has(#lineupList) #nonStarterSection > .card {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+@media (max-width: 760px) {
+  body:has(#lineupList) .lineup-disclosure-card {
+    padding: 8px 9px !important;
+    margin-bottom: 8px !important;
+  }
+  body:has(#lineupList) .lineup-disclosure-card .mobile-disclosure-toggle {
+    min-height: 34px;
+    padding: 6px 9px;
+    margin-bottom: 6px !important;
+    font-size: var(--fs-sm);
+  }
+  body:has(#lineupList) .lineup-matchday-content {
+    gap: 5px 12px !important;
+    font-size: var(--fs-xs);
+  }
+  body:has(#lineupList) .lineup-controls-shell {
+    margin-bottom: 8px;
+  }
+  body:has(#lineupList) .lineup-filter-panel {
+    padding: 8px;
+    border-radius: var(--r-md);
+  }
+  body:has(#lineupList) .lineup-filter-panel .mobile-disclosure-toggle {
+    min-height: 34px;
+    padding: 6px 9px;
+    margin-bottom: 8px;
+    font-size: var(--fs-sm);
+  }
+  body:has(#lineupList) #filterResultInfo {
+    margin: 6px 0 8px;
+    padding: 6px 8px;
+  }
+  body:has(#lineupList) #clubNavContainer:not(.hidden) {
+    padding: 8px;
+    margin: 8px 0 10px !important;
+  }
+}
