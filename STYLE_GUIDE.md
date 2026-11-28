@@ -920,3 +920,10 @@ Das Script rendert prozedural:
 - Vereinslogo und Spielername bleiben im Kopfbereich nebeneinander; der Spielerprofil-Link oben bleibt der einzige interne Detail-Link. Der doppelte Link am unteren Ende entfällt.
 - Der Marktwertgraph bietet eine Umschaltung zwischen den letzten 15 und 30 gespeicherten Messpunkten. Die Datenquelle akzeptiert sowohl ein direktes JSON-Array als auch das Objektformat mit `marktwerte`-Array.
 - Externe Profile werden aus den tatsächlichen Datenbankfeldern `ligainsider.playerLink`, `transfermarktDoDe.link` und `comAnalystics.link` gelesen; ältere Feldvarianten und ID-basierte Links bleiben unterstützt.
+
+
+### 11.18 Voraussichtliche Aufstellungen – kompakter Vereinskopf und Spielerzeilen (28.11.2026)
+- Die Vereinskarte zeigt nur Vereinslogo und Vereinsnamen direkt nebeneinander. Fortschrittsbalken und Anzeige „x / 11“ entfallen.
+- Spielerstatus steht am Anfang jeder Zeile als einzelner farbiger Punkt; Emoji-Statussymbole werden in dieser Tabelle nicht mehr ausgegeben. Der Status bleibt über Tooltip und zugängliche Beschriftung erkennbar.
+- Auf kleinen Displays erscheint unter dem Spielernamen eine zweite kompakte Positions-/Notenzeile. Die übrigen Werte werden als kompakte Zusatzinformationen angeordnet.
+- Die Anpassungen sind auf die lineup-Komponenten der Seite „Voraussichtliche Aufstellungen“ begrenzt.
