@@ -894,3 +894,8 @@ Das Script rendert prozedural:
 - Die KPI-Fläche der Userübersicht verwendet die bestehende mobile Disclosure „Kennzahlen“ und startet auf Smartphones geschlossen (`data-mobile-open="false"`). Die Werte werden erst nach bewusster Nutzeraktion eingeblendet.
 - Die geöffnete KPI-Fläche bleibt zweispaltig. Kachelhöhe, Innenabstand, Beschriftungen und Zahlen sind auf kleinen Displays kompakter; lange Zahlen werden innerhalb der Kachel gekürzt statt zusätzliche Zeilen und Höhe zu erzeugen.
 - Die Änderung betrifft ausschließlich die mobile Darstellung der User-KPIs. Desktop und die Detail-Aufklappfunktion der Aufstellung bleiben unverändert.
+
+### 11.14 Mobile User-KPIs als Textliste und geschlossene Aufstellungsdetails (28.11.2026)
+- Die mobilen User-KPIs werden innerhalb der bestehenden Disclosure nicht mehr als einzelne Karten dargestellt. Beschriftung und Wert stehen kompakt in einer Textzeile mit dezenter Trennlinie; optionale Unterzeilen entfallen mobil.
+- Die Disclosure „Kennzahlen“ startet geschlossen. Die HTML-Referenzen auf `userInfo.js`, `useruebersicht.js` und das Stylesheet erhalten gemeinsam einen neuen Cache-Buster, damit veröffentlichte Änderungen nicht durch alte Browser-Caches verdeckt werden.
+- Mobile Aufstellungs-Detailzeilen dürfen nicht per `display: table-row !important` erzwungen werden. Die Sichtbarkeit folgt dem Inline-Zustand der Spieler-Aufklappfunktion: initial verborgen, nach Klick eingeblendet. Die Zellen bleiben im Tabellenlayout.
