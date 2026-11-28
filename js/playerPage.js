@@ -146,7 +146,7 @@
         document.title = `${player.name || 'Spieler'} – Comunio Ultra`;
         $('playerLogo').src = `logos/${getLogoFileName(String(data.verein || ''))}`;
         $('playerLogo').alt = club?.name ? `Logo ${club.name}` : '';
-        $('playerMeta').innerHTML = `<span class="player-position">${positionLogo(data.position)}</span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>Besitzer: ${owner(sources, id)}</span>` : ''}`;
+        $('playerMeta').innerHTML = `<span class="player-position">${positionLogo(data.position)}</span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>${owner(sources, id)}</span>` : ''}`;
         $('playerLinks').innerHTML = externalLink('LigaInsider', data.ligainsider?.playerLink) + externalLink('Transfermarkt', data.transfermarktDoDe?.link) + externalLink('Com-Analytics', data.comAnalystics?.link);
         const deltaText = delta === null ? 'Vorheriger Wert nicht verfügbar' : `${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '● '}${compact(delta)} zum Vorwert`;
         $('playerKpis').innerHTML = [
