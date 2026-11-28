@@ -430,7 +430,7 @@ async function initNewsPage() {
     try {
         const response = await fetch(DATA_URLS.news);
         const newsData = await response.json();
-        allNewsDays = (newsData.newsDB || []).sort((a, b) => {
+        allNewsDays = (newsData.newsDB || []).map(day => ({ ...day, news: (day.news || []).filter(item => IS_COMMUNITY_MODE || !['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE', 'USERPOINTS'].includes(item.art)) })).filter(day => day.news.length).sort((a, b) => {
             // DD.MM.YYYY -> YYYYMMDD für Vergleich
             const parse = d => {
                 const [day, month, year] = d.date.split('.');
@@ -451,7 +451,7 @@ async function initNewsPage() {
         }).filter(d => d !== null);
 
         // User + Owners laden (best-effort, Filter brauchen sie)
-        await Promise.all([
+        if (IS_COMMUNITY_MODE) await Promise.all([
             (async () => {
                 try {
                     const r = await fetch(DATA_URLS.users);
