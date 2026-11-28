@@ -259,6 +259,8 @@ function parseSpielerstatusNewsText(text) {
 
 
 async function fetchJSON(url) {
+  // Community-Dateien sind im öffentlichen Modus bewusst nicht konfiguriert.
+  if (!url) return [];
   addDebug(`Lade Datei: ${url}`);
   const cacheBusterUrl = url + '?t=' + new Date().getTime();
   try {
