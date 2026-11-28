@@ -979,3 +979,9 @@ Das Script rendert prozedural:
 - Der Besitzername steht kleiner und dezent unter dem Spielernamen. Die Besitzerzeile darf umbrechen und wird nicht mehr per Ellipsis abgeschnitten.
 - Die Restzeit wird mobil aus dem Identitätsbereich in den rechten Angebotsblock verschoben. So bleibt links mehr nutzbare Breite für Spieler- und Besitzernamen.
 - Status-, Positions- und Angebots-Spalten bleiben eigenständig; die Desktop-Darstellung und Daten-/Sortierlogik bleiben unverändert.
+
+
+### Ergänzung 11.23 – Restzeit unter dem Positionslogo
+- Die mobile Restzeit wird nicht mehr im rechten Angebotsblock angezeigt, sondern direkt unter dem Positionslogo in einer vertikalen Positionszelle.
+- Die Positionsspalte erhält dafür etwas mehr Breite; der Angebotsblock bleibt schmal und die Spieler-/Besitzeridentität behält den übrigen Platz.
+- Die Zeit bleibt bei weniger als 24 Stunden rot/fett markiert. Desktop und Daten-/Sortierlogik bleiben unverändert.
