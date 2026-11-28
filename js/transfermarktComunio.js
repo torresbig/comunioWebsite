@@ -256,7 +256,6 @@ function renderTable(data) {
                     <div class="transfer-player-text">
                         <a href="${playerUrl}" class="player-link news-link--player">${playerName}</a>
                         <span class="transfer-mobile-owner">${ownerHtml}</span>
-                        <span class="transfer-mobile-time ${timeClass}">${remainingTime}</span>
                     </div>
                 </div>
             </td>
@@ -268,6 +267,7 @@ function renderTable(data) {
                     <div class="transfer-price-value" style="font-weight: 700; color: ${isGoodDeal ? 'var(--good)' : 'var(--ink)'};">${preisFormatted}</div>
                     <div class="transfer-market-value" style="font-size: var(--fs-xs); color: var(--muted); opacity: 0.8;">MW: ${wertFormatted}</div>
                     <div class="transfer-mobile-points">${points} <small>Punkte</small></div>
+                    <span class="transfer-mobile-time ${timeClass}">${remainingTime}</span>
                 </div>
             </td>
             <td data-label="Besitzer" data-sort="${ownerName}" style="width: 120px; text-align: center; vertical-align: middle; white-space: nowrap;">${ownerHtml}</td>
