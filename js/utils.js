@@ -96,8 +96,8 @@ function getPlayerValueTrend(player) {
 }
 
 function unicodeTrend(trend) {
-  if (trend === "up") return '<span class="trend-mini trend-up" title="Wert gestiegen">&#9650;</span>';
-  if (trend === "down") return '<span class="trend-mini trend-down" title="Wert gefallen">&#9660;</span>';
+  if (trend === "up") return '<span class="trend-mini trend-up" title="Wert gestiegen">&uarr;</span>';
+  if (trend === "down") return '<span class="trend-mini trend-down" title="Wert gefallen">&darr;</span>';
   if (trend === "eq") return '<span class="trend-mini trend-eq" title="Wert gleichbleibend">&#8226;</span>';
   return "";
 }
