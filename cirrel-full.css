@@ -7903,14 +7903,20 @@ img.recommendation-position-logo {
 
 
 
+
+
 /* =========================================================
-   Player DB – mobile layout matching the News KPI cards.
-   Only active on playerDb.html and viewports up to 760px.
+   ZENTRALER KPI-STANDARD – MOBILE
+   Gemeinsame Darstellung für alle KPI-Gruppen.
+   Desktop-Regeln oberhalb bleiben vollständig unverändert.
    ========================================================= */
 @media (max-width: 760px) {
-  /* Remove ONLY the shared outer card around KPIs, filters and table.
-     Its children remain in place; only the extra glass layer disappears. */
-  body:has(#spielerdb-playerTable) .content > .grid > .card {
+  /* Einheitliches Raster: 3 Spalten, bei exakt vier Kacheln 2x2. */
+  :is(.db-kpi-group, .db-figs, .user-stats-tiles, .player-kpis) {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px !important;
+    margin-bottom: 10px !important;
     padding: 0 !important;
     background: transparent !important;
     border: 0 !important;
@@ -7918,131 +7924,99 @@ img.recommendation-position-logo {
     box-shadow: none !important;
   }
 
-  body:has(#spielerdb-playerTable) .content > .grid > .card::before,
-  body:has(#spielerdb-playerTable) .content > .grid > .card::after {
-    content: none !important;
-    display: none !important;
-  }
-
-  /* Same individual glass tiles as on the News page.
-     The pitch background remains visible in the gaps between tiles. */
-  body:has(#spielerdb-playerTable) .db-kpi-row {
-    margin: 0 0 12px !important;
-  }
-
-  body:has(#spielerdb-playerTable) .db-kpi-group {
-    display: grid;
+  :is(.db-kpi-group, .db-figs, .user-stats-tiles, .player-kpis):has(> :nth-child(4):last-child) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px !important;
-    padding: 0;
-    margin: 0;
   }
 
-  body:has(#spielerdb-playerTable) .db-kpi-group > .card {
-    display: block;
-    width: 100%;
+  /* Einzelne KPI-Kacheln: exakt kompakte News-Anmutung. */
+  .db-kpi-group > .card,
+  .db-figs > .db-fig,
+  .user-stats-tiles > .user-tile,
+  .player-kpis > .player-kpi {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     min-width: 0;
-    padding: 9px 10px !important;
-    border: 0;
-    border-radius: 15px;
-    background-color: var(--glass) !important;
+    width: 100%;
+    padding: 7px 8px !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    background: var(--glass) !important;
     -webkit-backdrop-filter: var(--blur);
     backdrop-filter: var(--blur);
     box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--rim), var(--shadow);
   }
 
-  body:has(#spielerdb-playerTable) .db-kpi-label {
-    margin: 0 0 4px;
+  /* Einheitliche kleine Beschriftungen. */
+  .db-kpi-label,
+  .db-fig .eyebrow,
+  .user-tile-label,
+  .player-kpi > span,
+  .player-kpi .eyebrow {
+    display: block;
+    min-width: 0;
+    margin: 0 0 3px !important;
     color: var(--ink-2);
-    font-size: 10px !important;
+    font-size: 9px !important;
+    font-weight: 500;
     line-height: 1.2;
     letter-spacing: 0;
-    white-space: normal !important;
     text-transform: uppercase;
-  }
-
-  body:has(#spielerdb-playerTable) .db-kpi-value {
-    margin: 0;
-    color: var(--ink);
-    font-size: 15px !important;
-    line-height: 1.2;
-    font-weight: 700;
-    text-align: left;
     white-space: nowrap !important;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  /* Filter stays collapsible and keeps its own glass surface. */
+  /* Einheitliche kompakte Zahlenwerte. */
+  .db-kpi-value,
+  .db-fig__v,
+  .user-tile-value,
+  .player-kpi > strong {
+    display: block;
+    min-width: 0;
+    margin: 0 !important;
+    color: var(--ink);
+    font-size: 13px !important;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Spielerdatenbank: den zusätzlichen äußeren Sammel-Card-Layer
+     hinter KPIs, Filter und Tabelle vollständig entfernen. */
+  body:has(#spielerdb-playerTable) .content > .grid.col-span-12 > .card.mb-4 {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  body:has(#spielerdb-playerTable) .content > .grid.col-span-12 > .card.mb-4::before,
+  body:has(#spielerdb-playerTable) .content > .grid.col-span-12 > .card.mb-4::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  /* Zwischen KPI-Kacheln bleibt der Seitenhintergrund sichtbar. */
+  body:has(#spielerdb-playerTable) .db-kpi-row {
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Die Filter bleiben eine eigenständige, einklappbare Fläche. */
   body:has(#spielerdb-playerTable) #filterForm {
     margin: 0 0 10px !important;
-    padding: 10px !important;
-    gap: 8px !important;
-    border: 1px solid var(--line-2);
-    border-radius: 16px;
-    background: var(--glass-hi);
-    -webkit-backdrop-filter: var(--blur);
-    backdrop-filter: var(--blur);
-    box-shadow: inset 0 1px 0 var(--edge);
-  }
-
-  body:has(#spielerdb-playerTable) #filterForm .filter-bar__fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  body:has(#spielerdb-playerTable) #filterForm .filter-field:first-child {
-    grid-column: 1 / -1;
-  }
-
-  body:has(#spielerdb-playerTable) #filterForm .input {
-    width: 100%;
-    min-width: 0;
-    height: 38px;
-    min-height: 38px;
-    padding: 0 10px;
-    border-radius: 10px;
-    font-size: 12px;
-  }
-
-  body:has(#spielerdb-playerTable) #filterForm .filter-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 7px;
-  }
-
-  body:has(#spielerdb-playerTable) #filterForm .filter-toggle,
-  body:has(#spielerdb-playerTable) #filterForm .filter-reset-btn {
-    min-height: 34px;
-    padding: 5px 9px;
-    font-size: 11px;
-  }
-
-  body:has(#spielerdb-playerTable) #playerDbFilterInfo {
-    margin: 0 0 8px !important;
-    padding: 7px 2px !important;
-    border-top: 1px solid var(--line);
-    font-size: 11px;
-  }
-
-  /* The table gets its own surface, not the removed shared outer card. */
-  body:has(#spielerdb-playerTable) .overflow-x-auto {
-    padding: 8px;
-    border: 1px solid var(--line-2);
-    border-radius: 15px;
-    background: var(--glass-hi);
-    -webkit-backdrop-filter: var(--blur);
-    backdrop-filter: var(--blur);
-  }
-
-  body:has(#spielerdb-playerTable) .mobile-disclosure-toggle {
-    width: 100%;
-    min-height: 35px;
-    margin: 0 0 7px;
-    padding: 7px 10px;
-    border-radius: 12px;
-    font-size: 12px;
   }
 }
