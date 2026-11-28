@@ -287,6 +287,7 @@ let userMapCache = null;
 let userDataPromise = null;
 
 async function getUserString(userId) {
+  if (!DATA_URLS.users) return `Unbekannt (${userId})`;
   try {
     // Wenn wir bereits Daten laden, warten wir auf diese
     if (userDataPromise) {
