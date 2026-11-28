@@ -259,7 +259,7 @@ function renderTable(data) {
                     </div>
                 </div>
             </td>
-            <td data-label="Position" data-sort="${item.position || ''}" style="width: 60px; text-align: center; vertical-align: middle;">${positionHtml}</td>
+            <td data-label="Position" data-sort="${item.position || ''}" class="transfer-position-cell" style="width: 60px; text-align: center; vertical-align: middle;"><div class="transfer-position-stack">${positionHtml}<span class="transfer-mobile-time ${timeClass}">${remainingTime}</span></div></td>
             <td data-label="Punkte" data-sort="${points}" style="width: 70px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums;">${points}</td>
             <td class="sparkline-cell hide-mobile" data-player-id="${playerId}" style="width: 200px; text-align: center; vertical-align: middle; padding-top: 6px;"></td>
             <td data-label="Preis / Marktwert" data-sort="${preis}" class="transfer-price-cell" style="width: 140px; text-align: right; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums;">
@@ -267,7 +267,6 @@ function renderTable(data) {
                     <div class="transfer-price-value" style="font-weight: 700; color: ${isGoodDeal ? 'var(--good)' : 'var(--ink)'};">${preisFormatted}</div>
                     <div class="transfer-market-value" style="font-size: var(--fs-xs); color: var(--muted); opacity: 0.8;">MW: ${wertFormatted}</div>
                     <div class="transfer-mobile-points">${points} <small>Punkte</small></div>
-                    <span class="transfer-mobile-time ${timeClass}">${remainingTime}</span>
                 </div>
             </td>
             <td data-label="Besitzer" data-sort="${ownerName}" style="width: 120px; text-align: center; vertical-align: middle; white-space: nowrap;">${ownerHtml}</td>
