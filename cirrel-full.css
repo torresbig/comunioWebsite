@@ -9467,3 +9467,130 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     transform: none;
   }
 }
+
+
+/* Spieler-Dashboard: Vergleich mobil als kompakte, native Tabelle.
+   Die Desktop-Spalten bleiben vollständig erhalten; Zusatzinfos wandern
+   mobil in die Spieler- bzw. Marktwertzelle statt in Karten-Blöcke. */
+@media (max-width: 760px) {
+  .player-dashboard #comparisonTable {
+    min-width: 0;
+    overflow-x: visible;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table {
+    display: table !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table thead {
+    display: table-header-group !important;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table thead tr {
+    display: table-row !important;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table tbody {
+    display: table-row-group !important;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table tbody tr {
+    display: table-row !important;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td) {
+    display: table-cell !important;
+    min-width: 0 !important;
+    padding: 8px 5px !important;
+    vertical-align: middle;
+    overflow-wrap: normal;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table th {
+    font-size: 10px;
+    white-space: normal;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(1),
+  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(1) {
+    width: 28px;
+    text-align: center;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(2),
+  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(2) {
+    width: auto;
+    text-align: left;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(5),
+  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(5) {
+    width: 48px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(8),
+  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(8) {
+    width: 86px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(6), :nth-child(7), :nth-child(9)) {
+    display: none !important;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-name {
+    display: flex;
+    min-width: 0;
+    gap: 6px;
+    white-space: normal;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-name .club-logo {
+    width: 23px;
+    height: 23px;
+    object-fit: contain;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-identity {
+    display: block;
+    min-width: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-meta,
+  .player-dashboard #comparisonTable .player-comparison-real-value {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-status {
+    display: inline-flex;
+    justify-content: center;
+    width: 100%;
+    font-size: 0;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-status .status-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-market-value {
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+  }
+}
