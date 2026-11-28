@@ -852,3 +852,12 @@ Das Script rendert prozedural:
 - Mobile (bis 760px): `background: var(--glass-hi)`, `backdrop-filter: var(--blur)`, feiner Rand `var(--line-2)`, Radius 16px, dezenter innerer Glanz/Schatten und 8px Padding. `overflow-x: auto` bleibt erhalten, damit breite Tabellenspalten erreichbar sind.
 - Diese Regel ist auf die Spielerdatenbank und den mobilen Breakpoint begrenzt. Desktop bleibt unverändert.
 - **Wichtig bei späteren Änderungen:** Nie den Tabellen-Glass-Effekt entfernen, wenn der äußere Sammel-Container entfernt oder transparent gemacht wird. KPI, Filter und Tabelle sind drei getrennte Oberflächen.
+
+
+### 5.7 Mobile-Spielerzeile — Spielerdatenbank
+- Mobile Spielerzeilen verwenden ein festes CSS-Grid mit einer einzigen horizontalen Zeile: Statuspunkt, Vereinslogo, Spieleridentität, Positionslogo und Kennzahlen.
+- Im Identitätsbereich steht der Spielername in der ersten Zeile; direkt darunter steht ausschließlich der Besitzer in kleinerer, dezenter Schrift. Der Vereinsname wird nicht zusätzlich angezeigt, da das Vereinslogo bereits vorhanden ist.
+- Punkte und Marktwert stehen rechts kompakt übereinander innerhalb desselben Kennzahlenbereichs. Der Marktwert darf nicht in eine zusätzliche Tabellenzeile umbrechen.
+- Die ursprünglichen Tabellenzellen für Punkte und Besitzer bleiben als Sortierdaten erhalten, werden aber mobil ausgeblendet. Besitzerfilter und Besitzer-Sortierung basieren weiterhin auf den unveränderten Daten in `ownersMap` bzw. `data-sort`.
+- Trend-/Sparkline-Spalte wird nur in der mobilen Darstellung ausgeblendet. Desktop-Markup, Desktop-CSS und die vorhandene Filterlogik bleiben erhalten.
+- Keine mobilen CSS-Regeln mit mehrzeiligem Grid für Tabellenzellen verwenden: Nur Spielername und Besitzer bilden zwei Textzeilen innerhalb der Identitätsspalte.
