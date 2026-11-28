@@ -985,3 +985,9 @@ Das Script rendert prozedural:
 - Die mobile Restzeit wird nicht mehr im rechten Angebotsblock angezeigt, sondern direkt unter dem Positionslogo in einer vertikalen Positionszelle.
 - Die Positionsspalte erhält dafür etwas mehr Breite; der Angebotsblock bleibt schmal und die Spieler-/Besitzeridentität behält den übrigen Platz.
 - Die Zeit bleibt bei weniger als 24 Stunden rot/fett markiert. Desktop und Daten-/Sortierlogik bleiben unverändert.
+
+### 11.23 Mobile Disclosure-Schalter im hellen Design (28.11.2026)
+- Die mobilen Ein-/Ausklapp-Schalter, insbesondere „Filter“, erhalten im Light Mode eine helle, leicht transparente Fläche, dunkle Schrift und einen dezenten Rand/Schatten.
+- Die spezielleren Filter-Regeln der Aufstellungsseite werden ebenfalls im Light Mode überschrieben.
+- Dark Mode und die Funktion der Disclosure-Schalter bleiben unverändert.
+
