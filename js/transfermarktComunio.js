@@ -5,6 +5,7 @@ let sortColumnIndex = 6; // Standard: Restzeit-Spalte (Index 6 nach Umstrukturie
 let sortDirection = -1;  // -1 = absteigend (wenigste Zeit zuerst)
 
 document.addEventListener('DOMContentLoaded', async () => {
+    if (!IS_COMMUNITY_MODE) return;
     try {
         addDebug("Seite geladen, lade Besitzerdaten...");
         await loadOwnersData();  // Besitzer laden, füllt globalOwnersMap
