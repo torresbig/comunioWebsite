@@ -9517,6 +9517,11 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     white-space: normal;
   }
 
+  .player-dashboard #comparisonTable .player-comparison-table td[data-label]::before {
+    content: none !important;
+    display: none !important;
+  }
+
   .player-dashboard #comparisonTable .player-comparison-table th:nth-child(1),
   .player-dashboard #comparisonTable .player-comparison-table td:nth-child(1) {
     width: 28px;
