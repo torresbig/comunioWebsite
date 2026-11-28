@@ -914,3 +914,9 @@ Das Script rendert prozedural:
 - Die Positionsanzeige verwendet das vorhandene Positionslogo aus `logos/` statt einer ausgeschriebenen Positionsbezeichnung. Der Besitzer wird nur noch als Name angezeigt.
 - Kopf, Marktwertbereich, Diagramm, Datengruppen und Footer verwenden transparente Glasflächen, Blur, feine Lichtkanten und stärker abgerundete Ecken.
 - Das Layout bleibt auf Desktop ein seitliches Panel und nutzt auf Smartphones die volle Bildschirmhöhe. Die eigenständige `player.html` bleibt unverändert.
+
+ 
+## 11.17 Spieler-Overlay – Kopf, Marktwert-Zeiträume und externe Profile (28.11.2026)
+- Vereinslogo und Spielername bleiben im Kopfbereich nebeneinander; der Spielerprofil-Link oben bleibt der einzige interne Detail-Link. Der doppelte Link am unteren Ende entfällt.
+- Der Marktwertgraph bietet eine Umschaltung zwischen den letzten 15 und 30 gespeicherten Messpunkten. Die Datenquelle akzeptiert sowohl ein direktes JSON-Array als auch das Objektformat mit `marktwerte`-Array.
+- Externe Profile werden aus den tatsächlichen Datenbankfeldern `ligainsider.playerLink`, `transfermarktDoDe.link` und `comAnalystics.link` gelesen; ältere Feldvarianten und ID-basierte Links bleiben unterstützt.
