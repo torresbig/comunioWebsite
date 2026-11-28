@@ -8418,3 +8418,44 @@ img.recommendation-position-logo {
     display: none;
   }
 }
+
+/* Userübersicht: KPI-Kacheln auf Smartphones kompakt halten.
+   Die Kennzahlen bleiben hinter der Disclosure-Leiste verborgen,
+   bis der Nutzer sie ausdrücklich öffnet. */
+@media (max-width: 760px) {
+  .user-overview-page #userInfo .user-kpi-area { gap: 9px; }
+  .user-overview-page #userInfo .user-kpi-section-title {
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+  .user-overview-page #userInfo .user-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .user-overview-page #userInfo .user-kpi-grid > .user-tile {
+    min-height: 0;
+    padding: 7px 8px !important;
+    border-radius: 11px;
+  }
+  .user-overview-page #userInfo .user-tile-label {
+    font-size: 9px !important;
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+  .user-overview-page #userInfo .user-tile-value {
+    margin-top: 3px;
+    font-size: 12px !important;
+    line-height: 1.2;
+    font-weight: 700;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  .user-overview-page #userInfo .user-tile-sub {
+    margin-top: 3px;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
