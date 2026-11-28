@@ -18,7 +18,7 @@
     return date.getFullYear() === Number(match[3]) && date.getMonth() === Number(match[2]) - 1 && date.getDate() === Number(match[1]) ? date.getTime() : null;
   };
   const sourceDefinitions = {
-    users: { label: 'Manager', valid: Array.isArray, required: true },
+    users: { label: 'Manager', valid: Array.isArray },
     players: { label: 'Spieler', valid: data => Array.isArray(data?.playerDB), required: true },
     news: { label: 'Transfers', valid: data => Array.isArray(data?.newsDB) },
     points: { label: 'Spieltagsdaten', valid: data => data?.pointsMap && typeof data.pointsMap === 'object' && !Array.isArray(data.pointsMap) },
@@ -29,6 +29,7 @@
   let state, chart;
 
   async function fetchSource(key, definition) {
+    if (!DATA_URLS[key]) return definition.valid([]) ? [] : null;
     const response = await fetch(DATA_URLS[key]);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
@@ -60,10 +61,10 @@
       return;
     }
 
-    const owners = sources.playerToUser ? Object.assign({}, ...sources.playerToUser) : null;
-    const managers = sources.users.filter(user => isManager(user.user?.id));
+    const owners = IS_COMMUNITY_MODE && sources.playerToUser ? Object.assign({}, ...sources.playerToUser) : null;
+    const managers = (sources.users || []).filter(user => isManager(user.user?.id));
     const players = sources.players.playerDB.filter(player => player && id(player.id));
-    const transferResult = sources.news ? extractTransfers(sources.news) : null;
+    const transferResult = IS_COMMUNITY_MODE && sources.news ? extractTransfers(sources.news) : null;
     state = {
       sources, managers, players, owners,
       managersById: new Map(managers.map(user => [id(user.user.id), user])),
@@ -81,7 +82,7 @@
     $('playerScope').querySelector('[value="owned"]').disabled = !owners;
     if (!owners) $('playerScope').value = 'all';
     document.querySelectorAll('.finance-hidden').forEach(element => element.classList.toggle('show', state.finance));
-    renderUsers();
+    if (IS_COMMUNITY_MODE) renderUsers();
     renderPlayers();
     $('loadingState').hidden = true;
     $('mainArea').hidden = false;
