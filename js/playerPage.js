@@ -204,7 +204,35 @@
         model.pointEntries = entries;
         $('pointsStatus').textContent = !model.sources.points ? 'Spieltagspunkte konnten nicht geladen werden.' : !entries.length ? 'Keine Spieltagspunkte vorhanden.' : typeof Chart === 'undefined' ? 'Diagramm nicht verfügbar; die Daten stehen in der Tabelle.' : '';
         $('pointsChart').parentElement.hidden = !entries.length || typeof Chart === 'undefined';
-        $('pointsTable').innerHTML = entries.length ? `<table class="table"><thead><tr><th>Spieltag</th><th>Punkte</th><th>Minuten</th><th>Note</th><th>Tore</th><th>Vorlagen</th><th>Karten (G / GR / R)</th><th>xG</th></tr></thead><tbody>${entries.slice().reverse().map(e => `<tr><td data-label="Spieltag">${esc(e.key)}</td><td data-label="Punkte">${esc(number(e.points))}</td><td data-label="Minuten">${esc(number(getLineupEinsatzzeit(e)))}</td><td data-label="Note">${esc(formatLineupRating(e.rating))}</td><td data-label="Tore">${esc(number(e.tore))}</td><td data-label="Vorlagen">${esc(number(e.goalAssists))}</td><td data-label="Karten (G / GR / R)">${esc([number(e.gelbekarten), number(e.gelbrotekarten), number(e.rotekarten)].join(' / '))}</td><td data-label="xG">${esc(number(e.xgoals))}</td></tr>`).join('')}</tbody></table>` : '';
+        const orderedEntries = entries.slice().reverse();
+        const desktopTable = entries.length ? `<table class="table player-points-desktop"><thead><tr><th>Spieltag</th><th>Punkte</th><th>Minuten</th><th>Note</th><th>Tore</th><th>Vorlagen</th><th>Karten (G / GR / R)</th><th>xG</th></tr></thead><tbody>${orderedEntries.map(e => `<tr><td data-label="Spieltag">${esc(e.key)}</td><td data-label="Punkte">${esc(number(e.points))}</td><td data-label="Minuten">${esc(number(getLineupEinsatzzeit(e)))}</td><td data-label="Note">${esc(formatLineupRating(e.rating))}</td><td data-label="Tore">${esc(number(e.tore))}</td><td data-label="Vorlagen">${esc(number(e.goalAssists))}</td><td data-label="Karten (G / GR / R)">${esc([number(e.gelbekarten), number(e.gelbrotekarten), number(e.rotekarten)].join(' / '))}</td><td data-label="xG">${esc(number(e.xgoals))}</td></tr>`).join('')}</tbody></table>` : '';
+        const mobileList = entries.length ? `<div class="player-points-mobile-list">${orderedEntries.map(e => {
+            const points = num(e.points);
+            const pointsTone = points === null ? 'neutral' : points >= 8 ? 'good' : points <= 0 ? 'bad' : 'neutral';
+            const goals = num(e.tore) || 0, assists = num(e.goalAssists) || 0;
+            const yellow = num(e.gelbekarten) || 0, secondYellow = num(e.gelbrotekarten) || 0, red = num(e.rotekarten) || 0;
+            const actions = [
+                goals > 0 ? `<span class="player-points-event player-points-event--goal">⚽ ${goals} ${goals === 1 ? 'Tor' : 'Tore'}</span>` : '',
+                assists > 0 ? `<span class="player-points-event player-points-event--assist">↗ ${assists} ${assists === 1 ? 'Vorlage' : 'Vorlagen'}</span>` : '',
+                yellow > 0 ? `<span class="player-points-card player-points-card--yellow" title="Gelbe Karten">🟨 ${yellow}</span>` : '',
+                secondYellow > 0 ? `<span class="player-points-card player-points-card--second-yellow" title="Gelb-Rote Karten">🟧 ${secondYellow}</span>` : '',
+                red > 0 ? `<span class="player-points-card player-points-card--red" title="Rote Karten">🟥 ${red}</span>` : ''
+            ].filter(Boolean).join('');
+            const hasRed = red > 0 || secondYellow > 0;
+            return `<article class="player-points-matchday${hasRed ? ' has-red-card' : ''}">
+                <div class="player-points-matchday-head">
+                    <span class="player-points-matchday-label">Spieltag <strong>${esc(e.key)}</strong></span>
+                    <span class="player-points-score player-points-score--${pointsTone}">${esc(number(e.points))} <small>Punkte</small></span>
+                </div>
+                <div class="player-points-matchday-meta">
+                    <span><small>Minuten</small><strong>${esc(number(getLineupEinsatzzeit(e)))}</strong></span>
+                    <span><small>Note</small><strong>${esc(formatLineupRating(e.rating))}</strong></span>
+                    <span><small>xG</small><strong>${esc(number(e.xgoals))}</strong></span>
+                </div>
+                ${actions ? `<div class="player-points-events">${actions}</div>` : '<div class="player-points-no-events">Keine Tore oder Karten</div>'}
+            </article>`;
+        }).join('')}</div>` : '';
+        $('pointsTable').innerHTML = desktopTable + mobileList;
         if (entries.length) {
             pointsChart = makeChart($('pointsChart'), 'bar', entries.map(e => e.key), entries.map(e => num(e.points)), 'Punkte');
             if (!pointsChart) {
