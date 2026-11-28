@@ -46,14 +46,21 @@
     });
 
     // Community-spezifische Bedienelemente auf ansonsten öffentlichen Seiten.
-    ['#userFilter', '#owner', '#ownerSelect', '#financeTableSection', '#statsUserTab',
-     '#ownerStatsList', '#selectionInfo', '#ownerStatsSection'].forEach(selector => {
+    const hideCommunityElement = (selector, wrapperSelector = null) => {
       document.querySelectorAll(selector).forEach(element => {
-        const wrapper = element.closest('.filter-field, .filter-bar__fields, .card, section, [data-community-section]') || element;
-        wrapper.hidden = true;
-        wrapper.style.display = 'none';
+        const wrapper = wrapperSelector ? element.closest(wrapperSelector) : element;
+        const target = wrapper || element;
+        target.hidden = true;
+        target.style.display = 'none';
       });
-    });
+    };
+    hideCommunityElement('#userFilter');
+    hideCommunityElement('#owner', '.filter-field');
+    hideCommunityElement('#ownerSelect', '.flex-1');
+    hideCommunityElement('#financeTableSection');
+    hideCommunityElement('#statsUserTab');
+    hideCommunityElement('#ownerStatsList', '.card');
+    hideCommunityElement('#selectionInfo');
 
     const userPanel = document.getElementById('statsUserPanel');
     const playerPanel = document.getElementById('statsPlayerPanel');
@@ -89,7 +96,7 @@
 
   // Community-Bestandteile in öffentlichen Ansichten ausblenden, auch wenn sie dynamisch gerendert werden.
   const publicStyle = document.createElement('style');
-  publicStyle.textContent = 'html[data-community-mode="off"] .elfdestages-player__owner, html[data-community-mode="off"] .player-history-transfers { display:none !important; }';
+  publicStyle.textContent = 'html[data-community-mode="off"] .elfdestages-player__owner, html[data-community-mode="off"] .player-history-transfers, html[data-community-mode="off"] #spielerdb-playerTable th:last-child, html[data-community-mode="off"] #spielerdb-playerTable td:last-child { display:none !important; }';
   document.head.appendChild(publicStyle);
 
   // Alle internen HTML-Links behalten die aktuelle Community-ID.
