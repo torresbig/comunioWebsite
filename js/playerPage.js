@@ -63,7 +63,7 @@
             showError('Bitte eine gültige Spieler-ID in der URL angeben.');
             return;
         }
-        const keys = Object.keys(validators);
+        const keys = Object.keys(validators).filter(key => IS_COMMUNITY_MODE || !['users', 'playerToUser'].includes(key));
         const results = await Promise.allSettled(keys.map(key => fetchSource(key, validators[key])));
         const sources = {};
         keys.forEach((key, index) => {
@@ -147,7 +147,7 @@
         $('playerId').textContent = `· ID ${id}`;
         $('playerLogo').src = `logos/${getLogoFileName(String(data.verein || ''))}`;
         $('playerLogo').alt = club?.name ? `Logo ${club.name}` : '';
-        $('playerMeta').innerHTML = `<span>${esc(club?.name || 'Verein unbekannt')}</span><span class="player-position">${positionLogo(data.position)}<span class="badge badge--accent">${esc(display(data.position))}</span></span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span><span>Besitzer: ${owner(sources, id)}</span>`;
+        $('playerMeta').innerHTML = `<span>${esc(club?.name || 'Verein unbekannt')}</span><span class="player-position">${positionLogo(data.position)}<span class="badge badge--accent">${esc(display(data.position))}</span></span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>Besitzer: ${owner(sources, id)}</span>` : ''}`;
         $('playerLinks').innerHTML = externalLink('LigaInsider', data.ligainsider?.playerLink) + externalLink('Transfermarkt', data.transfermarktDoDe?.link) + externalLink('Com-Analytics', data.comAnalystics?.link);
         const deltaText = delta === null ? 'Vorheriger Wert nicht verfügbar' : `${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '● '}${compact(delta)} zum Vorwert`;
         $('playerKpis').innerHTML = [
@@ -265,7 +265,7 @@
         const injuries = Array.isArray(sources.injuries?.history?.[id]) ? sources.injuries.history[id] : [];
         $('injuryHistory').innerHTML = !sources.injuries ? '<p class="muted">Verletzungsdaten konnten nicht geladen werden.</p>' : injuries.length ? injuries.slice().sort((a, b) => (parseDate(b.statusChangeTimestamp || b.statusChangeString)?.getTime() || 0) - (parseDate(a.statusChangeTimestamp || a.statusChangeString)?.getTime() || 0)).map(item => `<div class="player-event"><strong>${esc(getStatusDisplayName(item.status))}</strong><small>${esc(item.statusChangeString || 'Datum unbekannt')}</small><span>${esc(item.reason || item.lastNewsText || '—')}</span></div>`).join('') : '<p class="muted">Keine Verletzungs- oder Sperrenhistorie vorhanden.</p>';
         const events = (sources.news?.newsDB || []).flatMap(day => (Array.isArray(day.news) ? day.news : []).filter(item => byId(item.playerId, id)).map(item => ({ ...item, date: item.date || day.date }))).sort((a, b) => (parseDate(b.date)?.getTime() || 0) - (parseDate(a.date)?.getTime() || 0));
-        const transferTypes = ['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE'];
+        const transferTypes = IS_COMMUNITY_MODE ? ['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE'] : [];
         const otherEvents = events.filter(item => !transferTypes.includes(item.art));
         $('transferHistory').innerHTML = renderTransfers(events.filter(item => transferTypes.includes(item.art)));
         $('newsHistory').innerHTML = !sources.news ? '<p class="muted">Ereignisse konnten nicht geladen werden.</p>' : otherEvents.length ? otherEvents.map(item => `<div class="player-event"><strong>${esc(item.art || 'Ereignis')}</strong><small>${esc(item.date || 'Datum unbekannt')}</small><span>${esc(eventText(item))}</span></div>`).join('') : '<p class="muted">Keine weiteren Ereignisse vorhanden.</p>';
