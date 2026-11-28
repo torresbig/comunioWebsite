@@ -293,7 +293,7 @@
             if (bv === null || bv === '') return -1;
             return (typeof av === 'string' ? av.localeCompare(bv, 'de') : av - bv) * sortDirection;
         });
-        $('comparisonStatus').textContent = !sources.notInLiga && comparison === 'league' ? 'Nicht-in-Liga-Status nicht verfügbar; Vergleich kann ehemalige Spieler enthalten.' : !sources.clubs ? 'Vereinsnamen konnten nicht geladen werden.' : !list.length ? 'Keine vergleichbaren Spieler vorhanden.' : `${list.length} Spieler · ${position}`;
+        $('comparisonStatus').textContent = !sources.notInLiga && comparison === 'league' ? 'Nicht-in-Liga-Status nicht verfügbar; Vergleich kann ehemalige Spieler enthalten.' : !sources.clubs ? 'Vereinsnamen konnten nicht geladen werden.' : !list.length ? 'Keine vergleichbaren Spieler vorhanden.' : `${list.length} Spieler`;
         const columns = [['status', 'Status'], ['name', 'Spieler'], ['club', 'Verein'], ['points', 'Punkte'], ['games', 'Einsätze'], ['average', 'Pkt. / Einsatz'], ['value', 'Marktwert'], ['realValue', 'Realer Marktwert']];
         $('comparisonTable').innerHTML = list.length ? `<table class="table player-comparison-table"><thead><tr>${columns.map(([key, label]) => `<th aria-sort="${sortField === key ? (sortDirection === 1 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="player-sort" data-sort="${key}">${esc(label)}${sortField === key ? (sortDirection === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>${list.map(p => {
             const status = playerStatus(p.id), statusLabel = getStatusDisplayName(status);
