@@ -9124,7 +9124,7 @@ body:has(#lineupList) #nonStarterSection > .card {
     display: table-cell !important;
     box-sizing: border-box !important;
     min-width: 0 !important;
-    padding: 9px 3px !important;
+    padding: 9px 4px !important;
     border: 0 !important;
     vertical-align: middle !important;
     white-space: normal !important;
@@ -9132,7 +9132,7 @@ body:has(#lineupList) #nonStarterSection > .card {
   }
   /* Vier Spalten: Status | Spieler | Position | Angebot */
   .transfer-market-page #transferTable tbody td:nth-child(1) {
-    width: 22px !important;
+    width: 28px !important;
     text-align: center !important;
   }
   .transfer-market-page #transferTable tbody td:nth-child(2) {
@@ -9245,5 +9245,13 @@ body:has(#lineupList) #nonStarterSection > .card {
     color: var(--ink-2);
     font-size: 9px;
     font-weight: 500;
+  }
+}
+
+/* Heute auslaufende Angebote werden klar rot hervorgehoben. */
+@media (max-width: 760px) {
+  .transfer-market-page .transfer-mobile-time.time-today {
+    color: #ef4444 !important;
+    font-weight: 800 !important;
   }
 }
