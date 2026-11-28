@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comunio Ultra - Voraussichtliche Aufstellungen</title>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="cirrel-full.css?v=20261168">
+    <link rel="stylesheet" href="cirrel-full.css?v=20261169">
 </head>
 <body class="app">
     <div class="bg"><i></i><i></i><i></i><i></i></div>
@@ -101,21 +101,25 @@
         <div class="content">
             <div class="grid col-span-12">
                       <!-- Spieltag-Info Karte (kompakt) -->
-                <div class="card mb-4" data-mobile-disclosure="Spieltag" data-mobile-open="true">
-                    <div class="flex flex-wrap items-center justify-between gap-4 fs-sm muted">
-                        <span>Spieltag: <b id="statMatchday" class="muted">–</b></span>
-                        <span>Letztes Update: <b id="statLastUpdate" class="muted">–</b></span>
+                <div class="card mb-3 lineup-disclosure-card">
+                    <div data-mobile-disclosure="Spieltag" data-mobile-open="true">
+                        <div class="flex flex-wrap items-center justify-between gap-3 fs-sm muted lineup-matchday-content">
+                            <span>Spieltag: <b id="statMatchday" class="muted">–</b></span>
+                            <span>Letztes Update: <b id="statLastUpdate" class="muted">–</b></span>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Club-Diagramm: Spieler pro Verein -->
-                <div class="card mb-4" data-mobile-disclosure="Besitzerstatistik" data-mobile-open="true">
-                    <div id="ownerStatsList"></div>
+                <div class="card mb-3 lineup-disclosure-card">
+                    <div data-mobile-disclosure="Besitzerstatistik" data-mobile-open="true">
+                        <div id="ownerStatsList"></div>
+                    </div>
                 </div>
 
                 <!-- Filter-Karte -->
-                <div class="card mb-4">
-                    <div data-mobile-disclosure="Filter">
+                <div class="lineup-controls-shell mb-3">
+                    <div class="lineup-filter-panel" data-mobile-disclosure="Filter">
                     <div class="flex flex-wrap gap-4 mb-4">
                         <div class="flex-1" style="min-width:200px;">
                             <select class="input" id="clubSelect" aria-label="Verein"><option value="">Alle Vereine</option></select>
@@ -195,7 +199,7 @@
     <script src="js/app.js"></script>
     <script src="js/globalSearch.js?v=20261143"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="js/voraussichtlicheAufstellung.js?v=20261168"></script>
+    <script src="js/voraussichtlicheAufstellung.js?v=20261169"></script>
     <script src="playerOverlay.js?v=20261163"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
