@@ -973,3 +973,9 @@ Das Script rendert prozedural:
 ### Ergänzung 11.23 – Statusabstand und heutige Ablaufzeit
 - Die Statusspalte erhält auf Mobilgeräten mehr Breite, damit der Statuspunkt optisch klar vom Vereinslogo getrennt bleibt.
 - Angebote mit einer tatsächlichen Restlaufzeit von weniger als 24 Stunden werden anhand des Zeitstempels (nicht anhand gerundeter Stunden) mit `time-today` markiert und mobil rot/fett dargestellt. Abgelaufene Angebote behalten die bestehende `expired`-Kennzeichnung.
+
+
+### Ergänzung 11.23 – Mobile-Besitzer und Restzeit neu angeordnet
+- Der Besitzername steht kleiner und dezent unter dem Spielernamen. Die Besitzerzeile darf umbrechen und wird nicht mehr per Ellipsis abgeschnitten.
+- Die Restzeit wird mobil aus dem Identitätsbereich in den rechten Angebotsblock verschoben. So bleibt links mehr nutzbare Breite für Spieler- und Besitzernamen.
+- Status-, Positions- und Angebots-Spalten bleiben eigenständig; die Desktop-Darstellung und Daten-/Sortierlogik bleiben unverändert.
