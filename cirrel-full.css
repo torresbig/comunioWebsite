@@ -9646,3 +9646,147 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     white-space: nowrap;
   }
 }
+
+
+/* Spielerprofil: Spieltagspunkte als eigenständige mobile Matchday-Zeilen.
+   Die Desktop-Tabelle bleibt unverändert sichtbar. */
+.player-points-mobile-list { display: none; }
+
+@media (max-width: 760px) {
+  .player-dashboard #panel-performance .player-chart--small { display: none !important; }
+  .player-dashboard #pointsTable { min-width: 0; overflow: visible; }
+  .player-dashboard #pointsTable .player-points-desktop { display: none !important; }
+  .player-dashboard #pointsTable .player-points-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+  }
+  .player-dashboard #pointsTable .player-points-matchday {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--glass);
+  }
+  .player-dashboard #pointsTable .player-points-matchday.has-red-card {
+    border-color: rgba(255, 59, 48, .58);
+    box-shadow: inset 3px 0 0 #ff3b30;
+  }
+  .player-dashboard #pointsTable .player-points-matchday-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .player-dashboard #pointsTable .player-points-matchday-label {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .player-dashboard #pointsTable .player-points-matchday-label strong {
+    margin-left: 4px;
+    color: var(--ink);
+    font-size: var(--fs-md);
+    font-weight: 800;
+  }
+  .player-dashboard #pointsTable .player-points-score {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .player-dashboard #pointsTable .player-points-score small {
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .player-dashboard #pointsTable .player-points-score--good {
+    color: #30d1a0;
+    background: rgba(48, 209, 160, .13);
+  }
+  .player-dashboard #pointsTable .player-points-score--bad {
+    color: #ff6f66;
+    background: rgba(255, 59, 48, .14);
+  }
+  .player-dashboard #pointsTable .player-points-score--neutral {
+    color: var(--ink);
+    background: var(--card-2);
+  }
+  .player-dashboard #pointsTable .player-points-matchday-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .player-dashboard #pointsTable .player-points-matchday-meta > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .player-dashboard #pointsTable .player-points-matchday-meta small {
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.1;
+  }
+  .player-dashboard #pointsTable .player-points-matchday-meta strong {
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .player-dashboard #pointsTable .player-points-events {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .player-dashboard #pointsTable .player-points-event,
+  .player-dashboard #pointsTable .player-points-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 23px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .player-dashboard #pointsTable .player-points-event--goal {
+    color: #30d1a0;
+    background: rgba(48, 209, 160, .13);
+  }
+  .player-dashboard #pointsTable .player-points-event--assist {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+  }
+  .player-dashboard #pointsTable .player-points-card--yellow {
+    color: #f5b942;
+    background: rgba(245, 185, 66, .16);
+  }
+  .player-dashboard #pointsTable .player-points-card--second-yellow {
+    color: #fb923c;
+    background: rgba(251, 146, 60, .16);
+  }
+  .player-dashboard #pointsTable .player-points-card--red {
+    color: #ff6f66;
+    background: rgba(255, 59, 48, .18);
+    outline: 1px solid rgba(255, 59, 48, .35);
+  }
+  .player-dashboard #pointsTable .player-points-no-events {
+    color: var(--muted);
+    font-size: 10px;
+  }
+}
