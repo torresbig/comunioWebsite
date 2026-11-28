@@ -899,3 +899,11 @@ Das Script rendert prozedural:
 - Die mobilen User-KPIs werden innerhalb der bestehenden Disclosure nicht mehr als einzelne Karten dargestellt. Beschriftung und Wert stehen kompakt in einer Textzeile mit dezenter Trennlinie; optionale Unterzeilen entfallen mobil.
 - Die Disclosure „Kennzahlen“ startet geschlossen. Die HTML-Referenzen auf `userInfo.js`, `useruebersicht.js` und das Stylesheet erhalten gemeinsam einen neuen Cache-Buster, damit veröffentlichte Änderungen nicht durch alte Browser-Caches verdeckt werden.
 - Mobile Aufstellungs-Detailzeilen dürfen nicht per `display: table-row !important` erzwungen werden. Die Sichtbarkeit folgt dem Inline-Zustand der Spieler-Aufklappfunktion: initial verborgen, nach Klick eingeblendet. Die Zellen bleiben im Tabellenlayout.
+
+
+## 11.15 Kompaktes Spieler-Overlay (28.11.2026)
+- Die neuen Layout-Regeln sind ausschließlich unter `.player-detail-layer` gekapselt; allgemeine `.pd-*`-Komponenten auf der Spielerseite bleiben unberührt.
+- Das Overlay zeigt den Marktwert prominent, Saison- und Stammdaten in schlichten Datenzeilen statt großer KPI-Karten.
+- Auf Mobilgeräten werden zwei Spalten, auf breiteren Ansichten drei Spalten verwendet.
+- Marktwertverlauf/Sparkline und redundante Zusatzkennzahlen werden im Schnellüberblick ausgeblendet; ausführliche Statistiken bleiben auf der Spielerseite.
+- Das seitlich einfahrende Overlay bleibt erhalten; mobil nutzt das Panel die volle Bildschirmhöhe.
