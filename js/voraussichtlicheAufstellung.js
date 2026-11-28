@@ -907,7 +907,7 @@ function renderClubCard(club) {
   return card;
 }
 
-/** Eine Spielerzeile (im Mobile-Layout als Karte via data-label). */
+/** Rendert eine Spielerzeile; Mobile nutzt eine echte, kompakte Tabellenzeile. */
 function renderPlayerRow(player) {
   const row = document.createElement('tr');
   row.setAttribute('data-player-id', player.comunioPlayerId);
@@ -951,7 +951,7 @@ function renderPlayerRow(player) {
             aria-label="${escapeHtml(player.statusTooltip)}" title="${escapeHtml(player.statusTooltip)}"></span>
     </td>
 
-    <!-- Desktop-Spalten: bleiben für die breite Tabellenansicht erhalten. -->
+    <!-- Desktop-Spalten bleiben in ihrer bisherigen Tabellenreihenfolge erhalten. -->
     <td class="col-pos lineup-desktop-cell" data-label="Pos.">${positionLogoHtml}</td>
     <td class="lineup-player-column lineup-desktop-cell" data-label="Spieler">
       <span class="lineup-player-cell">
@@ -969,7 +969,7 @@ function renderPlayerRow(player) {
       </div>
     </td>
 
-    <!-- Mobile-Zellen folgen exakt dem kompakten PlayerDB-Muster. -->
+    <!-- Mobile: vier echte Tabellenzellen, keine Grid-/Karten-Zeilen. -->
     <td class="lineup-mobile-identity">
       <div class="lineup-mobile-player-name">${playerLinkHtml}${ligainsiderHtml}</div>
       <div class="lineup-mobile-owner">${mobileOwnerHtml}</div>
@@ -977,7 +977,7 @@ function renderPlayerRow(player) {
     </td>
     <td class="lineup-mobile-position">${positionLogoHtml}</td>
     <td class="lineup-mobile-metrics">
-      <div class="lineup-mobile-metric-primary">${player.points} <span>Pkt.</span></div>
+      <div class="lineup-mobile-metric-primary lineup-mobile-points">${player.points} <span>Pkt.</span></div>
       <div class="lineup-mobile-metric-value">${player.marketValueHtml}</div>
       <div class="lineup-mobile-metric-note">Note: ${noteHtml}</div>
       <div class="lineup-mobile-metric-form">${recentFormHtml}</div>
