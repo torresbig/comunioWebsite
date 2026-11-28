@@ -7830,8 +7830,8 @@ img.recommendation-position-logo {
   .user-overview-page .lineup-player-name { white-space: normal; overflow-wrap: anywhere; }
   /* Die Tabellenzeile folgt dem Inline-Zustand der Aufklappfunktion.
      Kein !important: sonst würde display:none beim Laden überschrieben. */
-  .user-overview-page .lineup-detail-row { display: none; }
-  .user-overview-page .lineup-detail-row[style*="table-row"] { display: table-row; }
+  /* Keine eigene display-Vorgabe: das Inline-display:none beim Rendern
+     und das Entfernen dieses Inline-Werts beim Öffnen steuern die Sichtbarkeit. */
   .user-overview-page .lineup-detail-row td { display: table-cell; width: 100%; }
   #lineupList .lineup-table, .non-starter-table { table-layout: fixed; }
   #lineupList .lineup-table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(8)) { display: none; }
