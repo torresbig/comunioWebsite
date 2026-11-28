@@ -7703,9 +7703,8 @@ img.recommendation-position-logo {
   .user-overview-page .lineup-table .points-col { width: 42px; }
   .user-overview-page .lineup-md-body { padding: 0 var(--space-2) var(--space-2); }
   .user-overview-page .lineup-player-name { white-space: normal; overflow-wrap: anywhere; }
-  .user-overview-page .lineup-detail-row,
-  .user-overview-page .lineup-detail-row td { display: table-row; }
-  .user-overview-page .lineup-detail-row td { width: 100%; }
+  .user-overview-page .lineup-detail-row { display: table-row !important; }
+  .user-overview-page .lineup-detail-row td { display: table-cell !important; width: 100%; }
   #lineupList .lineup-table, .non-starter-table { table-layout: fixed; }
   #lineupList .lineup-table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(8)) { display: none; }
   #lineupList .lineup-table :is(th, td):nth-child(1),
