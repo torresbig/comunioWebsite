@@ -9255,3 +9255,57 @@ body:has(#lineupList) #nonStarterSection > .card {
     font-weight: 800 !important;
   }
 }
+
+
+/* Transfermarkt Mobile: Besitzer bekommt die volle Identitätsbreite,
+   die Restzeit sitzt kompakt im rechten Angebotsblock. */
+@media (max-width: 760px) {
+  .transfer-market-page #transferTable tbody td:nth-child(1) {
+    width: 25px !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(2) {
+    width: auto !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(3) {
+    width: 30px !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(6) {
+    width: 84px !important;
+  }
+  .transfer-market-page .transfer-player-text {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0;
+  }
+  .transfer-market-page .transfer-mobile-owner {
+    display: block;
+    max-width: 100%;
+    font-size: 9px !important;
+    line-height: 1.15;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+  }
+  .transfer-market-page .transfer-mobile-owner a {
+    color: inherit;
+  }
+  .transfer-market-page .transfer-price-stack {
+    gap: 3px;
+  }
+  .transfer-market-page .transfer-mobile-time {
+    display: block;
+    max-width: 100%;
+    font-size: 9px !important;
+    line-height: 1.1;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .transfer-market-page .transfer-mobile-time.time-today {
+    color: #ef4444 !important;
+    font-weight: 800 !important;
+  }
+}
