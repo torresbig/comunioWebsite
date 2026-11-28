@@ -142,6 +142,7 @@ function initHamburgerMenu() {
     if (menuTarnItem) {
       var tarnHref = getLokalOderGitURL(tarnItemConfig.href, tarnItemConfig.localPath);
       if (typeof appendAccessParam === 'function') tarnHref = appendAccessParam(tarnHref);
+      if (window.CommunityContext) tarnHref = window.CommunityContext.withCommunityParam(tarnHref);
       var tarnClicks = tarnItemConfig.clicksToActivate || 5;
       var tarnTimeoutMs = tarnItemConfig.timeoutMs || 3000;
 
