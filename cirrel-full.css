@@ -9469,6 +9469,8 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
 }
 
 
+.player-dashboard #comparisonTable .player-comparison-mobile { display: none; }
+
 /* Spieler-Dashboard: eigenständiges Mobile-Layout für den Positionsvergleich.
    Die Desktop-Tabelle bleibt vollständig erhalten und wird mobil ersetzt. */
 @media (max-width: 760px) {
