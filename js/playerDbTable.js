@@ -80,6 +80,7 @@ function renderTable(players) {
                 ${logoHtml}
                 <div style="min-width: 0;">
                     <div class="player-name-text" style="font-size: var(--fs-md); font-weight: 700;">${playerNameHtml}</div>
+                    <div class="mobile-player-club">${localEscapeHtmlTable(clubName)}</div>
                 </div>
             </div>
         </td>
