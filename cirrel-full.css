@@ -7104,6 +7104,131 @@ img.recommendation-position-logo {
   grid-template-columns: 1fr;
 }
 
+/* Desktop-Aufstellung: mehr Platz für Kennzahlen und ein ruhigeres Detailraster.
+   Der Block greift bewusst erst oberhalb des mobilen Breakpoints. */
+@media (min-width: 761px) {
+  .user-overview-page .lineup-md-card {
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .user-overview-page .lineup-md-head {
+    padding: 16px 22px;
+    gap: 20px;
+  }
+
+  .user-overview-page .lineup-md-head h3 {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  .user-overview-page .lineup-md-summary {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .user-overview-page .lineup-md-summary > * {
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--glass);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .user-overview-page .lineup-md-body {
+    padding: 4px 20px 18px;
+  }
+
+  .user-overview-page .lineup-table {
+    margin-top: 8px;
+    table-layout: auto;
+  }
+
+  .user-overview-page .lineup-table th {
+    padding: 10px 12px;
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .user-overview-page .lineup-table td {
+    padding: 10px 12px;
+    vertical-align: middle;
+  }
+
+  .user-overview-page .lineup-table .pos-col { width: 52px; }
+  .user-overview-page .lineup-table .note-col,
+  .user-overview-page .lineup-table .min-col,
+  .user-overview-page .lineup-table .points-col {
+    width: 88px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .user-overview-page .lineup-player-cell { gap: 12px; }
+  .user-overview-page .lineup-player-cell .club-logo {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    object-fit: contain;
+  }
+  .user-overview-page .lineup-player-name { font-size: 14px; }
+  .user-overview-page .lineup-player-sub { font-size: 11px; }
+
+  .user-overview-page .lineup-player-row {
+    transition: background-color 140ms ease;
+  }
+  .user-overview-page .lineup-player-row:hover {
+    background: var(--accent-soft);
+  }
+  .user-overview-page .lineup-player-row:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .user-overview-page .lineup-detail-row td {
+    padding: 0 12px 14px !important;
+    background: var(--card-2);
+  }
+
+  .user-overview-page .lineup-detail-panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px 8px 4px;
+  }
+
+  .user-overview-page .lineup-detail-group {
+    border-radius: 12px;
+  }
+
+  .user-overview-page .lineup-detail-group-title {
+    padding: 9px 12px;
+    font-size: 10px;
+  }
+
+  .user-overview-page .lineup-detail-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 7px;
+    padding: 11px 12px;
+  }
+
+  .user-overview-page .lineup-detail-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .user-overview-page .lineup-detail-item b {
+    white-space: nowrap;
+  }
+}
+
 .lineup-detail-item {
   font-size: var(--fs-xs);
   color: var(--ink-2);
