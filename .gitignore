@@ -7,7 +7,6 @@ PLAN.md
 PLAYER_PLAN.md
 playwright.md
 CLAUDE.md
-STYLE_GUIDE.md
 .clinerules/RULES..md
 .clinerules/ui-ux-pro-max/SKILL.md
 node_modules/.package-lock.json
@@ -199,7 +198,6 @@ node_modules/playwright-core/types/structs.d.ts
 node_modules/playwright-core/types/types.d.ts
 .vscode/launch.json
 .vscode/launch.json
-data/DATENSTRUKTUR.md
 designPic/Screenshot 2026-11-16 195343.png
 designPic/Screenshot 2026-11-16 195516.png
 designPic/Screenshot 2026-11-16 195554.png
