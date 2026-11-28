@@ -887,9 +887,9 @@ function renderClubCard(club) {
   table.innerHTML = `
       <thead>
         <tr>
+          <th>Status</th>
           <th>Pos.</th>
           <th>Spieler</th>
-          <th>Status</th>
           <th>Note</th>
           <th>Letzte Einsätze</th>
           <th>Marktwert</th>
