@@ -8732,3 +8732,60 @@ img.recommendation-position-logo {
  .lineup-table td[data-label='Marktwert']{grid-area:value;text-align:right;white-space:nowrap}.lineup-table td[data-label='Punkte']{grid-area:points;text-align:right;white-space:nowrap}
  .lineup-table td[data-label='Owner']{grid-area:owner;padding-top:3px}.lineup-table .owner-cell{display:flex;align-items:center;gap:var(--space-2)}.lineup-table .owner-player-bar{width:52px;max-width:18vw}.lineup-table .recent-form{display:inline-flex;gap:2px}
 }
+
+/* Korrektur Mobile-Aufstellung: Spielername bekommt die volle Breite */
+@media (max-width: 760px) {
+  .lineup-table tr {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-areas:
+      "status player"
+      "status form"
+      "status value"
+      "status points"
+      "status owner";
+    align-items: center;
+    gap: 5px 9px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .lineup-table .lineup-status-cell {
+    grid-area: status;
+    width: 20px;
+    min-width: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+  .lineup-table .lineup-player-column {
+    grid-area: player;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .lineup-table .lineup-player-cell,
+  .lineup-table .lineup-player-main {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .lineup-table .lineup-player-main a {
+    display: inline;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.35;
+  }
+  .lineup-table .lineup-player-sub {
+    display: block;
+    width: 100%;
+    white-space: normal;
+    word-break: normal;
+  }
+  .lineup-table td[data-label="Letzte Einsätze"] { grid-area: form; }
+  .lineup-table td[data-label="Marktwert"] { grid-area: value; text-align: left; }
+  .lineup-table td[data-label="Punkte"] { grid-area: points; text-align: left; }
+  .lineup-table td[data-label="Owner"] { grid-area: owner; }
+}
