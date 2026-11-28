@@ -9345,3 +9345,21 @@ body:has(#lineupList) #nonStarterSection > .card {
     font-weight: 800 !important;
   }
 }
+
+/* Helles Design: mobile Disclosure-Schalter (z. B. „Filter“) hell und gut lesbar. */
+[data-theme="light"] .mobile-disclosure-toggle,
+body[data-theme="light"] .mobile-disclosure-toggle {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #243247 !important;
+  border-color: rgba(100, 116, 139, 0.28) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+/* Die Aufstellungsseite besitzt spezifischere Regeln für den Filter-Schalter. */
+[data-theme="light"] body:has(#lineupList) .lineup-filter-panel .mobile-disclosure-toggle,
+body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosure-toggle {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #243247 !important;
+  border-color: rgba(100, 116, 139, 0.28) !important;
+}
+
