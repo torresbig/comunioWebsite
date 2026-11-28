@@ -6,11 +6,16 @@ const GITHUB_USER = "torresbig";
 const GITHUB_REPO_Data = "comunioFanApp";
 const GITHUB_REPO_WEB = "comunioWebsite";
 
+// Community-Kontext: Ohne gültige numerische ID läuft die Website öffentlich.
+const communityParam = new URLSearchParams(window.location.search).get("communityId");
+const COMMUNITY_ID = communityParam && /^\\d+$/.test(communityParam) ? communityParam : null;
+const IS_COMMUNITY_MODE = Boolean(COMMUNITY_ID);
+
 const DATA_URLS = {
   clubs: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/VereinsdatenbankJson.txt`,
   players: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/SpielerdatenbankNeutralJson.txt`,
-  users: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/UserdatenbankJson_884691.txt`,
-  playerToUser: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/PlayerToUserMap_884691.txt`,
+  users: COMMUNITY_ID ? `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/UserdatenbankJson_${COMMUNITY_ID}.txt` : null,
+  playerToUser: COMMUNITY_ID ? `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/PlayerToUserMap_${COMMUNITY_ID}.txt` : null,
   marktwerte: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/MarktwerteJson.txt`,
   transfermarkt: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/TransfermarktListe.json`,
   news: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/News.json`,
