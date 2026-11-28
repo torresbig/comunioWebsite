@@ -943,3 +943,11 @@ Das Script rendert prozedural:
 - Die Positionsbezeichnung wird nicht mehr als Text unter dem Spielernamen ausgegeben. Stattdessen wird das Positionslogo über `getLogoPositionFilename()` verwendet.
 - Mobile zeigt Punkte, Marktwert, Note und letzte Einsätze kompakt rechts. Besitzer und Owner-Balken stehen unter dem Spielernamen.
 - Die ursprünglichen Desktop-Spalten bleiben separat erhalten und werden nur auf schmalen Ansichten ausgeblendet. Desktop-Layout und Daten-/Filterlogik bleiben unverändert.
+
+
+### 11.21 Mobile-Aufstellung – native Tabellenstruktur neu aufgebaut (28.11.2026)
+- Die vorherigen mobilen Grid-/Karten-Experimente (11.19 und 11.20) sind überholt und dürfen nicht erneut aktiviert werden.
+- Mobile Spielerzeilen bleiben echte HTML-Tabellenzeilen: `table`, `tbody`, `tr` und `td` behalten ihre nativen Display-Rollen. Es gibt kein CSS-Grid auf `tr` und keine Flex-Umwandlung des `tbody`.
+- Auf Mobilgeräten bleiben vier sichtbare Zellen in einer horizontalen Zeile: Statuspunkt, Spieleridentität mit Besitzer/Owner-Balken, Positionslogo sowie Kennzahlenblock.
+- Der Kennzahlenblock zeigt Punkte grün hervorgehoben, darunter Marktwert, Note und letzte Einsätze. Die Identitätsspalte erhält den flexiblen Restplatz; die Punkte-/Positionsspalten haben feste Breiten.
+- Desktop-Spalten und bestehende Filter-, Sortier-, Auswahl- und Linklogik bleiben erhalten. Nur die mobilen Zusatzspalten werden mobil eingeblendet.
