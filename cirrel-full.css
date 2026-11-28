@@ -9077,13 +9077,6 @@ body:has(#lineupList) #nonStarterSection > .card {
 }
 
 
-/* Transfermarkt Mobile-Korrektur: keine Tabellenlabels in den Zellen.
-   Der Statuspunkt bleibt alleinstehend; der Punkteverlauf liegt im Spieler-Overlay. */
-@media (max-width: 760px) {
-  .transfer-market-page #transferTable tbody td[data-label]::before { content: none !important; display: none !important; }
-  .transfer-market-page #transferTable tbody td:nth-child(5) { display: none !important; }
-}
-
 /* Punkteverlauf der letzten fünf Spieltage im zentralen Spieler-Overlay. */
 .pd-points-history { min-width: 0; padding: 14px; background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-md); }
 .pd-points-history .pd-group-title { margin-bottom: 8px; }
@@ -9095,14 +9088,60 @@ body:has(#lineupList) #nonStarterSection > .card {
 .pd-points-foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; color: var(--muted); font-size: var(--fs-xs); }
 .pd-points-foot strong { color: var(--ink); font-weight: 700; }
 
-
-/* Korrigiertes Mobile-Raster nach Erhalt der Desktop-Trendspalte:
-   Der Trend bleibt auf Desktop verfügbar, wird mobil vollständig ausgeblendet. */
+/*
+ * Transfermarkt: eigenständiges, natives Mobile-Tabellenlayout.
+ * Die globale Card-Tabellenansicht mit data-label-Pseudobeschriftungen
+ * wird für diese Seite vollständig zurückgesetzt. Desktop bleibt unberührt.
+ */
 @media (max-width: 760px) {
+  .transfer-market-page .overflow-x-auto[aria-label="Transfermarkttabelle"] {
+    overflow-x: hidden !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .transfer-market-page #transferTable {
+    display: table !important;
+    table-layout: fixed !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+  }
+  .transfer-market-page #transferTable thead,
+  .transfer-market-page #transferTable thead tr { display: none !important; }
+  .transfer-market-page #transferTable tbody {
+    display: table-row-group !important;
+    width: 100% !important;
+  }
   .transfer-market-page #transferTable tbody tr {
-    grid-template-columns: 13px minmax(0, 1fr) 30px 88px !important;
-    grid-template-areas: "status identity position price" !important;
-    row-gap: 0 !important;
+    display: table-row !important;
+    width: 100% !important;
+    padding: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: transparent;
+  }
+  .transfer-market-page #transferTable tbody td {
+    display: table-cell !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    padding: 9px 3px !important;
+    border: 0 !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+    overflow: hidden;
+  }
+  /* Vier Spalten: Status | Spieler | Position | Angebot */
+  .transfer-market-page #transferTable tbody td:nth-child(1) {
+    width: 22px !important;
+    text-align: center !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(2) {
+    width: auto !important;
+    text-align: left !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(3) {
+    width: 34px !important;
+    text-align: center !important;
   }
   .transfer-market-page #transferTable tbody td:nth-child(4),
   .transfer-market-page #transferTable tbody td:nth-child(5),
@@ -9111,7 +9150,100 @@ body:has(#lineupList) #nonStarterSection > .card {
     display: none !important;
   }
   .transfer-market-page #transferTable tbody td:nth-child(6) {
+    width: 91px !important;
+    text-align: right !important;
+  }
+  .transfer-market-page #transferTable tbody td[data-label]::before {
+    content: none !important;
+    display: none !important;
+  }
+  .transfer-market-page .transfer-player-cell { min-width: 0 !important; }
+  .transfer-market-page .transfer-player-identity {
     display: flex !important;
-    grid-area: price !important;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+  }
+  .transfer-market-page .transfer-player-identity .club-logo {
+    display: block;
+    flex: 0 0 27px;
+    width: 27px !important;
+    height: 27px !important;
+    margin: 0 !important;
+    object-fit: contain;
+  }
+  .transfer-market-page .transfer-player-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: 0;
+  }
+  .transfer-market-page .transfer-player-text > a {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .transfer-market-page .transfer-mobile-owner,
+  .transfer-market-page .transfer-mobile-time {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    line-height: 1.15;
+    color: var(--ink-2);
+  }
+  .transfer-market-page .transfer-mobile-owner a { color: inherit; }
+  .transfer-market-page #transferTable .pos-logo {
+    display: inline-block;
+    width: 27px !important;
+    height: 27px !important;
+    object-fit: contain;
+  }
+  .transfer-market-page #transferTable tbody td.transfer-price-cell {
+    text-align: right !important;
+  }
+  .transfer-market-page .transfer-price-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .transfer-market-page .transfer-price-value {
+    font-size: 11px;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+  .transfer-market-page .transfer-market-value {
+    font-size: 9px !important;
+    line-height: 1.1;
+    color: var(--muted);
+  }
+  .transfer-market-page .transfer-mobile-points {
+    display: block;
+    color: var(--good);
+    font-size: 10px;
+    line-height: 1.1;
+    font-weight: 700;
+  }
+  .transfer-market-page .transfer-mobile-points small {
+    color: var(--ink-2);
+    font-size: 9px;
+    font-weight: 500;
   }
 }
