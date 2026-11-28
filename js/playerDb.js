@@ -104,8 +104,8 @@ async function loadData() {
         const [clubsData, playersData, usersData, playerToUserMap, injuriesData] = await Promise.all([
             fetchJSON(DATA_URLS.clubs),
             fetchJSON(DATA_URLS.players),
-            fetchJSON(DATA_URLS.users),
-            fetchJSON(DATA_URLS.playerToUser),
+            IS_COMMUNITY_MODE ? fetchJSON(DATA_URLS.users) : Promise.resolve([]),
+            IS_COMMUNITY_MODE ? fetchJSON(DATA_URLS.playerToUser) : Promise.resolve([]),
             fetchJSON(DATA_URLS.injuries),
             // NotInLigaDB: Spieler ohne aktuellen Spielerdatenbank-Eintrag
             loadNotInLigaMap()
@@ -174,7 +174,7 @@ function processData(clubsData, playersData, usersData, playerToUserMap, injurie
         initClubFilter();
         initPositionFilter();
         initStatusFilter();
-        initOwnerFilter();
+        if (IS_COMMUNITY_MODE) initOwnerFilter();
     addDebug("Datenverarbeitung abgeschlossen.");
 }
 
@@ -223,6 +223,7 @@ function initClubFilter() {
 
 function initOwnerFilter() {
     const ownerFilter = document.getElementById('owner');
+    if (!ownerFilter) return;
     ownerFilter.innerHTML = '<option value="">Alle Besitzer</option>';
     const ownerSet = new Set(ownersMap.values());
     ownerSet.forEach(owner => {
