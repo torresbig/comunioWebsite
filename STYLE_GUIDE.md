@@ -927,3 +927,5 @@ Das Script rendert prozedural:
 - Spielerstatus steht am Anfang jeder Zeile als einzelner farbiger Punkt; Emoji-Statussymbole werden in dieser Tabelle nicht mehr ausgegeben. Der Status bleibt über Tooltip und zugängliche Beschriftung erkennbar.
 - Auf kleinen Displays erscheint unter dem Spielernamen eine zweite kompakte Positions-/Notenzeile. Die übrigen Werte werden als kompakte Zusatzinformationen angeordnet.
 - Die Anpassungen sind auf die lineup-Komponenten der Seite „Voraussichtliche Aufstellungen“ begrenzt.
+
+- Mobile-Korrektur: Spielername erhält in der Aufstellungszeile eine eigene, volle Textspalte. Die Statusspalte bleibt schmal; die Zusatzwerte werden darunter angeordnet, damit Namen nicht buchstabenweise umbrechen.
