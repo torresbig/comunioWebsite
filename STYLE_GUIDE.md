@@ -991,3 +991,10 @@ Das Script rendert prozedural:
 - Die spezielleren Filter-Regeln der Aufstellungsseite werden ebenfalls im Light Mode überschrieben.
 - Dark Mode und die Funktion der Disclosure-Schalter bleiben unverändert.
 
+
+
+### 6.7 Mobile Header-Navigation (28.11.2026)
+- Ausschließlich bis 760 px: Hamburger-Menü links, daneben die kompakte Comunio-Brand-Marke und der jeweilige Seitentitel; die Lupe sitzt rechts.
+- Die Suchfunktion bleibt ein eigenständiges Icon ohne sichtbare Button-Fläche. Menü und Suche behalten ausreichend große Touch-Flächen.
+- Die Sidebar-/Suchfunktion und ihre bestehenden IDs/JavaScript-Handler bleiben unverändert. Die Anordnung wird ausschließlich über gekapselte Mobile-CSS-Regeln gesteuert.
+- Desktop-Header und Desktop-Navigation bleiben unverändert. Keine Änderungen an Seiteninhalten, Routing oder Suchlogik.
