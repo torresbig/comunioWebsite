@@ -7052,6 +7052,17 @@ img.recommendation-position-logo {
   padding: 0 !important;
   border-bottom: 0;
   background: var(--card-2);
+  white-space: normal;
+}
+.lineup-detail-row .lineup-detail-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.lineup-detail-row .lineup-detail-group,
+.lineup-detail-row .lineup-detail-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lineup-detail-panel {
@@ -7680,10 +7691,21 @@ img.recommendation-position-logo {
   .player-comparison-name, .player-comparison-status { white-space: normal !important; overflow: visible !important; }
   #marketTable .table, .statistics-page .player-chart-data .table { table-layout: fixed; }
   #marketTable .table :is(th, td), .statistics-page .player-chart-data .table :is(th, td) { overflow-wrap: anywhere; }
-  .user-overview-page .lineup-table :is(.note-col, .min-col) { display: none; }
-  .user-overview-page .lineup-table { table-layout: fixed; }
+  /* Alle fünf Spalten bleiben sichtbar: Die aufklappende Detailzeile
+     verwendet colspan="5". Versteckte Spalten haben zuvor das Tabellenraster
+     beim Öffnen der Statistiken auseinandergezogen. */
+  .user-overview-page .lineup-table { table-layout: fixed; width: 100%; }
+  .user-overview-page .lineup-table th,
+  .user-overview-page .lineup-table td { padding: 6px 4px; }
+  .user-overview-page .lineup-table .pos-col { width: 30px; }
+  .user-overview-page .lineup-table .note-col { width: 38px; }
+  .user-overview-page .lineup-table .min-col { width: 48px; }
+  .user-overview-page .lineup-table .points-col { width: 42px; }
   .user-overview-page .lineup-md-body { padding: 0 var(--space-2) var(--space-2); }
   .user-overview-page .lineup-player-name { white-space: normal; overflow-wrap: anywhere; }
+  .user-overview-page .lineup-detail-row,
+  .user-overview-page .lineup-detail-row td { display: table-row; }
+  .user-overview-page .lineup-detail-row td { width: 100%; }
   #lineupList .lineup-table, .non-starter-table { table-layout: fixed; }
   #lineupList .lineup-table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(8)) { display: none; }
   #lineupList .lineup-table :is(th, td):nth-child(1),
