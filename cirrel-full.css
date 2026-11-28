@@ -9373,3 +9373,112 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   }
 }
 
+
+
+/* === Mobile Header Navigation: Menü links, Brand-Marke und Suche rechts === */
+@media (max-width: 760px) {
+  .top__in {
+    position: relative;
+    min-height: 64px;
+    padding: 0 2px;
+  }
+
+  /* Die Menü-Schaltfläche sitzt links und bleibt ein gut erreichbares Touch-Ziel. */
+  .top__in .tools {
+    position: static;
+    width: auto;
+    height: 0;
+    gap: 0;
+  }
+
+  #mobileMenuBtn {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+  }
+
+  #mobileMenuBtn:hover,
+  #mobileMenuBtn:focus-visible {
+    background: var(--card-2);
+  }
+
+  /* Die Lupe bleibt rechts; nur das Icon ist sichtbar, der Touch-Bereich bleibt 38px. */
+  .top__in .global-search {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    display: block;
+  }
+
+  .top__in .global-search-trigger {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .top__in .global-search-trigger:hover,
+  .top__in .global-search-trigger:focus-visible {
+    background: var(--card-2);
+    color: var(--accent);
+    transform: none;
+  }
+
+  /* Das C greift die vorhandene Brand-Marke aus der Sidebar auf. */
+  .top__hello {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 0 46px 0 88px;
+  }
+
+  .top__hello::before {
+    content: "C";
+    position: absolute;
+    left: 44px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    color: #fff;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(145deg, #64d2ff, #0a84ff 55%, #0050c8);
+    box-shadow: inset 0 1px 0 #ffffff80, 0 8px 16px -10px var(--accent);
+  }
+
+  .top__hello .eyebrow {
+    display: none;
+  }
+
+  .top__hello h1,
+  .top__hello b {
+    max-width: 100%;
+    margin-top: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(15px, 4.2vw, 19px);
+    line-height: 1.2;
+  }
+}
