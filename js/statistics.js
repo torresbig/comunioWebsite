@@ -79,7 +79,8 @@
     if (transferResult?.unlinked) notices.push('Ein Storno konnte keinem Transfer zugeordnet werden; Transferstatistiken sind nicht verfügbar.');
     $('statsNotice').hidden = !notices.length;
     $('statsNotice').textContent = notices.join(' ');
-    $('playerScope').querySelector('[value="owned"]').disabled = !owners;
+    const ownedOption = $('playerScope').querySelector('[value="owned"]');
+    if (ownedOption) ownedOption.disabled = !owners;
     if (!owners) $('playerScope').value = 'all';
     document.querySelectorAll('.finance-hidden').forEach(element => element.classList.toggle('show', state.finance));
     if (IS_COMMUNITY_MODE) renderUsers();
