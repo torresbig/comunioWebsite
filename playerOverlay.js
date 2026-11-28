@@ -206,6 +206,40 @@
           <div class="pd-chart-foot"><span>Start: ${formatEuroShort(first.value)}</span><span>Aktuell: ${formatEuroShort(last.value)}</span></div>
         </div>`;
     }
+
+    /**
+     * Rendert die Punkte der letzten fünf Spieltage für das Spieler-Overlay.
+     * Nutzt die zentrale Points-DB aus utils.js; fehlende Daten blockieren das Overlay nicht.
+     * @param {string|number} playerId Comunio-Spieler-ID
+     * @returns {Promise<string>} HTML-Abschnitt mit kompakter Punktehistorie
+     */
+    async function renderLastFivePoints(playerId) {
+        try {
+            if (typeof window.getPlayerSpieltagspunkte !== 'function') {
+                return '<section class="pd-points-history"><div class="pd-group-title">Letzte 5 Spieltage</div><div class="pd-chart-empty">Punkteverlauf derzeit nicht verfügbar.</div></section>';
+            }
+            const entries = await window.getPlayerSpieltagspunkte(playerId);
+            const lastFive = (Array.isArray(entries) ? entries : []).filter(entry => entry && Number.isFinite(Number(entry.points))).sort((a, b) => Number(a.key) - Number(b.key)).slice(-5);
+            if (!lastFive.length) return '<section class="pd-points-history"><div class="pd-group-title">Letzte 5 Spieltage</div><div class="pd-chart-empty">Noch keine Spieltagspunkte vorhanden.</div></section>';
+            const values = lastFive.map(entry => Number(entry.points));
+            const max = Math.max(...values, 1), min = Math.min(...values, 0), range = Math.max(1, max - min);
+            const width = 320, height = 112, baseY = 78, chartHeight = 54, gap = 12;
+            const barWidth = Math.min(42, (width - 24 - gap * (lastFive.length - 1)) / lastFive.length);
+            const totalWidth = lastFive.length * barWidth + (lastFive.length - 1) * gap;
+            const startX = (width - totalWidth) / 2;
+            const bars = lastFive.map((entry, index) => {
+                const value = Number(entry.points), barHeight = Math.max(3, ((value - min) / range) * chartHeight);
+                const x = startX + index * (barWidth + gap), y = baseY - barHeight, day = escapeHtml(entry.key == null ? '' : entry.key);
+                return '<g><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight.toFixed(1) + '" rx="4" class="pd-points-bar"><title>' + day + '. Spieltag: ' + value + ' Punkte</title></rect><text x="' + (x + barWidth / 2).toFixed(1) + '" y="96" text-anchor="middle" class="pd-points-label">' + day + '.</text><text x="' + (x + barWidth / 2).toFixed(1) + '" y="' + Math.max(12, y - 5).toFixed(1) + '" text-anchor="middle" class="pd-points-value">' + value + '</text></g>';
+            }).join('');
+            const total = values.reduce((sum, value) => sum + value, 0);
+            return '<section class="pd-points-history" aria-label="Punkte der letzten fünf Spieltage"><div class="pd-group-title">Letzte 5 Spieltage</div><div class="pd-points-chart"><svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Punkte der letzten fünf Spieltage">' + bars + '</svg></div><div class="pd-points-foot"><span>' + lastFive.length + ' Spieltage</span><strong>' + total + ' Punkte gesamt</strong></div></section>';
+        } catch (error) {
+            console.warn('[playerOverlay] Punkteverlauf nicht verfügbar:', error);
+            return '<section class="pd-points-history"><div class="pd-group-title">Letzte 5 Spieltage</div><div class="pd-chart-empty">Punkteverlauf konnte nicht geladen werden.</div></section>';
+        }
+    }
+
     /** Ermittelt das passende vorhandene Positionslogo. */
     function getPositionLogo(player) {
         const raw=String(player.data?.position || player.position || player.data?.spielerDaten?.hauptposition || '').toUpperCase();
@@ -386,6 +420,7 @@
             <div class="pd-group"><div class="pd-group-title">Marktwerte</div><div class="pd-tiles">${marketTiles}</div></div>
             <div class="pd-group"><div class="pd-group-title">Stammdaten</div><div class="pd-tiles">${infoTiles}</div></div>
             <div class="pd-group"><div class="pd-group-title">Effizienz</div><div class="pd-tiles">${effizienzTiles}</div></div>
+            ${model.pointsHistoryHtml || ''}
             ${sparklineHtml}
             ${chartsHtml}
             ${linksHtml}
@@ -411,6 +446,7 @@
             const player = findPlayer(playerId);
             if (!player) throw new Error('Spieler nicht gefunden.');
             const model = buildPlayerDetailModel(player);
+            model.pointsHistoryHtml = await renderLastFivePoints(player.id);
             if (currentPlayerId !== String(player.id)) return;
             if (loadingEl) loadingEl.hidden = true;
             if (contentEl) {
