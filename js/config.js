@@ -10,6 +10,8 @@ const GITHUB_REPO_WEB = "comunioWebsite";
 const communityParam = new URLSearchParams(window.location.search).get("communityId");
 const COMMUNITY_ID = communityParam && /^\d+$/.test(communityParam) ? communityParam : null;
 const IS_COMMUNITY_MODE = Boolean(COMMUNITY_ID);
+window.COMMUNITY_ID = COMMUNITY_ID;
+window.IS_COMMUNITY_MODE = IS_COMMUNITY_MODE;
 
 const DATA_URLS = {
   clubs: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/VereinsdatenbankJson.txt`,
