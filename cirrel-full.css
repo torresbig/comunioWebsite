@@ -9572,7 +9572,6 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     overflow-wrap: anywhere;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-meta,
   .player-dashboard #comparisonTable .player-comparison-real-value {
     display: block;
     margin-top: 3px;
@@ -9580,13 +9579,6 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     font-size: 10px;
     line-height: 1.2;
     white-space: normal;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-meta .pos-logo {
-    display: block;
-    width: 22px;
-    height: 22px;
-    object-fit: contain;
   }
 
   .player-dashboard #comparisonTable .player-comparison-status {
