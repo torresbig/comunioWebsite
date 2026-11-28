@@ -960,18 +960,12 @@ Das Script rendert prozedural:
 - Alle neuen CSS-Regeln sind auf die Aufstellungsseite begrenzt; andere Seiten und die Daten-/Filterlogik bleiben unberührt.
 
 
-## 11.23 Transfermarkt-Übersicht – kompakte zweizeilige Mobilansicht (28.11.2026)
-- Die Anpassung gilt ausschließlich bis 760 px; Desktop-Tabellenlayout bleibt unverändert.
-- Mobile Spielerzeile: Statuspunkt, Vereinslogo, Spielername und darunter Besitzer sowie Restzeit; daneben Positionslogo.
-- Rechts werden Preis, Marktwert und Punkte kompakt untereinander dargestellt.
-- Der Trend/Sparkline bleibt als zweite, schmale Zeile sichtbar und wird nicht wie zuvor auf Mobilgeräten ausgeblendet.
-- Die ursprünglichen Tabellenzellen und Sortierwerte bleiben erhalten. Ausgeblendete Desktop-Spalten werden nur visuell durch kompakte mobile Duplikate ersetzt; die Sortier- und Filterdaten bleiben im DOM.
-- Sortier-, Filter-, Besitzerlink-, Spielerprofil- und Statusfunktionen bleiben unverändert.
+## 11.23 Transfermarkt-Übersicht – eigenständige native Mobil-Tabelle (28.11.2026)
+- Die mobile Transfermarkt-Ansicht verwendet eine klar definierte Vier-Spalten-Struktur innerhalb der bestehenden HTML-Tabelle: Statuspunkt, Spieleridentität, Positionslogo und Angebotswerte.
+- Die globale mobile Tabellen-Card-Transformation wird für `.transfer-market-page #transferTable` vollständig durch native Tabellenrollen zurückgesetzt. Tabelle, Tabellenkörper, Zeilen und Zellen behalten `table`, `table-row-group`, `table-row` und `table-cell`.
+- Die Tabellenkopfzeile ist mobil ausgeblendet. `data-label`-Pseudobeschriftungen werden ausdrücklich unterdrückt; Status, Punkte, Besitzer und Restzeit erscheinen nicht als wiederholte Überschriften in jeder Zeile.
+- Spielername, Besitzer und Restzeit stehen kompakt untereinander neben dem Vereinslogo. Rechts stehen Angebotspreis, Marktwert und Punkte in einem eigenen Werteblock; das Positionslogo hat eine feste schmale Spalte.
+- Die separaten Desktop-Spalten für Punkte, Trend, Besitzer und Restzeit werden mobil ausgeblendet. Die Werte bleiben über die mobilen Duplikate sichtbar; die ursprünglichen Sortierdaten und Desktop-Spalten bleiben erhalten.
+- Der Punkteverlauf der letzten fünf Spieltage bleibt im zentralen Spieler-Overlay. Desktop-Trendspalte, Desktop-Tabellenstruktur sowie Sortier-, Filter-, Besitzerlink-, Spielerprofil- und Statuslogik werden nicht verändert.
+- Alle neuen Layout-Regeln sind auf `body.transfer-market-page` und den mobilen Breakpoint bis 760 px begrenzt.
 
-
-## 11.24 Transfermarkt Mobil – Tabellenlabels entfernen und Punkteverlauf ins Spieler-Overlay (28.11.2026)
-- Die automatisch eingeblendeten `data-label`-Überschriften werden in der mobilen Transfermarkt-Tabelle unterdrückt. Dadurch steht z. B. nicht mehr „Status“ vor dem Statuspunkt.
-- Die Punkte-Sparkline der letzten fünf Spieltage bleibt für die Desktop-Tabelle erhalten, wird aber mobil vollständig ausgeblendet, damit die Zeilen kompakt bleiben.
-- Der Punkteverlauf wird stattdessen zentral im Spieler-Overlay als eigener Abschnitt mit Balken, Spieltagsnummern und Punktwerten angezeigt.
-- Die Daten stammen aus der bestehenden Points-DB über `getPlayerSpieltagspunkte()`; der Datenabruf ist optional und darf das Öffnen des Overlays nicht verhindern.
-- Desktop-Layout und bestehende Transfer-/Sortier-/Filterlogik bleiben erhalten.
