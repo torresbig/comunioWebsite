@@ -951,3 +951,10 @@ Das Script rendert prozedural:
 - Auf Mobilgeräten bleiben vier sichtbare Zellen in einer horizontalen Zeile: Statuspunkt, Spieleridentität mit Besitzer/Owner-Balken, Positionslogo sowie Kennzahlenblock.
 - Der Kennzahlenblock zeigt Punkte grün hervorgehoben, darunter Marktwert, Note und letzte Einsätze. Die Identitätsspalte erhält den flexiblen Restplatz; die Punkte-/Positionsspalten haben feste Breiten.
 - Desktop-Spalten und bestehende Filter-, Sortier-, Auswahl- und Linklogik bleiben erhalten. Nur die mobilen Zusatzspalten werden mobil eingeblendet.
+
+
+### 11.22 Aufstellungsseite – Disclosure in Glas-Kacheln und getrennte Glasflächen (28.11.2026)
+- Die mobilen Disclosure-Schalter für Spieltag und Besitzerstatistik werden durch die vorhandene `initMobileDisclosures()`-Funktion innerhalb ihrer jeweiligen äußeren Karte eingefügt. Dafür liegt `data-mobile-disclosure` auf einem inneren Element statt auf der Karte selbst.
+- Die Filter liegen in einer eigenen Glasfläche. Der übergeordnete Bereich `.lineup-controls-shell` bleibt vollständig transparent und erzeugt keinen zusätzlichen Hintergrund, Rahmen, Schatten oder Blur-Layer.
+- Ergebnisinfo, Spielerauswahl, Vereinsnavigation und Nicht-Starter-Bereich erhalten bei Bedarf jeweils eine eigene dezente Glasfläche. Die Vereins-Spielerkarten behalten ihren bestehenden Glasstil.
+- Alle neuen CSS-Regeln sind auf die Aufstellungsseite begrenzt; andere Seiten und die Daten-/Filterlogik bleiben unberührt.
