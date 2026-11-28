@@ -57,6 +57,10 @@
     hideCommunityElement('#userFilter');
     hideCommunityElement('#owner', '.filter-field');
     hideCommunityElement('#ownerSelect', '.flex-1');
+    hideCommunityElement('#hideComputerInput', '.switch-field');
+    hideCommunityElement('#nonStarterSection');
+    const lineupSearch = document.getElementById('searchInput');
+    if (lineupSearch) lineupSearch.placeholder = 'Spieler suchen';
     hideCommunityElement('#financeTableSection');
     hideCommunityElement('#kpiTransfers', '.card');
     hideCommunityElement('#statsUserTab');
@@ -97,7 +101,7 @@
 
   // Community-Bestandteile in öffentlichen Ansichten ausblenden, auch wenn sie dynamisch gerendert werden.
   const publicStyle = document.createElement('style');
-  publicStyle.textContent = 'html[data-community-mode="off"] .elfdestages-player__owner, html[data-community-mode="off"] .player-history-transfers, html[data-community-mode="off"] .pd-club-owner, html[data-community-mode="off"] .mobile-player-owner, html[data-community-mode="off"] #spielerdb-playerTable th:last-child, html[data-community-mode="off"] #spielerdb-playerTable td:last-child, html[data-community-mode="off"] #kpiTransfers, html[data-community-mode="off"] a[href*="useruebersicht.html"], html[data-community-mode="off"] a[href*="transfers.html"], html[data-community-mode="off"] a[href*="transfermarktComunio.html"] { display:none !important; }';
+  publicStyle.textContent = 'html[data-community-mode="off"] .elfdestages-player__owner, html[data-community-mode="off"] .player-history-transfers, html[data-community-mode="off"] .pd-club-owner, html[data-community-mode="off"] .mobile-player-owner, html[data-community-mode="off"] .lineup-desktop-cell[data-label="Owner"], html[data-community-mode="off"] .lineup-mobile-owner, html[data-community-mode="off"] .owner-player-bar, html[data-community-mode="off"] #spielerdb-playerTable th:last-child, html[data-community-mode="off"] #spielerdb-playerTable td:last-child, html[data-community-mode="off"] #kpiTransfers, html[data-community-mode="off"] a[href*="useruebersicht.html"], html[data-community-mode="off"] a[href*="transfers.html"], html[data-community-mode="off"] a[href*="transfermarktComunio.html"] { display:none !important; }';
   document.head.appendChild(publicStyle);
 
   // Alle internen HTML-Links behalten die aktuelle Community-ID.
