@@ -271,6 +271,11 @@
         $('newsHistory').innerHTML = !sources.news ? '<p class="muted">Ereignisse konnten nicht geladen werden.</p>' : otherEvents.length ? otherEvents.map(item => `<div class="player-event"><strong>${esc(item.art || 'Ereignis')}</strong><small>${esc(item.date || 'Datum unbekannt')}</small><span>${esc(eventText(item))}</span></div>`).join('') : '<p class="muted">Keine weiteren Ereignisse vorhanden.</p>';
     }
 
+    /**
+     * Rendert den Positionsvergleich.
+     * Desktop behält die vollständige Tabelle; mobil wird eine eigene,
+     * zweispaltige Zeilenansicht mit gestapelten Marktwerten ausgegeben.
+     */
     function renderComparison() {
         const { player, sources, id } = model;
         const position = normalizeLineupPosition(player.data?.position);
@@ -280,27 +285,110 @@
             $('comparisonTable').innerHTML = '';
             return;
         }
+
         const pool = new Map(sources.players.playerDB.map(p => [String(p.id), p]));
-        if (sources.notInLiga) Object.entries(sources.notInLiga.db).forEach(([key, p]) => { if (!pool.has(key)) pool.set(key, p); });
-        const list = [...pool.values()].filter(p => normalizeLineupPosition(p.data?.position) === position && (comparison === 'league' || byId(p.data?.verein, clubId)) && (comparison !== 'league' || !sources.notInLiga?.db?.[String(p.id)] || byId(p.id, id)));
+        if (sources.notInLiga) Object.entries(sources.notInLiga.db).forEach(([key, p]) => {
+            if (!pool.has(key)) pool.set(key, p);
+        });
+
+        const list = [...pool.values()].filter(p =>
+            normalizeLineupPosition(p.data?.position) === position &&
+            (comparison === 'league' || byId(p.data?.verein, clubId)) &&
+            (comparison !== 'league' || !sources.notInLiga?.db?.[String(p.id)] || byId(p.id, id))
+        );
+
         const value = (p, key) => {
-            const data = p.data || {}, games = num(data.stats?.playedGames), points = num(data.punkte);
-            return ({ status: getStatusDisplayName(playerStatus(p.id)), name: p.name || '', club: sources.clubs?.find(c => byId(c.id, data.verein))?.name || '', points, games, average: decimal(data.stats?.punkteDurchschnitt), value: num(data.wert), realValue: num(data.realWert) })[key];
+            const data = p.data || {};
+            const games = num(data.stats?.playedGames);
+            const points = num(data.punkte);
+            return ({
+                status: getStatusDisplayName(playerStatus(p.id)),
+                name: p.name || '',
+                club: sources.clubs?.find(c => byId(c.id, data.verein))?.name || '',
+                points,
+                games,
+                average: decimal(data.stats?.punkteDurchschnitt),
+                value: num(data.wert),
+                realValue: num(data.realWert)
+            })[key];
         };
+
         list.sort((a, b) => {
             const av = value(a, sortField), bv = value(b, sortField);
             if (av === null || av === '') return bv === null || bv === '' ? 0 : 1;
             if (bv === null || bv === '') return -1;
             return (typeof av === 'string' ? av.localeCompare(bv, 'de') : av - bv) * sortDirection;
         });
-        $('comparisonStatus').textContent = !sources.notInLiga && comparison === 'league' ? 'Nicht-in-Liga-Status nicht verfügbar; Vergleich kann ehemalige Spieler enthalten.' : !sources.clubs ? 'Vereinsnamen konnten nicht geladen werden.' : !list.length ? 'Keine vergleichbaren Spieler vorhanden.' : `${list.length} Spieler`;
+
+        $('comparisonStatus').textContent =
+            !sources.notInLiga && comparison === 'league'
+                ? 'Nicht-in-Liga-Status nicht verfügbar; Vergleich kann ehemalige Spieler enthalten.'
+                : !sources.clubs ? 'Vereinsnamen konnten nicht geladen werden.'
+                : !list.length ? 'Keine vergleichbaren Spieler vorhanden.'
+                : `${list.length} Spieler`;
+
         const columns = [['status', 'Status'], ['name', 'Spieler'], ['club', 'Verein'], ['points', 'Punkte'], ['games', 'Einsätze'], ['average', 'Pkt. / Einsatz'], ['value', 'Marktwert'], ['realValue', 'Realer Marktwert']];
-        $('comparisonTable').innerHTML = list.length ? `<table class="table player-comparison-table"><thead><tr>${columns.map(([key, label]) => `<th aria-sort="${sortField === key ? (sortDirection === 1 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="player-sort" data-sort="${key}">${esc(label)}${sortField === key ? (sortDirection === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>${list.map(p => {
-            const status = playerStatus(p.id), statusLabel = getStatusDisplayName(status);
-            const dot = status === 'AKTIV' ? 'aktiv' : status === 'UNBEKANNT' ? 'unbekannt' : status === 'NICHT_IN_LIGA' ? 'notinliga' : status === 'AUFBAUTRAINING' || status === 'AUFBAU' ? 'aufbau' : 'verletzt';
-            const clubName = value(p, 'club');
-            return `<tr${byId(p.id, id) ? ' class="player-comparison-current"' : ''}><td data-label="Status"><span class="player-comparison-status" title="${esc(sources.injuries?.injuriedAndBannedPlayer?.[String(p.id)]?.reason || statusLabel)}"><span class="status-dot status-dot--${dot}" aria-hidden="true"></span>${esc(statusLabel)}</span></td><td data-label="Spieler"><span class="player-comparison-name"><img class="club-logo" src="logos/${esc(getLogoFileName(String(p.data?.verein || '')))}" alt="" title="${esc(display(clubName))}"><span class="player-comparison-identity"><a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(p.id)}">${esc(p.name || 'Unbekannt')}</a>${byId(p.id, id) ? ' (aktuell)' : ''}</span></span></td><td data-label="Verein">${esc(display(clubName))}</td><td data-label="Punkte">${esc(number(value(p, 'points')))}</td><td data-label="Einsätze">${esc(number(value(p, 'games')))}</td><td data-label="Pkt. / Einsatz">${esc(number(value(p, 'average')))}</td><td data-label="Marktwert" class="player-comparison-market-value">${esc(compact(value(p, 'value')))}</td><td data-label="Realer Marktwert">${esc(compact(value(p, 'realValue')))}</td></tr>`;
-        }).join('')}</tbody></table>` : '';
+        const tableHtml = list.length ? `<table class="table player-comparison-table">
+            <thead><tr>${columns.map(([key, label]) => `<th aria-sort="${sortField === key ? (sortDirection === 1 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="player-sort" data-sort="${key}">${esc(label)}${sortField === key ? (sortDirection === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead>
+            <tbody>${list.map(p => {
+                const status = playerStatus(p.id), statusLabel = getStatusDisplayName(status);
+                const dot = status === 'AKTIV' ? 'aktiv' : status === 'UNBEKANNT' ? 'unbekannt' : status === 'NICHT_IN_LIGA' ? 'notinliga' : status === 'AUFBAUTRAINING' || status === 'AUFBAU' ? 'aufbau' : 'verletzt';
+                const clubName = value(p, 'club');
+                return `<tr${byId(p.id, id) ? ' class="player-comparison-current"' : ''}>
+                    <td data-label="Status"><span class="player-comparison-status" title="${esc(sources.injuries?.injuriedAndBannedPlayer?.[String(p.id)]?.reason || statusLabel)}"><span class="status-dot status-dot--${dot}" aria-hidden="true"></span>${esc(statusLabel)}</span></td>
+                    <td data-label="Spieler"><span class="player-comparison-name"><img class="club-logo" src="logos/${esc(getLogoFileName(String(p.data?.verein || '')))}" alt="" title="${esc(display(clubName))}"><span class="player-comparison-identity"><a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(p.id)}">${esc(p.name || 'Unbekannt')}</a>${byId(p.id, id) ? ' (aktuell)' : ''}</span></span></td>
+                    <td data-label="Verein">${esc(display(clubName))}</td>
+                    <td data-label="Punkte">${esc(number(value(p, 'points')))}</td>
+                    <td data-label="Einsätze">${esc(number(value(p, 'games')))}</td>
+                    <td data-label="Pkt. / Einsatz">${esc(number(value(p, 'average')))}</td>
+                    <td data-label="Marktwert" class="player-comparison-market-value">${esc(compact(value(p, 'value')))}</td>
+                    <td data-label="Realer Marktwert">${esc(compact(value(p, 'realValue')))}</td>
+                </tr>`;
+            }).join('')}</tbody></table>` : '';
+
+        const mobileHtml = list.length ? `<div class="player-comparison-mobile">
+            <div class="player-comparison-mobile-sort" aria-label="Vergleich sortieren">
+                <span>Sortieren:</span>
+                ${[['points', 'Punkte'], ['value', 'Comunio'], ['realValue', 'Real']].map(([key, label]) =>
+                    `<button type="button" class="player-comparison-sort-chip${sortField === key ? ' is-active' : ''}" data-sort="${key}" aria-pressed="${sortField === key}">${label}${sortField === key ? (sortDirection === 1 ? ' ↑' : ' ↓') : ''}</button>`
+                ).join('')}
+            </div>
+            <div class="player-comparison-mobile-list">
+                ${list.map(p => {
+                    const status = playerStatus(p.id), statusLabel = getStatusDisplayName(status);
+                    const dot = status === 'AKTIV' ? 'aktiv' : status === 'UNBEKANNT' ? 'unbekannt' : status === 'NICHT_IN_LIGA' ? 'notinliga' : status === 'AUFBAUTRAINING' || status === 'AUFBAU' ? 'aufbau' : 'verletzt';
+                    const data = p.data || {};
+                    const currentValue = num(data.wert);
+                    const previousValue = num(data.lastWert);
+                    const trend = currentValue === null || previousValue === null ? '' : currentValue > previousValue ? 'up' : currentValue < previousValue ? 'down' : 'eq';
+                    const trendIcon = trend === 'up' ? '▲' : trend === 'down' ? '▼' : trend === 'eq' ? '●' : '';
+                    const trendLabel = trend === 'up' ? 'Marktwert gestiegen' : trend === 'down' ? 'Marktwert gefallen' : trend === 'eq' ? 'Marktwert unverändert' : 'Keine Trenddaten';
+                    const clubName = value(p, 'club');
+                    return `<article class="player-comparison-mobile-row${byId(p.id, id) ? ' is-current' : ''}">
+                        <div class="player-comparison-mobile-status" title="${esc(sources.injuries?.injuriedAndBannedPlayer?.[String(p.id)]?.reason || statusLabel)}"><span class="status-dot status-dot--${dot}" aria-hidden="true"></span></div>
+                        <div class="player-comparison-mobile-player">
+                            <img class="club-logo" src="logos/${esc(getLogoFileName(String(data.verein || '')))}" alt="" title="${esc(display(clubName))}">
+                            <div class="player-comparison-mobile-identity">
+                                <a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(p.id)}">${esc(p.name || 'Unbekannt')}</a>
+                                <span class="player-comparison-mobile-points">${esc(number(value(p, 'points')))} Punkte</span>
+                            </div>
+                        </div>
+                        <div class="player-comparison-mobile-values">
+                            <div class="player-comparison-mobile-comunio" title="${esc(trendLabel)}">
+                                <span class="player-comparison-mobile-value-label">Comunio</span>
+                                <strong>${esc(compact(currentValue))}</strong>
+                                ${trendIcon ? `<span class="player-comparison-trend player-comparison-trend--${trend}" aria-label="${esc(trendLabel)}">${trendIcon}</span>` : ''}
+                            </div>
+                            <div class="player-comparison-mobile-real">
+                                <span>Real</span><span>${esc(compact(value(p, 'realValue')))}</span>
+                            </div>
+                        </div>
+                    </article>`;
+                }).join('')}
+            </div>
+        </div>` : '';
+
+        $('comparisonTable').innerHTML = tableHtml + mobileHtml;
     }
 
     function selectTab(tab, focus) {
