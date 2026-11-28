@@ -9469,134 +9469,169 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
 }
 
 
-/* Spieler-Dashboard: Vergleich mobil als kompakte, native Tabelle.
-   Die Desktop-Spalten bleiben vollständig erhalten; Zusatzinfos wandern
-   mobil in die Spieler- bzw. Marktwertzelle statt in Karten-Blöcke. */
+/* Spieler-Dashboard: eigenständiges Mobile-Layout für den Positionsvergleich.
+   Die Desktop-Tabelle bleibt vollständig erhalten und wird mobil ersetzt. */
 @media (max-width: 760px) {
-  .player-dashboard #comparisonTable {
-    min-width: 0;
-    overflow-x: visible;
-  }
-
   .player-dashboard #comparisonTable .player-comparison-table {
-    display: table !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    table-layout: fixed;
-    border-collapse: collapse;
+    display: none !important;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table thead {
-    display: table-header-group !important;
+  .player-dashboard #comparisonTable .player-comparison-mobile {
+    display: block;
+    width: 100%;
+    min-width: 0;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table thead tr {
-    display: table-row !important;
+  .player-dashboard #comparisonTable .player-comparison-mobile-sort {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 10px;
+    color: var(--muted);
+    font-size: var(--fs-xs);
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table tbody {
-    display: table-row-group !important;
+  .player-dashboard #comparisonTable .player-comparison-sort-chip {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card-2);
+    color: var(--ink-2);
+    padding: 5px 9px;
+    font: inherit;
+    font-size: var(--fs-xs);
+    white-space: nowrap;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table tbody tr {
-    display: table-row !important;
-    padding: 0;
+  .player-dashboard #comparisonTable .player-comparison-sort-chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-row {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) minmax(112px, auto);
+    align-items: center;
+    column-gap: 8px;
+    min-width: 0;
+    padding: 10px 2px;
     border-bottom: 1px solid var(--line);
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td) {
-    display: table-cell !important;
-    min-width: 0 !important;
-    padding: 8px 5px !important;
-    vertical-align: middle;
-    overflow-wrap: normal;
+  .player-dashboard #comparisonTable .player-comparison-mobile-row.is-current {
+    background: var(--accent-soft);
+    border-radius: 8px;
+    padding-left: 6px;
+    padding-right: 6px;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table th {
-    font-size: 10px;
-    white-space: normal;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-table td[data-label]::before {
-    content: none !important;
-    display: none !important;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(1),
-  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(1) {
-    width: 28px;
-    text-align: center;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(2),
-  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(2) {
-    width: auto;
-    text-align: left;
-  }
-
-  /* Die drei fachlich wichtigen Vergleichswerte explizit sichtbar halten.
-     Ältere globale Mobile-Regeln blenden einzelne Tabellenspalten aus. */
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(4), :nth-child(7), :nth-child(8)) {
-    display: table-cell !important;
-    text-align: right !important;
-    white-space: nowrap !important;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):nth-child(4) {
-    width: 48px !important;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(7), :nth-child(8)) {
-    width: 82px !important;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6)) {
-    display: none !important;
-  }
-
-  .player-dashboard #comparisonTable .player-comparison-name {
+  .player-dashboard #comparisonTable .player-comparison-mobile-status {
     display: flex;
-    min-width: 0;
-    gap: 6px;
-    white-space: normal;
+    align-items: center;
+    justify-content: center;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-name .club-logo {
-    width: 23px;
-    height: 23px;
+  .player-dashboard #comparisonTable .player-comparison-mobile-status .status-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-player {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-player .club-logo {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
     object-fit: contain;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-identity {
-    display: block;
+  .player-dashboard #comparisonTable .player-comparison-mobile-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
     min-width: 0;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-real-value {
+  .player-dashboard #comparisonTable .player-comparison-mobile-identity > a {
     display: block;
-    margin-top: 3px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-sm);
+    line-height: 1.25;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-points {
     color: var(--muted);
     font-size: 10px;
     line-height: 1.2;
-    white-space: normal;
+    white-space: nowrap;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-status {
-    display: inline-flex;
+  .player-dashboard #comparisonTable .player-comparison-mobile-values {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     justify-content: center;
-    width: 100%;
-    font-size: 0;
+    gap: 3px;
+    min-width: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-status .status-dot {
-    width: 9px;
-    height: 9px;
+  .player-dashboard #comparisonTable .player-comparison-mobile-comunio {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 5px;
+    max-width: 100%;
+    white-space: nowrap;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-market-value {
-    font-size: var(--fs-xs);
+  .player-dashboard #comparisonTable .player-comparison-mobile-value-label {
+    color: var(--muted);
+    font-size: 9px;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-comunio strong {
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: 800;
     line-height: 1.2;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-trend {
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .player-dashboard #comparisonTable .player-comparison-trend--up { color: var(--good); }
+  .player-dashboard #comparisonTable .player-comparison-trend--down { color: var(--bad); }
+  .player-dashboard #comparisonTable .player-comparison-trend--eq { color: var(--muted); }
+
+  .player-dashboard #comparisonTable .player-comparison-mobile-real {
+    display: flex;
+    justify-content: flex-end;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 }
