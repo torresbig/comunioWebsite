@@ -9534,21 +9534,23 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     text-align: left;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(5),
-  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(5) {
+  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(4),
+  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(4) {
     width: 48px;
     text-align: right;
     white-space: nowrap;
   }
 
+  .player-dashboard #comparisonTable .player-comparison-table th:nth-child(7),
+  .player-dashboard #comparisonTable .player-comparison-table td:nth-child(7),
   .player-dashboard #comparisonTable .player-comparison-table th:nth-child(8),
   .player-dashboard #comparisonTable .player-comparison-table td:nth-child(8) {
-    width: 86px;
+    width: 82px;
     text-align: right;
     white-space: nowrap;
   }
 
-  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(6), :nth-child(7), :nth-child(9)) {
+  .player-dashboard #comparisonTable .player-comparison-table :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(9)) {
     display: none !important;
   }
 
