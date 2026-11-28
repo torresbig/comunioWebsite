@@ -8706,3 +8706,29 @@ img.recommendation-position-logo {
   .player-detail-layer .pd-chart-card__head { align-items:center; }
   .player-detail-layer .pd-chart-period-btn { padding:6px 9px; }
 }
+
+/* Voraussichtliche Aufstellungen: kompakter Vereinskopf und PlayerDB-artige Spielerzeilen */
+.lineup-club-header{display:flex;align-items:center;gap:var(--space-3)}
+.lineup-club-name{font-size:var(--fs-lg);line-height:1.2}
+.lineup-player-cell{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.lineup-player-main{display:inline-flex;align-items:center;gap:var(--space-2);min-width:0}
+.lineup-player-sub{display:none;color:var(--muted);font-size:var(--fs-xs);line-height:1.25}
+.lineup-status-cell{width:30px;text-align:center!important}
+.lineup-status-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--out);box-shadow:0 0 0 3px color-mix(in srgb,var(--out) 15%,transparent);vertical-align:middle}
+.lineup-status-dot.status-aktiv{background:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.lineup-status-dot.status-verletzt,.lineup-status-dot.status-gesperrt{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.lineup-status-dot.status-reha{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.lineup-status-dot.status-nichtliga{background:var(--out);box-shadow:0 0 0 3px color-mix(in srgb,var(--out) 15%,transparent)}
+@media(max-width:760px){
+ .lineup-club-header{gap:var(--space-3);margin-bottom:var(--space-2);padding-bottom:var(--space-2)}
+ .lineup-club-logo{width:36px;height:36px}.lineup-club-name{font-size:var(--fs-lg)}.lineup-club-body{padding:0}
+ .lineup-table{display:block;width:100%}.lineup-table thead{display:none}.lineup-table tbody{display:flex;flex-direction:column;gap:6px}
+ .lineup-table tr{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;grid-template-areas:'status player player player' 'status form value points' 'status owner owner owner';align-items:center;gap:5px 8px;padding:10px 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card-2)}
+ .lineup-table td{display:block;min-width:0;padding:0;border:0;font-size:var(--fs-sm)}
+ .lineup-table .lineup-status-cell{grid-area:status;width:auto;align-self:stretch;display:flex;justify-content:center;align-items:flex-start;padding-top:5px}
+ .lineup-table .col-pos,.lineup-table .lineup-note-cell{display:none}.lineup-table .lineup-player-column{grid-area:player}.lineup-table .lineup-player-sub{display:block}
+ .lineup-table td[data-label='Letzte Einsätze']{grid-area:form}
+ .lineup-table td[data-label='Letzte Einsätze']::before,.lineup-table td[data-label='Marktwert']::before,.lineup-table td[data-label='Punkte']::before,.lineup-table td[data-label='Owner']::before{content:attr(data-label) ': ';color:var(--muted);font-size:var(--fs-2xs);font-weight:600}
+ .lineup-table td[data-label='Marktwert']{grid-area:value;text-align:right;white-space:nowrap}.lineup-table td[data-label='Punkte']{grid-area:points;text-align:right;white-space:nowrap}
+ .lineup-table td[data-label='Owner']{grid-area:owner;padding-top:3px}.lineup-table .owner-cell{display:flex;align-items:center;gap:var(--space-2)}.lineup-table .owner-player-bar{width:52px;max-width:18vw}.lineup-table .recent-form{display:inline-flex;gap:2px}
+}
