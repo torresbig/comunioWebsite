@@ -80,15 +80,20 @@ function renderTable(players) {
                 ${logoHtml}
                 <div style="min-width: 0;">
                     <div class="player-name-text" style="font-size: var(--fs-md); font-weight: 700;">${playerNameHtml}</div>
-                    <div class="mobile-player-club">${localEscapeHtmlTable(clubName)}</div>
+                    <div class="mobile-player-owner">${localEscapeHtmlTable(owner)}</div>
                 </div>
             </div>
         </td>
         <td data-sort="${position}" style="width: 65px; text-align: center;">${positionHtml}</td>
-        <td data-sort="${points}" style="width: 65px; text-align: center;">${points}</td>
+        <td data-sort="${points}" class="points-sort-cell" style="width: 65px; text-align: center;">${points}</td>
         <td class="sparkline-cell" data-player-id="${player.id}" style="width: 200px; text-align: center; padding-top: 6px;"></td>
-        <td data-sort="${marketValueSort}" style="width: 150px; text-align: right; white-space: nowrap;">${marketValue}</td>
-        <td data-sort="${owner}" style="text-align: center;">${owner}</td>
+        <td data-sort="${marketValueSort}" class="market-value-cell" style="width: 150px; text-align: right; white-space: nowrap;">
+            <div class="mobile-player-metrics">
+                <span class="mobile-player-points">${points} <small>Pkt.</small></span>
+                <span class="mobile-player-market-value">${marketValue}</span>
+            </div>
+        </td>
+        <td data-sort="${owner}" class="owner-sort-cell" style="text-align: center;">${owner}</td>
         `;
         tableBody.appendChild(row);
     });
