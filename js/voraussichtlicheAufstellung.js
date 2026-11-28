@@ -873,23 +873,13 @@ function renderClubCard(club) {
   card.className = 'lineup-club-card';
   card.setAttribute('data-club-id', club.clubId);
 
-  // Balken: 11 Spieler = 100%, niedrigere Werte anteilig
-  const playerCount = club.players.length;
-  const barPercent = Math.min(100, Math.round((playerCount / 11) * 100));
-
+  // Vereinskopf kompakt: Logo und Vereinsname stehen direkt nebeneinander.
   const header = document.createElement('div');
   header.className = 'lineup-club-header';
   header.innerHTML = `
       <img src="logos/${getLogoFileName(club.clubId)}" class="lineup-club-logo"
            alt="${escapeHtml(club.clubName)}" title="${escapeHtml(club.clubName)}">
-      <div class="lineup-club-info">
-        <span class="lineup-club-name">${escapeHtml(club.clubName)}</span>
-        <div class="lineup-club-bar" title="${playerCount} von 11 Spielern">
-          <div class="lineup-club-bar-fill" style="width: ${barPercent}%;"></div>
-        </div>
-        <span class="lineup-club-count">${playerCount} / 11</span>
-      </div>`;
-
+      <span class="lineup-club-name">${escapeHtml(club.clubName)}</span>`;
   const body = document.createElement('div');
   body.className = 'lineup-club-body';
   const table = document.createElement('table');
@@ -951,18 +941,21 @@ function renderPlayerRow(player) {
     </div>`;
 
   row.innerHTML = `
+    <td class="lineup-status-cell" data-label="Status">
+      <span class="lineup-status-dot ${player.statusClass}" role="img"
+            aria-label="${escapeHtml(player.statusTooltip)}" title="${escapeHtml(player.statusTooltip)}"></span>
+    </td>
     <td class="col-pos" data-label="Pos.">
       <img src="logos/${getLogoPositionFilename(player.position)}" class="pos-logo"
-           width="16" height="16"
-           alt="${escapeHtml(player.position)}" title="${escapeHtml(player.position)}">
+           width="16" height="16" alt="${escapeHtml(player.position)}" title="${escapeHtml(player.position)}">
     </td>
-    <td data-label="Spieler">
-      <span class="lineup-player-cell">${playerLinkHtml}${ligainsiderHtml}</span>
+    <td class="lineup-player-column" data-label="Spieler">
+      <span class="lineup-player-cell">
+        <span class="lineup-player-main">${playerLinkHtml}${ligainsiderHtml}</span>
+        <span class="lineup-player-sub">${escapeHtml(player.position)} · Note ${player.noteRaw ? escapeHtml(player.noteRaw) : '–'}</span>
+      </span>
     </td>
-    <td class="status-cell ${player.statusClass}" data-label="Status">
-      <span title="${escapeHtml(player.statusTooltip)}">${getStatusIndicator(player.status)}</span>
-    </td>
-    <td data-label="Note">${noteHtml}</td>
+    <td class="lineup-note-cell" data-label="Note">${noteHtml}</td>
     <td data-label="Letzte Einsätze">${renderRecentForm(player.recentForm)}</td>
     <td class="market-value" data-label="Marktwert">${player.marketValueHtml}</td>
     <td class="points-cell" data-label="Punkte">${player.points}</td>
