@@ -8024,6 +8024,9 @@ img.recommendation-position-logo {
 
 
 
+/* Hidden on desktop; shown as the second line of the player name on mobile. */
+.mobile-player-club { display: none; }
+
 /* Player DB mobile table: two-line player rows with owner visible.
    Desktop table layout and sorting data attributes stay unchanged. */
 @media (max-width: 760px) {
