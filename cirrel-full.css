@@ -8185,3 +8185,90 @@ img.recommendation-position-logo {
     display: none !important;
   }
 }
+
+
+/* ==========================================================================
+   USERÜBERSICHT — aufgeräumte KPI-Gruppen (Desktop + Mobile)
+   Finanz-KPIs werden nur durch userInfo.js bei gültigem Zugriff gerendert.
+   ========================================================================== */
+.user-overview-page #userInfo .user-kpi-area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.user-overview-page #userInfo .user-kpi-section {
+  min-width: 0;
+}
+.user-overview-page #userInfo .user-kpi-section-title {
+  margin: 0 0 7px;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.user-overview-page #userInfo .user-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.user-overview-page #userInfo .user-kpi-grid > .user-tile {
+  min-width: 0;
+  min-height: 66px;
+  padding: 10px 12px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.user-overview-page #userInfo .user-tile-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.user-overview-page #userInfo .user-tile-value {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-size: clamp(13px, 1.15vw, 16px);
+}
+.user-overview-page #userInfo .user-tile-total {
+  border-color: var(--line-2);
+  background: var(--glass-hi);
+}
+.user-overview-page #userInfo .user-tile-sub {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .user-overview-page #userInfo .user-kpi-area {
+    gap: 12px;
+  }
+  .user-overview-page #userInfo .user-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .user-overview-page #userInfo .user-kpi-grid > .user-tile {
+    min-height: 62px;
+    padding: 8px 9px !important;
+  }
+  .user-overview-page #userInfo .user-tile-label {
+    font-size: 9px !important;
+    white-space: normal !important;
+    overflow: visible;
+  }
+  .user-overview-page #userInfo .user-tile-value {
+    font-size: 13px !important;
+    white-space: normal !important;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-align: left !important;
+  }
+  .user-overview-page #userInfo .user-sparkline-section {
+    display: none;
+  }
+}
