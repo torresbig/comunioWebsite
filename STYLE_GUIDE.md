@@ -958,3 +958,12 @@ Das Script rendert prozedural:
 - Die Filter liegen in einer eigenen Glasfläche. Der übergeordnete Bereich `.lineup-controls-shell` bleibt vollständig transparent und erzeugt keinen zusätzlichen Hintergrund, Rahmen, Schatten oder Blur-Layer.
 - Ergebnisinfo, Spielerauswahl, Vereinsnavigation und Nicht-Starter-Bereich erhalten bei Bedarf jeweils eine eigene dezente Glasfläche. Die Vereins-Spielerkarten behalten ihren bestehenden Glasstil.
 - Alle neuen CSS-Regeln sind auf die Aufstellungsseite begrenzt; andere Seiten und die Daten-/Filterlogik bleiben unberührt.
+
+
+## 11.23 Transfermarkt-Übersicht – kompakte zweizeilige Mobilansicht (28.11.2026)
+- Die Anpassung gilt ausschließlich bis 760 px; Desktop-Tabellenlayout bleibt unverändert.
+- Mobile Spielerzeile: Statuspunkt, Vereinslogo, Spielername und darunter Besitzer sowie Restzeit; daneben Positionslogo.
+- Rechts werden Preis, Marktwert und Punkte kompakt untereinander dargestellt.
+- Der Trend/Sparkline bleibt als zweite, schmale Zeile sichtbar und wird nicht wie zuvor auf Mobilgeräten ausgeblendet.
+- Die ursprünglichen Tabellenzellen und Sortierwerte bleiben erhalten. Ausgeblendete Desktop-Spalten werden nur visuell durch kompakte mobile Duplikate ersetzt; die Sortier- und Filterdaten bleiben im DOM.
+- Sortier-, Filter-, Besitzerlink-, Spielerprofil- und Statusfunktionen bleiben unverändert.
