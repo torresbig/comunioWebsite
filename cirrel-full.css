@@ -9094,3 +9094,24 @@ body:has(#lineupList) #nonStarterSection > .card {
 .pd-points-value { fill: var(--ink); font-size: 10px; font-weight: 700; font-family: Urbanist, sans-serif; }
 .pd-points-foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; color: var(--muted); font-size: var(--fs-xs); }
 .pd-points-foot strong { color: var(--ink); font-weight: 700; }
+
+
+/* Korrigiertes Mobile-Raster nach Erhalt der Desktop-Trendspalte:
+   Der Trend bleibt auf Desktop verfügbar, wird mobil vollständig ausgeblendet. */
+@media (max-width: 760px) {
+  .transfer-market-page #transferTable tbody tr {
+    grid-template-columns: 13px minmax(0, 1fr) 30px 88px !important;
+    grid-template-areas: "status identity position price" !important;
+    row-gap: 0 !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(4),
+  .transfer-market-page #transferTable tbody td:nth-child(5),
+  .transfer-market-page #transferTable tbody td:nth-child(7),
+  .transfer-market-page #transferTable tbody td:nth-child(8) {
+    display: none !important;
+  }
+  .transfer-market-page #transferTable tbody td:nth-child(6) {
+    display: flex !important;
+    grid-area: price !important;
+  }
+}
