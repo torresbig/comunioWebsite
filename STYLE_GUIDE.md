@@ -929,3 +929,10 @@ Das Script rendert prozedural:
 - Die Anpassungen sind auf die lineup-Komponenten der Seite „Voraussichtliche Aufstellungen“ begrenzt.
 
 - Mobile-Korrektur: Spielername erhält in der Aufstellungszeile eine eigene, volle Textspalte. Die Statusspalte bleibt schmal; die Zusatzwerte werden darunter angeordnet, damit Namen nicht buchstabenweise umbrechen.
+
+
+### 11.19 Mobile-Aufstellung – Tabellenlayout final eingegrenzt (28.11.2026)
+- Die mobile Tabellenkarten-Darstellung der voraussichtlichen Aufstellungen ist ausschließlich über `body:has(#lineupList)` gekapselt. Regeln für andere Seiten und die Userübersicht werden nicht mitverändert.
+- Jede Spielerzeile verwendet ein festes zweispaltiges Grid: links der Statuspunkt, rechts die volle verfügbare Breite für den Spielernamen. Die Zeile ist als vollbreiter Flex-Eintrag im Tabellen-Body fixiert, damit sie nicht auf ihre minimale Inhaltsbreite zusammenschrumpft.
+- Der Spielerlink erzwingt normalen Wortumbruch statt Buchstabenumbruch. Position/Note bleiben in einer zweiten Identitätszeile; weitere vorhandene Werte stehen in kompakten Folgezeilen.
+- Desktop bleibt unverändert.
