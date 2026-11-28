@@ -19,8 +19,6 @@
     let dataPromise = null;
     let marketValuesPromise = null;
     let marketValuesCache = null;
-    let marketValuesCache = null;
-    let marketValuesPromise = null;
     let previousFocus = null;
 
     // DOM-Elemente (werden in initPlayerOverlay gesetzt)
@@ -247,37 +245,6 @@
         return (mapping[clubId] || "unbestimmt") + ".png";
     }
 
-    /** Lädt die Marktwerthistorie einmalig und hält sie für weitere Overlay-Aufrufe im Cache. */
-    async function loadMarketValuesForOverlay() {
-        if (marketValuesCache) return marketValuesCache;
-        if (!marketValuesPromise) {
-            marketValuesPromise = (async () => {
-                const response = await fetch(DATA_URLS.marktwerte);
-                if (!response.ok) throw new Error(`Marktwerthistorie HTTP ${response.status}`);
-                const data = await response.json();
-                marketValuesCache = Array.isArray(data) ? data : (Array.isArray(data.marktwerte) ? data.marktwerte : []);
-                return marketValuesCache;
-            })();
-        }
-        try { return await marketValuesPromise; }
-        finally { marketValuesPromise = null; }
-    }
-
-    /** Rendert bis zu 30 zuletzt gespeicherte Marktwerte als SVG-Liniendiagramm. */
-    function renderMarketValueChart(player) {
-        const entry = (marketValuesCache || []).find(item => String(item.id ?? item.playerId ?? item.comunioPlayerId) === String(player.id));
-        const points = (entry?.data?.normal || []).map(item => ({ date: String(item.date || ''), value: Number(item.wert) })).filter(item => Number.isFinite(item.value));
-        if (points.length < 2) return '<div class="pd-group pd-market-chart-group"><div class="pd-group-title">Marktwertentwicklung</div><div class="pd-chart-empty">Keine Marktwertdaten verfügbar.</div></div>';
-        const visible = points.slice(-30), width = 320, height = 118, padX = 12, padY = 12;
-        const values = visible.map(item => item.value), min = Math.min(...values), max = Math.max(...values);
-        const range = Math.max(max - min, Math.max(Math.abs(max) * 0.04, 1)), low = min - range * 0.08, high = max + range * 0.08;
-        const coords = visible.map((item, index) => ({ x: padX + index / (visible.length - 1) * (width - padX * 2), y: height - padY - ((item.value - low) / (high - low)) * (height - padY * 2) }));
-        const line = coords.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-        const area = `${padX},${height - padY} ${line} ${width - padX},${height - padY}`;
-        const stroke = values[values.length - 1] >= values[0] ? '#30d1a0' : '#ff6b78';
-        const last = coords[coords.length - 1], firstDate = escapeHtml(visible[0].date), lastDate = escapeHtml(visible[visible.length - 1].date);
-        return `<div class="pd-group pd-market-chart-group"><div class="pd-market-chart-head"><div class="pd-group-title">Marktwertentwicklung</div><span class="pd-market-chart-current">${formatEuroShort(values[values.length - 1])}</span></div><div class="pd-market-chart-plot"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Marktwertentwicklung der letzten bis zu 30 Messpunkte" preserveAspectRatio="none"><defs><linearGradient id="pdMarketArea-${escapeHtml(player.id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${stroke}" stop-opacity=".28"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs><path d="M ${area.replace(/ /g, ' L ')} Z" fill="url(#pdMarketArea-${escapeHtml(player.id)})"/><line x1="${padX}" y1="${height * .33}" x2="${width - padX}" y2="${height * .33}" class="pd-chart-grid"/><line x1="${padX}" y1="${height * .66}" x2="${width - padX}" y2="${height * .66}" class="pd-chart-grid"/><polyline points="${line}" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4" fill="${stroke}" stroke="rgba(255,255,255,.9)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div><div class="pd-market-chart-dates"><span>${firstDate}</span><span>${lastDate}</span></div><div class="pd-market-chart-note">Letzte ${visible.length} gespeicherte Werte</div></div>`;
-    }
     // Spieler-Detail-Modell bauen
     function buildPlayerDetailModel(player) {
         const data = player.data || {};
@@ -370,7 +337,7 @@
         return {
             status, clubName, logoFile, positionBadge, statusClass, seasonTiles,
             marketTiles, infoTiles, effizienzTiles, linksHtml,
-            sparklineHtml: '', chartsHtml: renderMarketValueChart(player), hintsHtml,
+            sparklineHtml: '', chartsHtml: '', hintsHtml,
             wert, wertDelta, trend, owner
         };
     }
