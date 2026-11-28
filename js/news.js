@@ -359,6 +359,7 @@ function applyAllFilters() {
         }
     }
     renderNewsDayList();
+    renderMobileNewsFeed();
     // falls aktuell gewählter Tag noch da ist, Detail neu rendern
     if (selectedDay) {
         const stillThere = filteredNewsDays.find(d => d.date === selectedDay.date);
@@ -507,6 +508,7 @@ async function initNewsPage() {
 
         setupNewsFilters();
         renderNewsDayList();
+        renderMobileNewsFeed();
 
         if (window.innerWidth > 760 && filteredNewsDays.length > 0) {
             selectNewsDay(filteredNewsDays[0].date);
@@ -610,6 +612,28 @@ function renderNewsDayList() {
     }).join('');
 }
 
+/**
+ * Rendert auf Mobilgeräten alle gefilterten News-Tage fortlaufend.
+ * Die Desktop-Tagesliste und der separate Detailbereich bleiben unverändert.
+ */
+function renderMobileNewsFeed() {
+    const feed = document.getElementById('mobileNewsFeed');
+    if (!feed || window.innerWidth > 760) return;
+
+    feed.replaceChildren();
+    if (filteredNewsDays.length === 0) {
+        feed.innerHTML = '<div class="mobile-news-empty">Keine News gefunden.</div>';
+        return;
+    }
+
+    filteredNewsDays.forEach(day => {
+        const dayCard = document.createElement('section');
+        dayCard.className = 'mobile-news-day';
+        feed.appendChild(dayCard);
+        renderNewsDetail(day, dayCard);
+    });
+}
+
 function selectNewsDay(date, scrollToDetail = false) {
     // in gefilterter Liste suchen, sonst in original
     let day = filteredNewsDays.find(d => d.date === date) || allNewsDays.find(d => d.date === date);
@@ -633,8 +657,8 @@ function selectNewsDay(date, scrollToDetail = false) {
     }
 }
 
-async function renderNewsDetail(day) {
-    const detailDiv = document.getElementById('newsDetail');
+async function renderNewsDetail(day, targetElement = null) {
+    const detailDiv = targetElement || document.getElementById('newsDetail');
     if (!detailDiv) return;
 
     let html = `
