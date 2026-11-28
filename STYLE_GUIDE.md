@@ -907,3 +907,10 @@ Das Script rendert prozedural:
 - Auf Mobilgeräten werden zwei Spalten, auf breiteren Ansichten drei Spalten verwendet.
 - Marktwertverlauf/Sparkline und redundante Zusatzkennzahlen werden im Schnellüberblick ausgeblendet; ausführliche Statistiken bleiben auf der Spielerseite.
 - Das seitlich einfahrende Overlay bleibt erhalten; mobil nutzt das Panel die volle Bildschirmhöhe.
+
+
+### 11.16 Spieler-Overlay – Marktwertverlauf und Glasoptik (28.11.2026)
+- Das Overlay ergänzt den Schnellüberblick um einen SVG-Liniengraphen aus `MarktwerteJson.txt` (Datenfeld `data.normal`). Die Historie wird einmalig geladen und zwischengespeichert; fehlende Verlaufsdaten beeinträchtigen die übrigen Spielerdaten nicht.
+- Die Positionsanzeige verwendet das vorhandene Positionslogo aus `logos/` statt einer ausgeschriebenen Positionsbezeichnung. Der Besitzer wird nur noch als Name angezeigt.
+- Kopf, Marktwertbereich, Diagramm, Datengruppen und Footer verwenden transparente Glasflächen, Blur, feine Lichtkanten und stärker abgerundete Ecken.
+- Das Layout bleibt auf Desktop ein seitliches Panel und nutzt auf Smartphones die volle Bildschirmhöhe. Die eigenständige `player.html` bleibt unverändert.
