@@ -58,8 +58,8 @@ async function loadData() {
     fetchJSON(DATA_URLS.possibleLineups),
     fetchJSON(DATA_URLS.clubs),
     fetchJSON(DATA_URLS.players),
-    fetchJSON(DATA_URLS.users),
-    fetchJSON(DATA_URLS.playerToUser),
+    IS_COMMUNITY_MODE ? fetchJSON(DATA_URLS.users) : Promise.resolve([]),
+    IS_COMMUNITY_MODE ? fetchJSON(DATA_URLS.playerToUser) : Promise.resolve([]),
     loadClubMappingSafe(),
     // Status-Spalte: NotInLigaDB vor InjuriesDB (Helfer aus js/utils.js)
     loadNotInLigaMap(),
