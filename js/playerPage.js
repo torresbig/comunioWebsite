@@ -144,7 +144,6 @@
         const delta = current !== null && previous !== null ? current - previous : null;
         $('playerName').textContent = player.name || `Spieler ${id}`;
         document.title = `${player.name || 'Spieler'} – Comunio Ultra`;
-        $('playerId').textContent = `· ID ${id}`;
         $('playerLogo').src = `logos/${getLogoFileName(String(data.verein || ''))}`;
         $('playerLogo').alt = club?.name ? `Logo ${club.name}` : '';
         $('playerMeta').innerHTML = `<span class="player-position">${positionLogo(data.position)}</span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>Besitzer: ${owner(sources, id)}</span>` : ''}`;
