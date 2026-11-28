@@ -1,6 +1,7 @@
 // transferTable.js
 
 document.addEventListener("DOMContentLoaded", async () => {
+    if (!IS_COMMUNITY_MODE) return;
     // --- Datenquellen wie config.js
 
 
