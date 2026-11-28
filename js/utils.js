@@ -341,7 +341,12 @@ function getUseruebersichtUrl(username) {
   }
   const currentParams = new URLSearchParams(window.location.search);
   const withMenue = currentParams.get('withMenue') !== 'false';
-  return `${baseUrl}?username=${encodeURIComponent(firstName)}&withMenue=${withMenue}`;
+  const target = new URL(baseUrl, window.location.href);
+  target.searchParams.set('username', firstName);
+  target.searchParams.set('withMenue', String(withMenue));
+  if (typeof COMMUNITY_ID !== 'undefined' && COMMUNITY_ID) target.searchParams.set('communityId', COMMUNITY_ID);
+  if (currentParams.has('access')) target.searchParams.set('access', currentParams.get('access'));
+  return target.href;
 }
 
 /**
