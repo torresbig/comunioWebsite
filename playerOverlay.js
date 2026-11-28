@@ -114,8 +114,10 @@
                 return response.json();
             };
             const [playersData, clubsData, ownersData, usersData, injuriesData, notInLigaData] = await Promise.all([
-                load(DATA_URLS.players), load(DATA_URLS.clubs), load(DATA_URLS.playerToUser),
-                load(DATA_URLS.users), load(DATA_URLS.injuries), load(DATA_URLS.notInLiga)
+                load(DATA_URLS.players), load(DATA_URLS.clubs),
+                IS_COMMUNITY_MODE ? load(DATA_URLS.playerToUser) : Promise.resolve([]),
+                IS_COMMUNITY_MODE ? load(DATA_URLS.users) : Promise.resolve([]),
+                load(DATA_URLS.injuries), load(DATA_URLS.notInLiga)
             ]);
             if (!Array.isArray(playersData.playerDB) || !Array.isArray(ownersData) || !Array.isArray(usersData)) {
                 throw new Error('Unerwartetes Datenformat');
