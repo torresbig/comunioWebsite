@@ -861,3 +861,10 @@ Das Script rendert prozedural:
 - Die ursprünglichen Tabellenzellen für Punkte und Besitzer bleiben als Sortierdaten erhalten, werden aber mobil ausgeblendet. Besitzerfilter und Besitzer-Sortierung basieren weiterhin auf den unveränderten Daten in `ownersMap` bzw. `data-sort`.
 - Trend-/Sparkline-Spalte wird nur in der mobilen Darstellung ausgeblendet. Desktop-Markup, Desktop-CSS und die vorhandene Filterlogik bleiben erhalten.
 - Keine mobilen CSS-Regeln mit mehrzeiligem Grid für Tabellenzellen verwenden: Nur Spielername und Besitzer bilden zwei Textzeilen innerhalb der Identitätsspalte.
+
+
+### 5.8 Marktwert-Trend und mobile Kennzahlen
+- Marktwertänderungen verwenden projektweit dezente reine Zeichen: grüner Aufwärtspfeil, roter Abwärtspfeil und grauer Punkt bei unverändertem Wert. Keine gefüllten Badge-Kacheln oder großen Dreiecke.
+- Die Darstellung wird zentral über `unicodeTrend()` in `js/utils.js` und `.trend-mini` in `cirrel-full.css` gesteuert; sie gilt auf Desktop und Mobile.
+- In der mobilen Spielerdatenbank bleibt die Spieler-/Besitzer-Spalte flexibel und erhält Ellipsis bei langen Besitzernamen. Der Abstand zur Positionsspalte ist klein und die Position sitzt fest in ihrer eigenen Grid-Spalte.
+- Punkte werden mittig über dem rechtsbündigen Marktwert ausgerichtet. Beide Werte bleiben im selben Kennzahlenblock und in derselben Spielerzeile.
