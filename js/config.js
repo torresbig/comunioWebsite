@@ -8,7 +8,7 @@ const GITHUB_REPO_WEB = "comunioWebsite";
 
 // Community-Kontext: Ohne gültige numerische ID läuft die Website öffentlich.
 const communityParam = new URLSearchParams(window.location.search).get("communityId");
-const COMMUNITY_ID = communityParam && /^\\d+$/.test(communityParam) ? communityParam : null;
+const COMMUNITY_ID = communityParam && /^\d+$/.test(communityParam) ? communityParam : null;
 const IS_COMMUNITY_MODE = Boolean(COMMUNITY_ID);
 
 const DATA_URLS = {
