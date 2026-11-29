@@ -9790,3 +9790,27 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     font-size: 10px;
   }
 }
+
+
+/* === Mobile-Spielersuche: Suchfeld bleibt oberhalb der Tastatur sichtbar === */
+@media (max-width: 760px) {
+  .global-search-layer {
+    /* Nicht vertikal zentrieren: die Eingabe bleibt am oberen Bildschirmrand. */
+    align-items: flex-start;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .global-search-panel {
+    /* Begrenzung an den verfügbaren mobilen Viewport anpassen. */
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .global-search-list {
+    /* Nur die Ergebnisliste scrollt, der Suchkopf bleibt sichtbar. */
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
