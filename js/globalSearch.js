@@ -3,7 +3,7 @@
  * Klick auf Lupe öffnet zentrales Overlay. Initial Top 30 Spieler nach Marktwert,
  * beim Tippen werden alle Spieler durchsucht. Klick öffnet das Spielerprofil.
  * Features:
- * - 3-stufiger DB-Schalter: Alle (Liga + Nicht in Liga), Nur Liga, Nur Nicht in Liga
+ * - 2-stufiger DB-Schalter: Standardmäßig Liga, optional Nicht in Liga
  * - Pagination: Initial 30, dann beim Scrollen/Mehr laden nachladen
  * - Zeigt Gesamtanzahl aller Spieler im Overlay
  */
@@ -16,7 +16,7 @@
     let injuriesMap = null;
     let isSearchOpen = false;
     let debounceTimer = null;
-    let currentDbMode = 'all';  // 'all', 'liga', 'notinliga'
+    let currentDbMode = 'liga'; // Standardmäßig nur Spieler aus der Liga
     let displayedCount = 30;    // Anzahl angezeigter Spieler
     const PAGE_SIZE = 30;       // Spieler pro Lade-Schritt
     let lastSearchQuery = '';   // Letzter Suchbegriff für Pagination
@@ -157,37 +157,38 @@
     }
 
     function getCurrentPlayerPool() {
-        switch (currentDbMode) {
-            case 'liga':
-                return players;
-            case 'notinliga':
-                return notInLigaPlayers;
-            case 'all':
-            default:
-                return [...players, ...notInLigaPlayers];
-        }
+        return currentDbMode === 'notinliga' ? notInLigaPlayers : players;
     }
 
     function searchPlayers(query, pool = null) {
-        const q = (query || '').toLowerCase().trim();
+        const q = (query || '').trim().toLowerCase();
         const isNumeric = /^\d+$/.test(q);
         const searchPool = pool || getCurrentPlayerPool();
-        
-        let results = searchPool.filter(p => {
+
+        // Numerische Eingaben werden als Spieler-ID interpretiert, nicht als Namenssuche.
+        // Exakte ID-Treffer stehen vor Teiltreffern (ID beginnt mit der Eingabe).
+        const results = searchPool.filter(p => {
             if (!q) return true;
-            if (isNumeric) return p.id.startsWith(q) || p.name.toLowerCase().includes(q);
+            if (isNumeric) return String(p.id).startsWith(q);
             return p.name.toLowerCase().includes(q);
         });
 
-        // Sortieren: bei leerer Query nach Marktwert, sonst nach Namens-Match
         results.sort((a, b) => {
             if (!q) return (b.value || 0) - (a.value || 0);
+            if (isNumeric) {
+                const aExact = String(a.id) === q;
+                const bExact = String(b.id) === q;
+                if (aExact !== bExact) return aExact ? -1 : 1;
+
+                const aIdStarts = String(a.id).startsWith(q);
+                const bIdStarts = String(b.id).startsWith(q);
+                if (aIdStarts !== bIdStarts) return aIdStarts ? -1 : 1;
+                return a.name.localeCompare(b.name);
+            }
+
             const aStarts = a.name.toLowerCase().startsWith(q);
             const bStarts = b.name.toLowerCase().startsWith(q);
             if (aStarts !== bStarts) return aStarts ? -1 : 1;
-            const aIdStarts = a.id.startsWith(q);
-            const bIdStarts = b.id.startsWith(q);
-            if (aIdStarts !== bIdStarts) return aIdStarts ? -1 : 1;
             return a.name.localeCompare(b.name);
         });
 
@@ -400,7 +401,7 @@
             }
         });
 
-        console.log('[globalSearch] Initialisiert mit 3-stufigem DB-Schalter und Pagination');
+        console.log('[globalSearch] Initialisiert (Standard: Liga, optional Nicht in Liga) mit Pagination');
     }
 
     window.GlobalSearch = {
