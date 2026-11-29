@@ -1025,3 +1025,9 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Auf Smartphones bleibt der Suchkopf am oberen Rand des Such-Overlays ausgerichtet; das Overlay wird nicht vertikal zentriert. So bleibt das Eingabefeld auch bei geöffneter Bildschirmtastatur sichtbar.
 - Die Ergebnisliste ist der flexible Scrollbereich innerhalb des Suchpanels. Der Suchkopf bleibt stehen; die Panelhöhe orientiert sich am dynamischen Viewport (dvh) mit vh-Fallback.
 - Die Regel gilt ausschließlich bis 760 px. Desktop-Ausrichtung und Such-/Ergebnislogik bleiben unverändert.
+
+
+### 6.1b Globale Spielersuche – Datenbankauswahl und ID-Suche
+- Standardmäßig durchsucht die globale Spielersuche ausschließlich Spieler der Liga. Die optionale Umschaltung zeigt stattdessen Spieler außerhalb der Liga; eine kombinierte Ansicht („Alle“) wird nicht angeboten.
+- Rein numerische Suchbegriffe werden als Spieler-ID interpretiert. Exakte ID-Treffer stehen vor ID-Präfixtreffern; Namensbestandteile werden bei rein numerischer Eingabe nicht durchsucht.
+- Die Suche nach Namen bleibt unverändert.
