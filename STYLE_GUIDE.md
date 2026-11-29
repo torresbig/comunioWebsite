@@ -1019,3 +1019,9 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - **Responsive Trennung:** Eine Änderung für Mobile darf Desktop nicht unbeabsichtigt verändern und umgekehrt. Gemeinsame Daten- und Funktionslogik bleibt erhalten; abweichende Darstellungen werden gezielt und nachvollziehbar gekapselt.
 - **Bestehende Funktionalität:** Layout-Optimierungen dürfen Datenquellen, Sortierung, Filter, Auswahl, Links, Berechtigungsprüfungen und sonstige bestehende Logik nicht entfernen oder verändern, sofern dies nicht ausdrücklich beauftragt wurde.
 - **Prüfung:** Nach Änderungen werden die betroffenen Dateien erneut vom Zielbranch gelesen und die relevanten Markup-/Logikpfade geprüft. Eine tatsächliche visuelle Browserprüfung wird nur behauptet, wenn sie ausgeführt wurde.
+
+
+### 6.1a Mobile-Suche und Bildschirmtastatur
+- Auf Smartphones bleibt der Suchkopf am oberen Rand des Such-Overlays ausgerichtet; das Overlay wird nicht vertikal zentriert. So bleibt das Eingabefeld auch bei geöffneter Bildschirmtastatur sichtbar.
+- Die Ergebnisliste ist der flexible Scrollbereich innerhalb des Suchpanels. Der Suchkopf bleibt stehen; die Panelhöhe orientiert sich am dynamischen Viewport (dvh) mit vh-Fallback.
+- Die Regel gilt ausschließlich bis 760 px. Desktop-Ausrichtung und Such-/Ergebnislogik bleiben unverändert.
