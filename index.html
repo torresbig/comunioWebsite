@@ -97,7 +97,7 @@
         (function () {
             const params = new URLSearchParams(window.location.search);
             const communityId = params.get('communityId');
-            if (!communityId || !/^\\d+$/.test(communityId)) return;
+            if (!communityId || !/^\d+$/.test(communityId)) return;
 
             const storageKey = 'comunio-transfer-warning-accepted:' + communityId;
             try {
