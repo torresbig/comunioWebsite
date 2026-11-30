@@ -6,8 +6,160 @@
     <title>Comunio Ultra - News</title>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="cirrel-full.css?v=20261190">
+
+    <style>
+        /* Community-Warnhinweis: ausschließlich auf der News-Startseite */
+        #communityTransferWarning {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(3, 7, 14, .82);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+        }
+        html.community-transfer-warning-required #communityTransferWarning {
+            display: flex;
+        }
+        html.community-transfer-warning-required body {
+            overflow: hidden;
+        }
+        #communityTransferWarning .ctw-panel {
+            width: min(100%, 520px);
+            padding: clamp(24px, 5vw, 36px);
+            color: #f2f5fa;
+            background: linear-gradient(145deg, rgba(28, 37, 52, .98), rgba(12, 19, 31, .98));
+            border: 1px solid rgba(255, 179, 64, .42);
+            border-radius: 20px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .48), 0 0 32px rgba(255, 149, 0, .10);
+            text-align: center;
+        }
+        #communityTransferWarning .ctw-icon {
+            display: grid;
+            place-items: center;
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 18px;
+            color: #ffb340;
+            background: rgba(255, 179, 64, .13);
+            border: 1px solid rgba(255, 179, 64, .28);
+            border-radius: 50%;
+            font-size: 30px;
+            font-weight: 700;
+        }
+        #communityTransferWarning h2 {
+            margin: 0 0 14px;
+            font-size: clamp(22px, 5vw, 27px);
+            line-height: 1.2;
+            color: #fff;
+        }
+        #communityTransferWarning p {
+            margin: 0 0 12px;
+            color: #c4ccda;
+            font-size: 15px;
+            line-height: 1.65;
+        }
+        #communityTransferWarning .ctw-emphasis {
+            color: #ffd18a;
+            font-weight: 700;
+        }
+        #communityTransferWarning button {
+            width: 100%;
+            min-height: 48px;
+            margin-top: 12px;
+            padding: 12px 18px;
+            color: #101722;
+            background: #ffb340;
+            border: 0;
+            border-radius: 10px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .18s ease, transform .18s ease;
+        }
+        #communityTransferWarning button:hover {
+            background: #ffc568;
+            transform: translateY(-1px);
+        }
+        #communityTransferWarning button:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 3px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #communityTransferWarning button { transition: none; }
+        }
+    </style>
+    <script>
+        // Die Warnung gilt nur für numerische Community-IDs und nur auf index.html.
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const communityId = params.get('communityId');
+            if (!communityId || !/^\\d+$/.test(communityId)) return;
+
+            const storageKey = 'comunio-transfer-warning-accepted:' + communityId;
+            try {
+                if (localStorage.getItem(storageKey) !== 'true') {
+                    document.documentElement.classList.add('community-transfer-warning-required');
+                }
+                window.communityTransferWarningStorageKey = storageKey;
+            } catch (error) {
+                // Falls localStorage nicht verfügbar ist, wird die Warnung trotzdem gezeigt.
+                document.documentElement.classList.add('community-transfer-warning-required');
+                window.communityTransferWarningStorageKey = null;
+            }
+        })();
+    </script>
 </head>
 <body class="app">
+
+    <section id="communityTransferWarning" role="dialog" aria-modal="true"
+             aria-labelledby="communityTransferWarningTitle"
+             aria-describedby="communityTransferWarningText">
+        <div class="ctw-panel">
+            <div class="ctw-icon" aria-hidden="true">!</div>
+            <h2 id="communityTransferWarningTitle">Wichtiger Hinweis zu den Transferdaten</h2>
+            <p id="communityTransferWarningText">
+                Die Transferdaten dieser Community sind aktuell möglicherweise
+                <span class="ctw-emphasis">fehlerhaft oder unvollständig</span>.
+                Insbesondere die angezeigten Transfers können derzeit von den tatsächlichen
+                Vorgängen abweichen.
+            </p>
+            <p>Bitte berücksichtige das bei der Nutzung der Community-Ansichten und
+                verlasse dich momentan nicht uneingeschränkt auf die Transferangaben.</p>
+            <button type="button" id="communityTransferWarningConfirm">
+                Verstanden – Website betreten
+            </button>
+        </div>
+    </section>
+    <script>
+        // Bestätigung pro Community-ID dauerhaft im Browser speichern.
+        document.addEventListener('DOMContentLoaded', function () {
+            const warning = document.getElementById('communityTransferWarning');
+            const confirmButton = document.getElementById('communityTransferWarningConfirm');
+            if (!warning || !confirmButton) return;
+
+            if (!document.documentElement.classList.contains('community-transfer-warning-required')) {
+                warning.remove();
+                return;
+            }
+
+            confirmButton.focus();
+            confirmButton.addEventListener('click', function () {
+                try {
+                    if (window.communityTransferWarningStorageKey) {
+                        localStorage.setItem(window.communityTransferWarningStorageKey, 'true');
+                    }
+                } catch (error) {
+                    console.warn('Die Bestätigung konnte nicht dauerhaft gespeichert werden.', error);
+                }
+                document.documentElement.classList.remove('community-transfer-warning-required');
+                warning.remove();
+            });
+        });
+    </script>
     <div class="bg"><i></i><i></i><i></i><i></i></div>
     <aside class="side" id="sidebar">
         <div class="side__head">
