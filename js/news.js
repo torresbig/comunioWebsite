@@ -567,14 +567,16 @@ function renderNewsDayList() {
     const listDiv = document.getElementById('newsDayList');
     if (!listDiv) return;
 
-    if (filteredNewsDays.length === 0) {
-        listDiv.innerHTML = `<div style="padding:24px; text-align:center; color:var(--muted); font-size:var(--fs-sm);">Keine News gefunden.</div>`;
-        return;
-    }
-
+    // Alte Beobachter immer lösen, auch wenn ein Filter keine Treffer liefert.
     if (desktopNewsObserver) {
         desktopNewsObserver.disconnect();
         desktopNewsObserver = null;
+    }
+    listDiv.onscroll = null;
+
+    if (filteredNewsDays.length === 0) {
+        listDiv.innerHTML = `<div style="padding:24px; text-align:center; color:var(--muted); font-size:var(--fs-sm);">Keine News gefunden.</div>`;
+        return;
     }
 
     const isDesktop = window.innerWidth > 760;
