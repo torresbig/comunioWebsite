@@ -1,0 +1,99 @@
+/**
+ * Playwright smoke/regression tests for the club overview and club detail page.
+ * Starts a local static server so all relative website assets are tested as deployed.
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const mime = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml'
+};
+
+function startServer() {
+  const server = http.createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep) && file !== root) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
+    fs.readFile(file, (error, content) => {
+      if (error) {
+        response.writeHead(404).end('Not found');
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+      response.end(content);
+    });
+  });
+  return new Promise((resolve) => server.listen(4173, '127.0.0.1', () => resolve(server)));
+}
+
+(async () => {
+  const server = await startServer();
+  const browser = await chromium.launch({ headless: true });
+  const errors = [];
+  try {
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    desktop.on('pageerror', (error) => errors.push('Desktop: ' + error.message));
+    await desktop.goto('http://127.0.0.1:4173/vereine.html', { waitUntil: 'domcontentloaded' });
+    await desktop.waitForSelector('#clubCards .club-card', { timeout: 60000 });
+    const clubCards = await desktop.locator('#clubCards .club-card').count();
+    assert.ok(clubCards >= 15, 'Expected the current Bundesliga clubs to be listed; got ' + clubCards);
+    const desktopOverflow = await desktop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(desktopOverflow, false, 'Club overview must not overflow horizontally on desktop');
+
+    const firstClub = desktop.locator('#clubCards .club-card').first();
+    const detailHref = await firstClub.getAttribute('href');
+    await firstClub.click();
+    await desktop.waitForSelector('#clubDetail:not([hidden])', { timeout: 15000 });
+    const clubName = (await desktop.locator('#clubHeroName').innerText()).trim();
+    assert.ok(clubName.length > 1, 'Club detail must show a club name');
+    await desktop.waitForFunction(() => document.querySelectorAll('#clubPlayerRows tr').length > 0, null, { timeout: 30000 });
+    const playerCount = await desktop.locator('#clubPlayerRows tr').count();
+    assert.ok(playerCount > 0, 'Club detail must show its squad');
+    await desktop.screenshot({ path: '/tmp/vereine-desktop.png', fullPage: true });
+
+    const firstPlayerName = (await desktop.locator('#clubPlayerRows tr a.club-player-link').first().innerText()).trim();
+    await desktop.locator('#playerSearch').fill(firstPlayerName);
+    assert.ok(await desktop.locator('#clubPlayerRows tr').count() >= 1, 'Player search must retain the matching player');
+
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    mobile.on('pageerror', (error) => errors.push('Mobile: ' + error.message));
+    await mobile.goto('http://127.0.0.1:4173/' + detailHref, { waitUntil: 'domcontentloaded' });
+    await mobile.waitForSelector('#clubDetail:not([hidden])', { timeout: 60000 });
+    const mobileOverflow = await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(mobileOverflow, false, 'Club detail must not overflow horizontally on mobile');
+    await mobile.screenshot({ path: '/tmp/vereine-mobile.png', fullPage: true });
+
+    await mobile.goto('http://127.0.0.1:4173/vereine.html', { waitUntil: 'domcontentloaded' });
+    await mobile.waitForSelector('#clubCards .club-card', { timeout: 60000 });
+    await mobile.locator('#mobileMenuBtn').click();
+    assert.ok(await mobile.locator('#sidebar.open').count(), 'Mobile menu button must open the sidebar');
+    assert.ok(await mobile.locator('#sidebar [data-club-navigation]').count(), 'Vereine must be available in the sidebar');
+
+    const playerDb = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    playerDb.on('pageerror', (error) => errors.push('Player DB: ' + error.message));
+    await playerDb.goto('http://127.0.0.1:4173/playerDb.html', { waitUntil: 'domcontentloaded' });
+    await playerDb.waitForSelector('img.club-logo[data-club-link="true"]', { timeout: 60000 });
+    await playerDb.locator('img.club-logo[data-club-link="true"]').first().click();
+    await playerDb.waitForURL(/vereine\.html\?clubId=/, { timeout: 15000 });
+
+    assert.deepEqual(errors, [], 'No uncaught JavaScript errors expected');
+    console.log(JSON.stringify({ status: 'passed', clubCards, clubName, playerCount, mobileWidth: 390, desktopWidth: 1440 }, null, 2));
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
