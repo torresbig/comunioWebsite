@@ -1067,3 +1067,10 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Auf Mobilgeräten darf die Besitzerstatistik nur eine sichtbare Überschrift haben: den automatisch erzeugten Disclosure-Schalter. Die zusätzliche Desktop-Überschrift wird mobil ausgeblendet.
 - Jeder User wird in einer kompakten einzeiligen Zeile dargestellt. Der Balken liegt als halbtransparenter Verlauf hinter Name und Zahl; Name und Zahl bleiben lesbar und dürfen sich nicht überlappen.
 - Der Hinweis zum abgeschlossenen Spieltag ist kurz zu halten: Daten-Spieltag, Hinweis auf abgeschlossene/veraltete Aufstellungen und nächster Spieltag. Keine langen Erklärungssätze.
+
+
+### 11.26 Userübersicht – Glasflächen und größerer Punkteverlauf (02.12.2026)
+- Die Profilkarte und die Kader-Tabelle bleiben eigenständige Glasoberflächen mit dem zentralen Glassmorphism-Effekt (Blur, Sättigung, feiner Rand und Schatten). Es wird kein zusätzlicher äußerer Layer um beide Bereiche gelegt.
+- Auf Desktop werden KPI-Kacheln oberhalb des Punkteverlaufs kompakter. Der Punkteverlauf erhält mehr Höhe, ohne die gesamte Profilfläche unnötig stark zu vergrößern.
+- Die Anpassungen am KPI-/Graph-Verhältnis gelten ausschließlich ab 761 px. Mobile KPI-Disclosure und mobile Graph-Ausblendung bleiben unverändert.
+- Die globale Spielersuche ist auch im Header der Vereinsübersicht verfügbar und verwendet dieselbe Suche samt Overlay wie die Userübersicht; die lokale Vereins- und Kadersuche bleibt separat bestehen.
