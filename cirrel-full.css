@@ -4581,17 +4581,10 @@ img.recommendation-position-logo {
 }
 
 .lineup-club-bar-fill {
-  background: var(--chart-bar-gradient);
-  .lineup-club-bar-fill {
-    width: 0%;
-    height: 100%;
-    border-radius: 99px;
-    transition: width 0.3s ease;
-  }
-
   width: var(--barPercent);
   height: 100%;
   border-radius: 99px;
+  background: var(--chart-bar-gradient);
   transition: width 0.3s ease;
 }
 
@@ -6437,7 +6430,7 @@ img.recommendation-position-logo {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--chart-bar-gradient);
   transition: width 0.3s ease;
 }
 
@@ -6755,7 +6748,7 @@ img.recommendation-position-logo {
 
 .lineup-club-bar-fill {
   height: 100%;
-  background: var(--accent-grad);
+  background: var(--chart-bar-gradient);
   border-radius: 4px;
   transition: width 0.6s ease;
 }
@@ -9090,7 +9083,7 @@ body:has(#lineupList) #nonStarterSection > .card {
 .pd-points-history .pd-group-title { margin-bottom: 8px; }
 .pd-points-chart { width: 100%; min-width: 0; }
 .pd-points-chart svg { display: block; width: 100%; max-height: 150px; overflow: visible; }
-.pd-points-bar { fill: var(--accent); opacity: .88; }
+.pd-points-bar { fill: url(#pd-points-gradient); opacity: .92; }
 .pd-points-label { fill: var(--muted); font-size: 9px; font-family: Urbanist, sans-serif; }
 .pd-points-value { fill: var(--ink); font-size: 10px; font-weight: 700; font-family: Urbanist, sans-serif; }
 .pd-points-foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; color: var(--muted); font-size: var(--fs-xs); }
