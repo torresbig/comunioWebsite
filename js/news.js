@@ -50,12 +50,26 @@ function getStatusDot(status) {
     return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:8px;flex-shrink:0;"></span>`;
 }
 
+// Formatiert Usernamen nur für die mobile Anzeige; der Originalname bleibt erhalten.
+function formatShortUsername(name) {
+    const clean = String(name || '').trim();
+    if (!clean || clean === 'Computer') return clean || 'Computer';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    return parts.length < 2 ? clean : `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
+}
+function responsiveUsernameHtml(name) {
+    const full = String(name || '');
+    const shortName = formatShortUsername(name);
+    return `<span class="username-full">${full}</span><span class="username-short">${shortName}</span>`;
+}
+
 // Make user link (skip "Computer" und ohne ID) – GRÜN
 function makeUserLink(name, id) {
     if (!name || name === 'Computer') return name || 'Computer';
     const uid = id != null ? String(id) : '';
-    if (!uid || uid === '') return name;
-    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${name}</a>`;
+    const label = responsiveUsernameHtml(name);
+    if (!uid || uid === '') return label;
+    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${label}</a>`;
 }
 
 // Make player link – BLAU
@@ -66,26 +80,13 @@ function makePlayerLink(name, id) {
     return `<a href="${getPlayerUrl(pid)}" class="news-link news-link--player">${name}</a>`;
 }
 
-// Kürzt ausschließlich den angezeigten Besitzernamen in der Elf des Tages.
-// Einteilige Namen (z. B. „Thorgar“) bleiben unverändert.
-function formatElfOwnerName(name) {
-    const cleanName = String(name || '').trim();
-    if (!cleanName || cleanName === 'Computer') return cleanName || 'Computer';
-
-    const nameParts = cleanName.split(/\s+/).filter(Boolean);
-    if (nameParts.length < 2) return cleanName;
-
-    const firstName = nameParts[0];
-    const lastName = nameParts[nameParts.length - 1];
-    return `${firstName} ${Array.from(lastName)[0]}.`;
-}
-
 // Make owner link – GRÜN (User-Übersicht), falls Owner nicht Computer/leer
 function makeOwnerLink(name, id) {
     if (!name || name === 'Computer') return name || 'Computer';
     const uid = id != null ? String(id) : '';
-    if (!uid || uid === '') return name;
-    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${name}</a>`;
+    const label = responsiveUsernameHtml(name);
+    if (!uid || uid === '') return label;
+    return `<a href="${getUserUrl(uid)}" class="news-link news-link--user">${label}</a>`;
 }
 
 // Format market value (e.g., 3240000 -> 3,24 Mio. €)
@@ -231,7 +232,7 @@ function renderItemText(item) {
                     const playerLink = makePlayerLink(p.playerName, p.playerId);
                     const ownerId = p.owner != null ? String(p.owner) : '';
                     const ownerName = (ownerId === '1') ? 'Computer' : (userMap.get(ownerId) || (p.ownerName || ownerId));
-                    const ownerHtml = makeOwnerLink(formatElfOwnerName(ownerName), ownerId);
+                    const ownerHtml = makeOwnerLink(ownerName, ownerId);
                     const clubId = getClubIdForPlayer(p.playerId);
                     const clubLogoHtml = getClubLogoHtml(clubId, p.playerName);
                     const stats = getPlayerMatchdayStats(p.playerId);
