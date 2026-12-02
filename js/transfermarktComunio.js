@@ -226,7 +226,7 @@ function renderTable(data) {
         const ownerName = ownersMap.get(item.playerID) || ownersMap.get(Number(item.playerID)) || "Computer";
         const ownerHtml = ownerName === 'Computer'
             ? 'Computer'
-            : `<a href="${getUseruebersichtUrl(ownerName)}" class="owner-name news-link--user">${ownerName}</a>`;
+            : `<a href="${getUseruebersichtUrl(ownerName)}" class="owner-name news-link--user">${responsiveUsernameHtml(ownerName)}</a>`;
 
         // Restzeit
         const remainingTime = calculateRemainingTime(item.remainingDate);
@@ -328,6 +328,16 @@ async function renderTableSparklines(players) {
 /**
  * Escape HTML für Tooltips
  */
+function formatShortUsername(name) {
+    const clean = String(name || '').trim();
+    if (!clean || clean === 'Computer') return clean || 'Computer';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    return parts.length < 2 ? clean : `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
+}
+function responsiveUsernameHtml(name) {
+    return `<span class="username-full">${escapeHtml(name)}</span><span class="username-short">${escapeHtml(formatShortUsername(name))}</span>`;
+}
+
 function escapeHtml(text) {
     if (!text) return '';
     const div = document.createElement('div');
