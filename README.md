@@ -120,6 +120,7 @@ comunioWebsite/
 │
 ├── index.html                     # News-Startseite
 ├── player.html                    # Spieler-Detailansicht
+├── vereine.html                   # Vereinsübersicht & -Detailansicht
 ├── playerDb.html                  # Spielerdatenbank
 ├── statistik.html                 # Statistiken
 ├── useruebersicht.html             # Community- / Userübersicht
