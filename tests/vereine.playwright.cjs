@@ -150,11 +150,19 @@ function startServer() {
     const desktopFill = await lineup.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
     assert.ok(desktopFill.includes('linear-gradient'), 'Desktop owner bar must use the shared gradient');
     await lineup.screenshot({ path: '/tmp/aufstellungen-owner-desktop.png', fullPage: true });
+    await lineup.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    const desktopLightGradient = await lineup.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => ({ image: getComputedStyle(element).backgroundImage, start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim() }));
+    assert.ok(desktopLightGradient.image.includes('linear-gradient'), 'Desktop light theme must retain the gradient');
+    assert.equal(desktopLightGradient.start, '#1769d2');
+    assert.equal(desktopLightGradient.end, '#087a59');
+    await lineup.screenshot({ path: '/tmp/aufstellungen-owner-desktop-light.png', fullPage: true });
 
     const lineupMobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     lineupMobile.on('pageerror', (error) => errors.push('Lineup mobile: ' + error.message));
     await lineupMobile.goto('http://127.0.0.1:4173/voraussichtlicheAufstellung.html?communityId=884691', { waitUntil: 'domcontentloaded' });
     await lineupMobile.waitForSelector('#ownerStatsList .owner-stat-item', { timeout: 60000 });
+    const mobileDarkGradient = await lineupMobile.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
+    assert.ok(mobileDarkGradient.includes('linear-gradient'), 'Mobile dark theme must retain the gradient');
     await lineupMobile.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); });
     const lightBarColors = await lineupMobile.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim(), fill: getComputedStyle(document.querySelector('#ownerStatsList .owner-stat-bar-fill')).backgroundImage }));
     assert.equal(lightBarColors.start, '#1769d2', 'Light mode must use the darker blue gradient start');
