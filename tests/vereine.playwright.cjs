@@ -148,6 +148,8 @@ function startServer() {
     const desktopCompactStyle = await lineup.evaluate(() => {
       const card = document.querySelectorAll('.lineup-disclosure-card')[1];
       const notice = document.getElementById('matchdayNotice');
+      const noticeWasHidden = notice.hidden;
+      notice.hidden = false;
       const firstOwner = document.querySelector('#ownerStatsList .owner-stat-item');
       const prefix = firstOwner.querySelector('.owner-prefix').getBoundingClientRect();
       const count = firstOwner.querySelector('.owner-bar-label').getBoundingClientRect();
@@ -159,7 +161,8 @@ function startServer() {
         noticeRadius: getComputedStyle(notice).borderRadius,
         noticeBackground: getComputedStyle(notice).backgroundColor,
         noticeBlur: getComputedStyle(notice).backdropFilter,
-        nameCountGap: count.left - prefix.right
+        nameCountGap: count.left - prefix.right,
+        noticeWasHidden
       };
     });
     assert.ok(desktopCompactStyle.columns.split(' ').length >= 2, 'Desktop owner stats should use a compact multi-column layout');
