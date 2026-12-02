@@ -2438,18 +2438,26 @@ grid-auto-fit {
   scrollbar-gutter: stable;
 }
 
-/* Desktop: Die linke Rubriken-/Datumsleiste wächst mit der rechten News-Kachel.
-   Keine feste 60-vh-Begrenzung, damit die Liste die gemeinsame Höhe ausfüllt. */
+/* Desktop: Linke und rechte News-Spalte bleiben gleich hoch.
+   Links reicht die Kachel mindestens bis zum unteren Bildschirmbereich.
+   Wird der rechte News-/Statistikbereich höher, wächst links exakt mit;
+   die Datums-/Rubrikenliste selbst scrollt innerhalb der Kachel. */
 @media (min-width: 761px) {
+  .em {
+    align-items: stretch;
+  }
+
   .em-list {
-    height: 100%;
-    min-height: 0;
+    height: auto;
+    min-height: calc(100vh - 240px);
+    min-width: 0;
   }
 
   .em-list .em-items {
     flex: 1 1 auto;
-    max-height: none;
     min-height: 0;
+    max-height: none;
+    overflow-y: auto;
   }
 }
 
