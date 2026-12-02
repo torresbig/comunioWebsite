@@ -50,7 +50,7 @@ Die Website ist das Frontend des Projekts. Sie basiert auf HTML, CSS und JavaScr
 
 ### 3. Comunio Fan App – Java Programm zum Datensammeln, -aufbereiten, -sortieren. ..
 
-**Separates Repository:** [github.com/torresbig/comunioFanApp](https://github.com/torresbig/comunioNasApp)
+**Separates Repository:** [github.com/torresbig/comunioNasApp](https://github.com/torresbig/comunioNasApp)
 
 Die Comunio Fan App ist die Java-Anwendung hinter der Datensammlung und -aufbereitung. Sie verwaltet unter anderem Spieler- und Vereinsdaten, wertet Transfers und Spieltagsinformationen aus und verarbeitet Daten aus verschiedenen Fußball-Datenquellen.
 
