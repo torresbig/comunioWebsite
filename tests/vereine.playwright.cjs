@@ -48,10 +48,17 @@ function startServer() {
     await desktop.waitForSelector('#clubCards .club-card', { timeout: 60000 });
     const clubCards = await desktop.locator('#clubCards .club-card').count();
     assert.ok(clubCards >= 15, 'Expected the current Bundesliga clubs to be listed; got ' + clubCards);
-    console.log('Desktop sidebar links:', await desktop.locator('#sidebar .snav__item').allInnerTexts());
-    const sidebarStates = await desktop.locator('#sidebar .snav__item').evaluateAll(items => items.map(item => ({ text: item.innerText.trim(), display: getComputedStyle(item).display, visibility: getComputedStyle(item).visibility, opacity: getComputedStyle(item).opacity, height: item.getBoundingClientRect().height, top: Math.round(item.getBoundingClientRect().top) })));
-    console.log('Desktop sidebar layout:', JSON.stringify(sidebarStates));
-    assert.ok(sidebarStates.every(item => item.display !== 'none' && item.visibility !== 'hidden' && Number(item.opacity) > 0 && item.height > 0), 'Every desktop navigation item must be visible');
+    const sidebarStates = await desktop.locator('#sidebar .snav__item').evaluateAll(items => items.map(item => ({ text: item.innerText.trim(), display: getComputedStyle(item).display, visibility: getComputedStyle(item).visibility, opacity: getComputedStyle(item).opacity, height: item.getBoundingClientRect().height })));
+    const publicVisible = sidebarStates.filter(item => item.display !== 'none' && item.visibility !== 'hidden' && Number(item.opacity) > 0 && item.height > 0).map(item => item.text);
+    assert.ok(publicVisible.includes('Vereine') && publicVisible.includes('Spielerdatenbank') && publicVisible.includes('Statistik'), 'Public navigation must show the public pages and Vereine');
+    assert.ok(!publicVisible.includes('Userübersicht') && !publicVisible.includes('Transferübersicht'), 'Community-only navigation must remain hidden without a community ID');
+
+    const communityNav = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await communityNav.goto('http://127.0.0.1:4173/vereine.html?communityId=12345', { waitUntil: 'domcontentloaded' });
+    await communityNav.waitForSelector('#clubCards .club-card', { timeout: 60000 });
+    const communityLabels = await communityNav.locator('#sidebar .snav__item').allInnerTexts();
+    assert.ok(communityLabels.includes('Userübersicht') && communityLabels.includes('Transferübersicht'), 'Community navigation must return when a community ID is present');
+    await communityNav.close();
     const desktopOverflow = await desktop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(desktopOverflow, false, 'Club overview must not overflow horizontally on desktop');
 
