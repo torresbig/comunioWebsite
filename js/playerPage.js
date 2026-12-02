@@ -112,7 +112,9 @@
         const user = sources.users.find(item => byId(item.user?.id, ownerId))?.user;
         if (!user) return `Unbekannt (${esc(ownerId)})`;
         const name = user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || ownerId;
-        return `<a class="news-link news-link--user" href="useruebersicht.html?userId=${encodeURIComponent(ownerId)}">${esc(name)}</a>`;
+        const parts = String(name).trim().split(/\s+/).filter(Boolean);
+        const shortName = parts.length < 2 ? name : `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
+        return `<a class="news-link news-link--user" href="useruebersicht.html?userId=${encodeURIComponent(ownerId)}"><span class="username-full">${esc(name)}</span><span class="username-short">${esc(shortName)}</span></a>`;
     }
 
     function playerStatus(id) {
