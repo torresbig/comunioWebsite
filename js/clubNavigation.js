@@ -47,15 +47,15 @@
       if (root instanceof HTMLImageElement && root.matches(logoSelector)) images.push(root);
       if (root.querySelectorAll) images.push(...root.querySelectorAll(logoSelector));
       images.forEach((image) => {
-        const existingAnchor = image.closest('a');
-        if (existingAnchor) {
-          existingAnchor.href = pageUrl(filenameToId.get((image.getAttribute('src') || '').split('/').pop().split('?')[0].toLowerCase()) || '');
-          existingAnchor.dataset.clubLink = 'true';
-          return;
-        }
         const filename = (image.getAttribute('src') || '').split('/').pop().split('?')[0].toLowerCase();
         const clubId = filenameToId.get(filename);
         if (!clubId || filename === 'unbestimmt.png') return;
+        const existingAnchor = image.closest('a');
+        if (existingAnchor) {
+          existingAnchor.href = pageUrl(clubId);
+          existingAnchor.dataset.clubLink = 'true';
+          return;
+        }
         const anchor = document.createElement('a');
         anchor.href = pageUrl(clubId);
         anchor.className = 'club-logo-link';
