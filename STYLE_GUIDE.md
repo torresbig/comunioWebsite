@@ -625,10 +625,10 @@ Für das neue Spieler-Dashboard gilt abweichend: Die globale Suche bleibt mobil 
 ## 10. voraussichtlicheAufstellung.html — Aufstellungen (Cirrel Design System)
 
 ### 10.1 Owner-Balken (`.owner-stat-item`)
-- `.owner-stat-item`: vertikale Anordnung mit Kopfzeile (Name links, Spieleranzahl rechts) und darunter einem breiten Balken über die verfügbare Breite; Marktwert wird in dieser Übersicht nicht gezeigt.
+- `.owner-stat-item`: ab Desktop-/Tablet-Breite eine eigene, abgerundete und leicht umrandete Zeile mit Name, Balken und Spieleranzahl nebeneinander; jede Zeile hat sichtbaren Abstand zur nächsten. Unter 720 px wird auf eine gestapelte Darstellung gewechselt, damit Namen und Balken auf schmalen Displays nicht gequetscht werden. Marktwert wird in dieser Übersicht nicht gezeigt.
 - `.owner-stat-bar`: `height: 8px`, `width: 100%`, Track `var(--line)`, runde Enden.
 - `.owner-stat-bar-fill`: horizontaler Blau-Türkis-Verlauf gemäß Abschnitt 2.1, Füllbreite in %, `transition: width 0.3s ease`.
-- Desktop und Mobil behalten denselben Aufbau; die Balken füllen die verfügbare Breite ohne horizontalen Overflow.
+- Desktop und Tablet-Querformat: Name/Anzahl und Balken bleiben in einer Zeile; Mobil: Balken unter der Kopfzeile. Alle Ansichten ohne horizontalen Overflow.
 ### 10.2 Selection-Info Overlay (`.sel-*`)
 - `.sel-head`: Flex, `align-items: center`, `gap: var(--space-2)`, `border-bottom: 1px solid var(--line)`.
 - `.sel-owner`: `font-weight: 600`, `color: var(--ink)`.
