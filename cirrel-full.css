@@ -10527,3 +10527,31 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   .clubs-page .club-roster-table td:nth-child(8):before{content:'Besitzer'}
   .clubs-page .club-owner-cell{white-space:normal}
 }
+
+
+/* Spielerstatus und Verletzungsdetails: eigene, kompakte Karten */
+.player-status-card { display: grid; gap: var(--space-2); align-content: start; }
+.player-status-card__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.player-status-card__heading h3 { margin: 0; }
+.player-status-card .player-stat-row { padding: 5px 0; }
+.player-status-news { color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.player-status-card .btn { justify-self: start; margin-top: var(--space-1); }
+.pd-injury-card {
+  margin: 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  display: grid; gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--bad) 42%, var(--line));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bad-soft) 48%, var(--card-2));
+}
+.pd-injury-title { color: var(--bad); font-size: var(--fs-xs); font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.pd-injury-details { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.pd-injury-detail { display: grid; gap: 1px; min-width: 0; }
+.pd-injury-detail small { color: var(--muted); font-size: var(--fs-2xs); }
+.pd-injury-detail strong { color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.pd-injury-news { flex: 1 1 100%; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; overflow-wrap: anywhere; }
+.pd-injury-source { justify-self: start; color: var(--link, var(--accent)); font-size: var(--fs-xs); font-weight: 700; text-decoration: none; }
+.pd-injury-source:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .pd-injury-card { margin: 0 var(--space-3); }
+  .pd-injury-details { gap: 6px 12px; }
+}
