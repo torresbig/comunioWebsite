@@ -290,7 +290,8 @@
      * @returns {string} HTML-Karte oder leerer String
      */
     function renderInjuryInfoCard(entry, status) {
-        const injuryStatus = ['VERLETZT', 'AUFBAUTRAINING', 'REHA'].includes(String(status || '').toUpperCase());
+        const normalizedStatus = String(status || '').toUpperCase();
+        const injuryStatus = normalizedStatus.includes('VERLETZT') || normalizedStatus.includes('AUFBAU') || normalizedStatus.includes('REHA');
         if (!injuryStatus || !entry) return '';
 
         const since = entry.sinceString || '';
