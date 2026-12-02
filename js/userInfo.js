@@ -3,6 +3,30 @@
 // Einmalig cachen, damit sich dynamische URL-Änderungen nicht auswirken.
 const FINANCE_ACCESS = typeof window.hasFinanceAccess === 'function' ? window.hasFinanceAccess() : false;
 
+// Zählt Spieltagssiege einmalig aus den bereits geladenen USERPOINTS-News.
+// Bei Punktgleichheit erhalten alle punktgleichen Manager den Spieltagssieg.
+let spieltagssiegerCountsCache = null;
+function getSpieltagssiegerCount(userId) {
+  if (!Array.isArray(newsData)) return 0;
+  if (spieltagssiegerCountsCache === null) {
+    spieltagssiegerCountsCache = new Map();
+    newsData.forEach(day => {
+      const results = (day.news || []).filter(item => item.art === 'USERPOINTS').map(item => {
+        try {
+          const value = JSON.parse(item.text);
+          return { userId: String(value.userID), points: Number(value.gamedayPoints) || 0 };
+        } catch (error) { return null; }
+      }).filter(Boolean);
+      if (!results.length) return;
+      const bestPoints = Math.max(...results.map(result => result.points));
+      results.filter(result => result.points === bestPoints).forEach(winner => {
+        spieltagssiegerCountsCache.set(winner.userId, (spieltagssiegerCountsCache.get(winner.userId) || 0) + 1);
+      });
+    });
+  }
+  return spieltagssiegerCountsCache.get(String(userId)) || 0;
+}
+
 function formatCurrencyEUR(value) {
   if (value === null || value === undefined || isNaN(Number(value))) return '—';
   return '€' + Number(value).toLocaleString('de-DE');
@@ -188,6 +212,10 @@ function renderUserInfo(userId, transfersCount) {
             <div class="user-tile user-tile-transfers">
               <div class="user-tile-label">Transfers</div>
               <div class="user-tile-value">${typeof transfersCount === 'number' ? transfersCount.toLocaleString('de-DE') : '—'}</div>
+            </div>
+            <div class="user-tile user-tile-wins">
+              <div class="user-tile-label">Spieltagssieger</div>
+              <div class="user-tile-value">${getSpieltagssiegerCount(userId).toLocaleString('de-DE')}</div>
             </div>
           </div>
         </section>
