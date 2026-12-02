@@ -744,18 +744,45 @@ async function renderNewsDetail(day, targetElement = null) {
                         <ul class="news-art-list" style="list-style:none; padding:0; margin:0;">
             `;
 
-            for (const item of items) {
-                let itemText = '';
-                try {
-                    itemText = renderItemText(item);
-                } catch (e) {
-                    itemText = item.text;
+            if (art === 'USERPOINTS') {
+                // Spieltagspunkte als Rangliste darstellen (höchste Punktzahl zuerst).
+                const ranking = items.map(item => {
+                    try {
+                        const value = JSON.parse(item.text);
+                        return { data: value, points: Number(value.gamedayPoints) || 0 };
+                    } catch (error) { return null; }
+                }).filter(entry => entry && entry.data)
+                  .sort((a, b) => b.points - a.points);
+
+                let previousPoints = null;
+                let currentRank = 0;
+                html += '<div class="userpoints-ranking">';
+                ranking.forEach((entry, index) => {
+                    if (previousPoints === null || entry.points < previousPoints) currentRank = index + 1;
+                    previousPoints = entry.points;
+                    const rankClass = currentRank <= 3 ? ' userpoints-rank--top-' + currentRank : '';
+                    const medal = currentRank === 1 ? '👑' : (currentRank === 2 ? '🥈' : (currentRank === 3 ? '🥉' : String(currentRank)));
+                    const value = entry.data;
+                    const userLink = makeUserLink(value.userName, value.userID);
+                    html += `
+                        <div class="userpoints-row${rankClass}">
+                            <span class="userpoints-rank" aria-label="Platz ${currentRank}">${medal}</span>
+                            <span class="userpoints-name">${userLink}</span>
+                            <strong class="userpoints-points">${entry.points.toLocaleString('de-DE')} <small>Pkt.</small></strong>
+                            <span class="userpoints-total">Gesamt: ${Number(value.totalPoints || 0).toLocaleString('de-DE')}</span>
+                        </div>`;
+                });
+                html += '</div>';
+            } else {
+                for (const item of items) {
+                    let itemText = '';
+                    try { itemText = renderItemText(item); }
+                    catch (e) { itemText = item.text; }
+                    html += `
+                        <li style="padding: 10px 16px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-md); color:var(--ink-2); line-height:1.5;">
+                            ${itemText}
+                        </li>`;
                 }
-                html += `
-                    <li style="padding: 10px 16px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-md); color:var(--ink-2); line-height:1.5;">
-                        ${itemText}
-                    </li>
-                `;
             }
 
             html += `</ul></div></div>`;
