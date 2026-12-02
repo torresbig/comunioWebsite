@@ -756,7 +756,7 @@ async function renderNewsDetail(day, targetElement = null) {
 
                 let previousPoints = null;
                 let currentRank = 0;
-                html += '<div class="userpoints-ranking">';
+                html += '<li class="userpoints-list-item"><div class="userpoints-ranking">';
                 ranking.forEach((entry, index) => {
                     if (previousPoints === null || entry.points < previousPoints) currentRank = index + 1;
                     previousPoints = entry.points;
@@ -772,7 +772,7 @@ async function renderNewsDetail(day, targetElement = null) {
                             <span class="userpoints-total">Gesamt: ${Number(value.totalPoints || 0).toLocaleString('de-DE')}</span>
                         </div>`;
                 });
-                html += '</div>';
+                html += '</div></li>';
             } else {
                 for (const item of items) {
                     let itemText = '';
