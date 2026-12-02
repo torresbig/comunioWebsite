@@ -6,7 +6,7 @@
   <meta name="description" content="Alle Bundesliga-Vereine im Überblick: Kader, Marktwerte, Comunio-Punkte und Spielerstatistiken.">
   <title>Comunio Ultra – Vereine</title>
   <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="cirrel-full.css?v=20261209">
+  <link rel="stylesheet" href="cirrel-full.css?v=20261210">
 </head>
 <body class="app clubs-page">
   <div class="bg"><i></i><i></i><i></i><i></i></div>
@@ -121,16 +121,18 @@
           <div class="card club-breakdown-card"><div class="club-section-title">Kaderstruktur</div><div id="clubPositionBars" class="club-position-bars"></div></div>
           <div class="card club-breakdown-card"><div class="club-section-title">Team-Highlights</div><div id="clubHighlights" class="club-highlights"></div></div>
         </div>
-        <div class="card club-roster-card">
-          <div class="club-roster-head"><div><div class="club-section-title">Spielerkader</div><p class="muted" id="clubRosterMeta">Alle Spieler des Vereins</p></div><span class="club-roster-count" id="clubRosterCount">— Spieler</span></div>
+        <div class="card club-roster-controls-card">
           <div class="club-roster-controls">
             <label class="clubs-search"><span class="muted">⌕</span><input id="playerSearch" type="search" placeholder="Spieler suchen …" autocomplete="off"></label>
             <select id="positionFilter" class="input" aria-label="Position filtern"><option value="">Alle Positionen</option><option value="TORHÜTER">Torwart</option><option value="ABWEHR">Abwehr</option><option value="MITTELFELD">Mittelfeld</option><option value="STURM">Sturm</option></select>
             <select id="playerSort" class="input" aria-label="Spieler sortieren"><option value="points">Punkte</option><option value="value">Marktwert</option><option value="goals">Tore</option><option value="name">Name</option></select>
           </div>
+        </div>
+        <div class="card club-roster-card">
+          <div class="club-roster-head"><div><div class="club-section-title">Spielerkader</div><p class="muted" id="clubRosterMeta">Alle Spieler des Vereins</p></div><span class="club-roster-count" id="clubRosterCount">— Spieler</span></div>
           <div class="club-table-wrap">
             <table class="table club-roster-table">
-              <thead><tr><th>Spieler</th><th>Pos.</th><th class="text-right">Punkte</th><th class="text-right">Marktwert</th><th class="text-right">Tore</th><th class="text-right">Einsätze</th><th>Status</th></tr></thead>
+              <thead><tr><th class="club-status-heading">Status</th><th>Spieler</th><th>Pos.</th><th class="text-right">Punkte</th><th class="text-right">Marktwert</th><th class="text-right">Tore</th><th class="text-right">Einsätze</th><th>Besitzer</th></tr></thead>
               <tbody id="clubPlayerRows"></tbody>
             </table>
           </div>
@@ -148,6 +150,7 @@
   <script src="js/app.js?v=20261136"></script>
   <script src="js/clubNavigation.js?v=20261205"></script>
   <script src="js/globalSearch.js?v=20261209"></script>
-  <script src="js/vereine.js?v=20261209"></script>
+  <script src="js/ownerMap.js?v=20261210"></script>
+  <script src="js/vereine.js?v=20261210"></script>
 </body>
 </html>
