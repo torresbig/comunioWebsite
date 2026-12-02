@@ -294,6 +294,16 @@ function formatMarktwert(value) {
 }
 
 /** HTML-Escaping (eigener Helper, da userInfo.js hier nicht geladen wird). */
+function formatShortUsername(name) {
+  const clean = String(name || '').trim();
+  if (!clean || clean === 'Computer') return clean || 'Computer';
+  const parts = clean.split(/\s+/).filter(Boolean);
+  return parts.length < 2 ? clean : `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
+}
+function responsiveUsernameHtml(name) {
+  return `<span class="username-full">${escapeHtml(name)}</span><span class="username-short">${escapeHtml(formatShortUsername(name))}</span>`;
+}
+
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
   return String(value).replace(/[&<>"'`]/g, char => ({
@@ -419,7 +429,7 @@ function renderOwnerStats() {
     item.innerHTML = `
       <span class="owner-prefix">
         <span class="owner-number">${number}.</span>
-        <span class="owner-name">${escapeHtml(row.name)}</span>
+        <span class="owner-name">${responsiveUsernameHtml(row.name)}</span>
         <span class="owner-value">${ownerValueHtml}</span>
       </span>
       <div class="owner-stat-bar">
@@ -500,7 +510,7 @@ function updateSelectionInfo() {
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
   const ownerHtml = (owner && !owner.isComputer && owner.firstName)
-    ? `<a href="${getUseruebersichtUrl(owner.firstName)}" class="owner-link">${escapeHtml(ownerName)}</a>`
+    ? `<a href="${getUseruebersichtUrl(owner.firstName)}" class="owner-link">${responsiveUsernameHtml(ownerName)}</a>`
     : escapeHtml(ownerName);
 
   const unavailableHtml = unavailable.length
@@ -992,7 +1002,7 @@ function renderOwnerLink(owner) {
     return `<span class="owner-name" title="Computer">${escapeHtml(owner.name)}</span>`;
   }
   const url = getUseruebersichtUrl(owner.firstName);
-  return `<a href="${url}" class="owner-link" title="${escapeHtml(owner.name)}">${escapeHtml(owner.name)}</a>`;
+  return `<a href="${url}" class="owner-link" title="${escapeHtml(owner.name)}">${responsiveUsernameHtml(owner.name)}</a>`;
 }
 
 /** Einsatz-Badges der letzten Spiele (Index 1 = aktuellster Einsatz). */
