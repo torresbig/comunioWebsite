@@ -2975,24 +2975,30 @@ grid-auto-fit {
 
 .owner-stat-item {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 7px;
-  padding: 9px 12px;
-  border-radius: var(--r-md);
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 7px;
+  border-radius: var(--r-lg);
   cursor: pointer;
-  transition: background var(--ease), border-color var(--ease);
+  transition: background var(--ease), border-color var(--ease), box-shadow var(--ease);
   background: var(--card);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.035);
 }
+.owner-stat-item:last-child { margin-bottom: 0; }
 
 .owner-stat-item:hover {
   background: var(--card-2);
+  border-color: var(--line-2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
 }
 
 .owner-stat-item.active {
   background: var(--card-2);
-  border-color: var(--line-2);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .owner-stat-item.owner-stat-computer {
@@ -3004,7 +3010,8 @@ grid-auto-fit {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex: 0 1 46%;
   min-width: 0;
 }
 .owner-prefix {
@@ -3033,8 +3040,9 @@ grid-auto-fit {
   background: var(--line);
   border-radius: 99px;
   overflow: hidden;
-  width: 100%;
-  min-width: 0;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 56px;
   position: relative;
 }
 
@@ -4461,6 +4469,16 @@ img.recommendation-position-logo {
 }
 
 @media (max-width: 720px) {
+  /* Auf schmalen Displays stehen Name/Anzahl und Balken untereinander. */
+  .owner-stat-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    border-radius: var(--r-md);
+  }
+  .owner-stat-head { flex: 0 1 auto; }
+  .owner-stat-bar { width: 100%; min-width: 0; flex: 0 0 8px; }
+
   .owner-player-bar {
     display: none;
   }
