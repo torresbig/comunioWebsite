@@ -607,7 +607,7 @@ async function updateMatchdayNotice() {
       return;
     }
 
-    notice.textContent = `Spieltag ${matchday} ist abgeschlossen. Die angezeigten Aufstellungen beziehen sich noch auf den vergangenen Spieltag. Nächster Spieltag: ${nextMatchday}.`;
+    notice.textContent = `Aufstellungen: Stand Spieltag ${matchday} (abgeschlossen). Nächster: ${nextMatchday}.`;
     notice.dataset.matchday = String(matchday);
     notice.dataset.nextMatchday = String(nextMatchday);
     notice.hidden = false;
