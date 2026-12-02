@@ -696,7 +696,8 @@ function renderTransfers(userId, transfers) {
     tbody.innerHTML = visible.map(t => {
         const priceClass = t.type === 'KAUF' ? 'negative' : (t.type === 'VERKAUF' ? 'positive' : '');
         const pricePrefix = t.type === 'KAUF' ? '-' : (t.type === 'VERKAUF' ? '+' : '');
-        const partnerLink = t.partnerId && t.partnerId !== '0' && t.partnerId !== '1' ? '<a href="useruebersicht.html?username=' + encodeURIComponent(t.partnerName) + '" class="user-name">' + escapeHtml(t.partnerName) + '</a>' : escapeHtml(t.partnerName);
+        const partnerLabel = responsiveUsernameHtml(t.partnerName);
+        const partnerLink = t.partnerId && t.partnerId !== '0' && t.partnerId !== '1' ? '<a href="useruebersicht.html?username=' + encodeURIComponent(t.partnerName) + '" class="user-name">' + partnerLabel + '</a>' : partnerLabel;
         const badge = t.type === 'KAUF' ? 'badge--bad' : (t.type === 'VERKAUF' ? 'badge--good' : 'badge--warn');
         const rowClass = t.stornoDate ? ' class="transfer-row--storno"' : '';
         const stornoBadge = t.stornoDate ? ' <span class="badge badge--bad" title="Storniert am ' + escapeHtml(formatDate(t.stornoDate)) + '">STORNO</span>' : '';
@@ -976,6 +977,16 @@ async function renderRecommendations(userId) {
 
 function formatValue(value) { if (!value || value === 0) return '—'; const abs = Math.abs(value); if (abs >= 1000000) return (value / 1000000).toFixed(2).replace('.', ',') + ' Mio. €'; if (abs >= 1000) return (value / 1000).toFixed(1).replace('.', ',') + ' Tsd. €'; return value.toLocaleString('de-DE') + ' €'; }
 function formatDate(dateStr) { if (!dateStr) return '—'; const ts = parseGermanDate(dateStr); if (!ts) return dateStr || '—'; return new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }); }
+function formatShortUsername(name) {
+    const clean = String(name || '').trim();
+    if (!clean || clean === 'Computer') return clean || 'Computer';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    return parts.length < 2 ? clean : `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
+}
+function responsiveUsernameHtml(name) {
+    return `<span class="username-full">${escapeHtml(name)}</span><span class="username-short">${escapeHtml(formatShortUsername(name))}</span>`;
+}
+
 function escapeHtml(str) { if (str === null || str === undefined) return ''; return String(str).replace(/[&<>"'`]/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[s]); }
 function getStatusDisplayName(status) { const map = { 'VERLETZT': 'Verletzt', 'REHA': 'Reha', 'AUFBAUTRAINING': 'Aufbautraining', 'NICHT_IN_LIGA': 'Nicht in Liga', 'NICHT_IM_KADER': 'Nicht im Kader', 'ROTE_KARTE': 'Rote Karte', 'GELBROTE_KARTE': 'Gelb-Rote Karte', 'FUENFTE_GELBE_KARTE': '5. Gelbe Karte', 'GESPERRT': 'Gesperrt' }; return map[status] || status; }
 
