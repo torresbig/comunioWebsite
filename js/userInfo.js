@@ -58,7 +58,7 @@ function buildPointsSparkline(punkteHistorie) {
   const keys = Object.keys(punkteHistorie).sort((a, b) => Number(a) - Number(b));
   const vals = keys.map(k => Number(punkteHistorie[k]) || 0);
   if (vals.length === 0) return '';
-  const w = 240, h = 50, pad = 12;
+  const w = 1000, h = 70, pad = 20;
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const range = Math.max(1, max - min);
