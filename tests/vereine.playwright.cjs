@@ -144,10 +144,15 @@ function startServer() {
     });
     assert.ok(barLayout.barWidth > 100 && barLayout.barWidth > barLayout.itemWidth * 0.25, 'Desktop owner bar must have useful width beside the name');
     assert.ok(barLayout.barTop < barLayout.headBottom, 'Desktop owner bar must sit in the same row as the owner name and count');
-    const desktopPillStyle = await lineup.locator('#ownerStatsList .owner-stat-item').first().evaluate(element => ({ radius: getComputedStyle(element).borderRadius, border: getComputedStyle(element).borderTopWidth, margin: getComputedStyle(element).marginBottom }));
-    assert.notEqual(desktopPillStyle.radius, '0px', 'Each owner row must have rounded corners');
-    assert.equal(desktopPillStyle.border, '1px', 'Each owner row must have its own subtle border');
-    assert.ok(parseFloat(desktopPillStyle.margin) >= 5, 'Owner rows must be visually separated');
+    const desktopCompactStyle = await lineup.evaluate(() => ({
+      columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
+      radius: getComputedStyle(document.querySelector('#ownerStatsList .owner-stat-item')).borderRadius,
+      background: getComputedStyle(document.querySelector('#ownerStatsList .owner-stat-item')).backgroundColor,
+      outerCardBackground: getComputedStyle(document.querySelector('.lineup-disclosure-card')).backgroundColor
+    }));
+    assert.ok(desktopCompactStyle.columns.split(' ').length >= 2, 'Desktop owner stats should use a compact multi-column layout');
+    assert.equal(desktopCompactStyle.radius, '0px', 'Desktop owner rows must be flat, not individual rounded cards');
+    assert.equal(desktopCompactStyle.background, 'rgba(0, 0, 0, 0)', 'Desktop owner rows must not have individual card backgrounds');
     const darkBarColors = await lineup.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim() }));
     assert.equal(darkBarColors.start, '#3d9bff', 'Dark mode must use the blue gradient start');
     assert.equal(darkBarColors.end, '#30d1a0', 'Dark mode must use the turquoise gradient end');
@@ -171,6 +176,20 @@ function startServer() {
       return { headTop: head.top, headBottom: head.bottom, barTop: bar.top, barBottom: bar.bottom, item: item.getBoundingClientRect().toJSON() };
     });
     assert.ok(tabletLayout.barTop < tabletLayout.headBottom && tabletLayout.barBottom > tabletLayout.headTop, 'Tablet landscape owner bar must share the name row');
+    const tabletStatsLayout = await lineupTablet.evaluate(() => ({
+      columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
+      ownerRowHeight: document.querySelector('#ownerStatsList .owner-stat-item').getBoundingClientRect().height,
+      cardBackground: getComputedStyle(document.querySelector('.lineup-disclosure-card')).backgroundColor
+    }));
+    assert.ok(tabletStatsLayout.columns.split(' ').length >= 2, 'Tablet owner stats should use two compact columns');
+    assert.ok(tabletStatsLayout.ownerRowHeight <= 34, 'Tablet owner rows should remain compact');
+    assert.equal(tabletStatsLayout.cardBackground, 'rgba(0, 0, 0, 0)', 'Tablet owner statistics wrapper must not render as a large card');
+    await lineupTablet.waitForTimeout(1200);
+    const matchdayNotice = await lineupTablet.locator('#matchdayNotice').evaluate(element => ({ visible: !element.hidden, text: element.textContent, matchday: element.dataset.matchday, nextMatchday: element.dataset.nextMatchday }));
+    if (matchdayNotice.visible) {
+      assert.ok(matchdayNotice.text.includes(`Spieltag ${matchdayNotice.matchday} ist abgeschlossen`), 'Completed matchday notice must identify the displayed round');
+      assert.equal(Number(matchdayNotice.nextMatchday), Number(matchdayNotice.matchday) + 1, 'Notice must identify the next matchday');
+    }
     await lineupTablet.screenshot({ path: '/tmp/aufstellungen-owner-tablet-landscape.png', fullPage: true });
     await lineupTablet.close();
 
