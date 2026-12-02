@@ -10255,3 +10255,116 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/*
+ * Mobile-Aufstellungsstatistik: eine kompakte Zeile je User.
+ * Der Verlauf liegt als Hintergrund hinter Name und Zahl, nicht darunter.
+ */
+@media (max-width: 760px) {
+  body:has(#lineupList) .owner-stats-heading {
+    display: none !important;
+  }
+
+  body:has(#lineupList) #ownerStatsList {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-stat-item {
+    position: relative;
+    display: block;
+    min-width: 0;
+    min-height: 31px;
+    padding: 5px 9px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--glass) 72%, transparent);
+    box-shadow: inset 0 1px 0 var(--edge);
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-stat-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 19px;
+    gap: 8px;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-prefix {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    gap: 4px;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-number {
+    flex: 0 0 auto;
+    margin: 0;
+    font-size: 11px;
+    opacity: .75;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-name {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-bar-label {
+    flex: 0 0 auto;
+    min-width: 20px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.25;
+    font-weight: 750;
+    text-align: right;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-stat-bar {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--line) 52%, transparent);
+    pointer-events: none;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-stat-bar-fill {
+    height: 100%;
+    border-radius: inherit;
+    opacity: .34;
+  }
+
+  body:has(#lineupList) #ownerStatsList .owner-stat-item.active {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  body:has(#lineupList) .lineup-matchday-notice:not([hidden]) {
+    margin-top: 7px;
+    padding: 7px 9px;
+    font-size: 11px;
+    line-height: 1.3;
+    border-radius: var(--r-md);
+  }
+}
