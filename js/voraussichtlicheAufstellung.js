@@ -416,26 +416,24 @@ function renderOwnerStats() {
     const percent = Math.min(100, Math.round((row.count / maxUserCount) * 100));
     const isComputer = row.isComputer;
     const number = index + 1;
-    const ownerValue = ownerValueMap.get(row.name) || 0;
-    const ownerValueHtml = ownerValue ? `(${formatMarktwert(ownerValue)})` : '';
-
     const item = document.createElement('div');
     item.className = `owner-stat-item${isComputer ? ' owner-stat-computer' : ''}`;
     item.setAttribute('role', 'button');
     item.setAttribute('tabindex', '0');
-    item.setAttribute('title', `${row.name}: ${row.count} Spieler, ${ownerValueHtml} in den voraussichtlichen Aufstellungen (klicken zum Filtern)`);
+    item.setAttribute('title', `${row.name}: ${row.count} Spieler in den voraussichtlichen Aufstellungen (klicken zum Filtern)`);
     item.dataset.owner = row.name;
 
     item.innerHTML = `
-      <span class="owner-prefix">
-        <span class="owner-number">${number}.</span>
-        <span class="owner-name">${responsiveUsernameHtml(row.name)}</span>
-        <span class="owner-value">${ownerValueHtml}</span>
-      </span>
-      <div class="owner-stat-bar">
-        <div class="owner-stat-bar-fill" style="width: ${percent}%;"></div>
+      <div class="owner-stat-head">
+        <span class="owner-prefix">
+          <span class="owner-number">${number}.</span>
+          <span class="owner-name">${responsiveUsernameHtml(row.name)}</span>
+        </span>
+        <span class="owner-bar-label">${row.count} Spieler</span>
       </div>
-      <span class="owner-bar-label">${row.count}</span>`;
+      <div class="owner-stat-bar" aria-label="${row.count} Spieler">
+        <div class="owner-stat-bar-fill" style="width: ${percent}%;"></div>
+      </div>`;
 
     const toggleOwnerFilter = () => {
       const next = currentFilter.owner === row.name ? '' : row.name;
