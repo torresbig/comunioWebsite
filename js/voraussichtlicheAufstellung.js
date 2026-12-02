@@ -430,7 +430,7 @@ function renderOwnerStats() {
           <span class="owner-number">${number}.</span>
           <span class="owner-name">${responsiveUsernameHtml(row.name)}</span>
         </span>
-        <span class="owner-bar-label">${row.count} Spieler</span>
+        <span class="owner-bar-label" aria-label="${row.count} Spieler">${row.count}</span>
       </div>
       <div class="owner-stat-bar" aria-label="${row.count} Spieler">
         <div class="owner-stat-bar-fill" style="width: ${percent}%;"></div>
