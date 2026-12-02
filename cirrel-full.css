@@ -9814,3 +9814,59 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     max-height: none;
   }
 }
+
+
+/* Elf des Tages: kompakte, vollständige Darstellung auf schmalen Displays.
+   Desktop bleibt unverändert; Spielername und Besitzer werden getrennt behandelt. */
+@media (max-width: 760px) {
+  .elfdestages-player {
+    grid-template-columns: 16px minmax(0, 1fr) auto minmax(0, 68px);
+    grid-template-areas:
+      "logo name points owner"
+      ". stats stats stats";
+    align-items: center;
+    column-gap: 5px;
+    row-gap: 4px;
+    min-width: 0;
+    padding: 8px 5px;
+  }
+
+  .elfdestages-player__logo { grid-area: logo; }
+  .elfdestages-player__name {
+    grid-area: name;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .elfdestages-player__points {
+    grid-area: points;
+    min-width: 0;
+    padding: 3px 6px;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .elfdestages-player__owner {
+    grid-area: owner;
+    justify-self: stretch;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 3px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .elfdestages-player__stats {
+    grid-area: stats;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+}
