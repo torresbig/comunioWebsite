@@ -149,6 +149,27 @@
         $('playerLogo').src = `logos/${getLogoFileName(String(data.verein || ''))}`;
         $('playerLogo').alt = club?.name ? `Logo ${club.name}` : '';
         $('playerMeta').innerHTML = `<span class="player-position">${positionLogo(data.position)}</span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>${owner(sources, id)}</span>` : ''}`;
+
+        // Status als eigene Karte; Verletzungsdetails nur bei vorhandenen Daten.
+        const statusTone = status === 'AKTIV' ? 'badge--good' :
+            ['UNBEKANNT', 'NICHT_IN_LIGA'].includes(status) ? '' : 'badge--warn';
+        const injurySince = injury?.sinceString || '';
+        const injuryReason = injury?.reason || '';
+        const injuryNewsText = injury?.lastNewsText || '';
+        const injuryNewsLink = injury?.lastNewsLink || '';
+        const injuryDetails = [
+            injurySince ? row('Verletzt seit', injurySince) : '',
+            injuryReason ? row('Grund', injuryReason) : '',
+            injuryNewsText ? `<div class="player-status-news">${esc(injuryNewsText)}</div>` : ''
+        ].filter(Boolean).join('');
+        $('playerStatusCard').innerHTML = `
+            <div class="player-status-card__heading">
+                <h3>Status</h3>
+                <span class="badge ${statusTone}">${esc(getStatusDisplayName(status))}</span>
+            </div>
+            ${injuryDetails}
+            ${externalLink('Originalbeitrag', injuryNewsLink)}
+        `;
         $('playerLinks').innerHTML = externalLink('LigaInsider', data.ligainsider?.playerLink) + externalLink('Transfermarkt', data.transfermarktDoDe?.link) + externalLink('Com-Analytics', data.comAnalystics?.link);
         const deltaText = delta === null ? 'Vorheriger Wert nicht verfügbar' : `${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '● '}${compact(delta)} zum Vorwert`;
         $('playerKpis').innerHTML = [
@@ -312,7 +333,7 @@
         const history = (Array.isArray(player.data?.historicalPoints) ? player.data.historicalPoints : []).flatMap(item => Object.entries(item)).sort((a, b) => Number(b[0]) - Number(a[0]));
         $('seasonHistory').innerHTML = history.length ? history.map(([year, points]) => row(year, `${number(points)} Punkte`)).join('') : '<p class="muted">Keine Saisonhistorie vorhanden.</p>';
         const injuries = Array.isArray(sources.injuries?.history?.[id]) ? sources.injuries.history[id] : [];
-        $('injuryHistory').innerHTML = !sources.injuries ? '<p class="muted">Verletzungsdaten konnten nicht geladen werden.</p>' : injuries.length ? injuries.slice().sort((a, b) => (parseDate(b.statusChangeTimestamp || b.statusChangeString)?.getTime() || 0) - (parseDate(a.statusChangeTimestamp || a.statusChangeString)?.getTime() || 0)).map(item => `<div class="player-event"><strong>${esc(getStatusDisplayName(item.status))}</strong><small>${esc(item.statusChangeString || 'Datum unbekannt')}</small><span>${esc(item.reason || item.lastNewsText || '—')}</span></div>`).join('') : '<p class="muted">Keine Verletzungs- oder Sperrenhistorie vorhanden.</p>';
+        $('injuryHistory').innerHTML = !sources.injuries ? '<p class="muted">Verletzungsdaten konnten nicht geladen werden.</p>' : injuries.length ? injuries.slice().sort((a, b) => (parseDate(b.statusChangeTimestamp || b.statusChangeString)?.getTime() || 0) - (parseDate(a.statusChangeTimestamp || a.statusChangeString)?.getTime() || 0)).map(item => `<div class="player-event"><strong>${esc(getStatusDisplayName(item.status))}</strong><small>${esc(item.statusChangeString || 'Datum unbekannt')}</small><span>${esc(item.reason || item.lastNewsText || '—')}</span>${externalLink('Beitrag', item.lastNewsLink)}</div>`).join('') : '<p class="muted">Keine Verletzungs- oder Sperrenhistorie vorhanden.</p>';
         const events = (sources.news?.newsDB || []).flatMap(day => (Array.isArray(day.news) ? day.news : []).filter(item => byId(item.playerId, id) && (IS_COMMUNITY_MODE || !['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE', 'USERPOINTS'].includes(item.art))).map(item => ({ ...item, date: item.date || day.date }))).sort((a, b) => (parseDate(b.date)?.getTime() || 0) - (parseDate(a.date)?.getTime() || 0));
         const transferTypes = IS_COMMUNITY_MODE ? ['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE'] : [];
         const otherEvents = events.filter(item => !transferTypes.includes(item.art));
