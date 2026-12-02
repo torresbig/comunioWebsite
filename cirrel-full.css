@@ -9870,3 +9870,12 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     line-height: 1.25;
   }
 }
+
+
+/* Responsive Usernamen: auf Mobilgeräten Kurzform, am Desktop vollständiger Name. */
+.username-short { display: none; }
+.username-full { display: inline; }
+@media (max-width: 760px) {
+  .username-full { display: none !important; }
+  .username-short { display: inline !important; }
+}
