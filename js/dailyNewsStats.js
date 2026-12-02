@@ -326,37 +326,41 @@
                 );
             }
 
-            const transferCard = document.createElement("section");
-            transferCard.className = "daily-stats-card";
-            const heading = document.createElement("h3");
-            heading.textContent = "Transferaktivität";
-            const transferText = document.createElement("p");
-            transferText.className = "daily-stats-empty";
-            transferText.textContent = stats.transfers.count + " Transfers · " + stats.transfers.storno + " Stornos";
-            transferCard.append(heading, transferText);
+            // Transferaktivitäten existieren ausschließlich im Community-Kontext.
+            // In der öffentlichen Ansicht ohne Community-ID wird diese Kachel nicht angezeigt.
+            if (IS_COMMUNITY_MODE) {
+                const transferCard = document.createElement("section");
+                transferCard.className = "daily-stats-card";
+                const heading = document.createElement("h3");
+                heading.textContent = "Transferaktivität";
+                const transferText = document.createElement("p");
+                transferText.className = "daily-stats-empty";
+                transferText.textContent = stats.transfers.count + " Transfers · " + stats.transfers.storno + " Stornos";
+                transferCard.append(heading, transferText);
 
-            if (stats.transfers.active.length) {
-                const hint = document.createElement("p");
-                hint.className = "daily-stats-empty";
-                hint.textContent = "Aktivste User an diesem Tag";
-                transferCard.appendChild(hint);
-                stats.transfers.active.forEach((user, index) => {
-                    const row = document.createElement("div");
-                    row.className = "daily-stats-row";
-                    const rank = document.createElement("span");
-                    rank.className = "daily-stats-rank";
-                    rank.textContent = (index + 1) + ".";
-                    const name = document.createElement("span");
-                    name.className = "daily-stats-name";
-                    name.textContent = user.name;
-                    const count = document.createElement("strong");
-                    count.className = "daily-stats-value";
-                    count.textContent = user.count + (user.count === 1 ? " Transfer" : " Transfers");
-                    row.append(rank, name, count);
-                    transferCard.appendChild(row);
-                });
+                if (stats.transfers.active.length) {
+                    const hint = document.createElement("p");
+                    hint.className = "daily-stats-empty";
+                    hint.textContent = "Aktivste User an diesem Tag";
+                    transferCard.appendChild(hint);
+                    stats.transfers.active.forEach((user, index) => {
+                        const row = document.createElement("div");
+                        row.className = "daily-stats-row";
+                        const rank = document.createElement("span");
+                        rank.className = "daily-stats-rank";
+                        rank.textContent = (index + 1) + ".";
+                        const name = document.createElement("span");
+                        name.className = "daily-stats-name";
+                        name.textContent = user.name;
+                        const count = document.createElement("strong");
+                        count.className = "daily-stats-value";
+                        count.textContent = user.count + (user.count === 1 ? " Transfer" : " Transfers");
+                        row.append(rank, name, count);
+                        transferCard.appendChild(row);
+                    });
+                }
+                grid.appendChild(transferCard);
             }
-            grid.appendChild(transferCard);
             panel.appendChild(grid);
 
             const note = document.createElement("p");
