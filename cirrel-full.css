@@ -10391,3 +10391,62 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     border-radius: var(--r-md);
   }
 }
+
+
+/* ==========================================================================
+   USERÜBERSICHT — Glasflächen und Desktop-Punkteverlauf (02.12.2026)
+   Profil und Kader bleiben eigenständige Glasoberflächen. Der Desktop-Graph
+   wird höher, während die KPI-Kacheln etwas kompakter werden. Mobile bleibt
+   durch den Desktop-Breakpoint unverändert.
+   ========================================================================== */
+.user-overview-page #userInfo .user-info-card,
+.user-overview-page .overview-table-wrap {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: blur(34px) saturate(190%);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+@media (min-width: 761px) {
+  .user-overview-page #userInfo .user-kpi-area {
+    gap: 9px;
+  }
+
+  .user-overview-page #userInfo .user-kpi-section-title {
+    margin-bottom: 4px;
+  }
+
+  .user-overview-page #userInfo .user-kpi-grid {
+    gap: 6px;
+  }
+
+  .user-overview-page #userInfo .user-kpi-grid > .user-tile {
+    min-height: 56px;
+    padding: 7px 10px;
+  }
+
+  .user-overview-page #userInfo .user-tile-label {
+    margin-bottom: 2px;
+    font-size: 9px;
+  }
+
+  .user-overview-page #userInfo .user-tile-value {
+    font-size: clamp(12px, 1vw, 14px);
+  }
+
+  .user-overview-page #userInfo .user-tile-sub {
+    margin-top: 2px;
+    font-size: 10px;
+  }
+
+  .user-overview-page #userInfo .user-sparkline-section {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .user-overview-page #userInfo .user-sparkline-container {
+    height: 94px;
+    min-height: 94px;
+  }
+}
