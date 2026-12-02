@@ -48,6 +48,7 @@ function startServer() {
     await desktop.waitForSelector('#clubCards .club-card', { timeout: 60000 });
     const clubCards = await desktop.locator('#clubCards .club-card').count();
     assert.ok(clubCards >= 15, 'Expected the current Bundesliga clubs to be listed; got ' + clubCards);
+    console.log('Desktop sidebar links:', await desktop.locator('#sidebar .snav__item').allInnerTexts());
     const desktopOverflow = await desktop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(desktopOverflow, false, 'Club overview must not overflow horizontally on desktop');
 
@@ -68,8 +69,17 @@ function startServer() {
 
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
     mobile.on('pageerror', (error) => errors.push('Mobile: ' + error.message));
-    await mobile.goto('http://127.0.0.1:4173/' + detailHref, { waitUntil: 'domcontentloaded' });
-    await mobile.waitForSelector('#clubDetail:not([hidden])', { timeout: 60000 });
+    const mobileTarget = new URL(detailHref, 'http://127.0.0.1:4173/').href;
+    console.log('Mobile detail target:', mobileTarget);
+    mobile.on('console', (message) => { if (message.type() === 'error') console.log('Mobile console error:', message.text()); });
+    mobile.on('requestfailed', (request) => console.log('Mobile request failed:', request.url(), request.failure()?.errorText));
+    await mobile.goto(mobileTarget, { waitUntil: 'domcontentloaded' });
+    await mobile.waitForFunction(() => document.querySelector('#clubDetail:not([hidden])') || document.querySelector('#clubsError:not([hidden])'), null, { timeout: 60000 });
+    const mobileError = await mobile.locator('#clubsError').isVisible();
+    if (mobileError) {
+      await mobile.screenshot({ path: '/tmp/vereine-mobile-error.png', fullPage: true });
+      throw new Error('Mobile club data error: ' + await mobile.locator('#clubsErrorText').innerText());
+    }
     const mobileOverflow = await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(mobileOverflow, false, 'Club detail must not overflow horizontally on mobile');
     await mobile.screenshot({ path: '/tmp/vereine-mobile.png', fullPage: true });
