@@ -366,6 +366,7 @@ function filterDayNews(day) {
 }
 
 function applyAllFilters() {
+    desktopNewsRenderedCount = DESKTOP_NEWS_BATCH_SIZE;
     filteredNewsDays = [];
     for (const day of allNewsDays) {
         const news = filterDayNews(day);
@@ -556,6 +557,12 @@ function getClubName(clubId) {
     return clubsMap.get(String(clubId).trim()) || null;
 }
 
+// Desktop-News werden in 25er-Schritten aufgebaut; mobil bleibt die bestehende Ansicht unverändert.
+const DESKTOP_NEWS_BATCH_SIZE = 25;
+let desktopNewsRenderedCount = DESKTOP_NEWS_BATCH_SIZE;
+let desktopNewsObserver = null;
+
+/** Rendert die linke Datums-/Rubrikenliste. Desktop lädt weitere Tage erst beim Scrollen. */
 function renderNewsDayList() {
     const listDiv = document.getElementById('newsDayList');
     if (!listDiv) return;
@@ -565,7 +572,24 @@ function renderNewsDayList() {
         return;
     }
 
-    listDiv.innerHTML = filteredNewsDays.map(day => {
+    if (desktopNewsObserver) {
+        desktopNewsObserver.disconnect();
+        desktopNewsObserver = null;
+    }
+
+    const isDesktop = window.innerWidth > 760;
+    const selectedIndex = selectedDay
+        ? filteredNewsDays.findIndex(day => day.date === selectedDay.date)
+        : -1;
+    const requiredCount = selectedIndex >= 0
+        ? Math.ceil((selectedIndex + 1) / DESKTOP_NEWS_BATCH_SIZE) * DESKTOP_NEWS_BATCH_SIZE
+        : DESKTOP_NEWS_BATCH_SIZE;
+    const visibleCount = isDesktop
+        ? Math.min(filteredNewsDays.length, Math.max(desktopNewsRenderedCount, requiredCount))
+        : filteredNewsDays.length;
+    const previousScrollTop = listDiv.scrollTop;
+
+    listDiv.innerHTML = filteredNewsDays.slice(0, visibleCount).map(day => {
         const isSelected = selectedDay && selectedDay.date === day.date;
         const totalNews = day.news.length;
 
@@ -625,6 +649,45 @@ function renderNewsDayList() {
             </button>
         `;
     }).join('');
+
+    // Der Sentinel liegt innerhalb des linken Scrollbereichs. Erst wenn er
+    // beim Scrollen sichtbar wird, werden die nächsten 25 Datums-Einträge gebaut.
+    if (isDesktop && visibleCount < filteredNewsDays.length) {
+        const sentinel = document.createElement('div');
+        sentinel.className = 'desktop-news-list-sentinel';
+        sentinel.setAttribute('aria-hidden', 'true');
+        sentinel.style.cssText = 'height:1px; pointer-events:none;';
+        listDiv.appendChild(sentinel);
+        listDiv.scrollTop = previousScrollTop;
+
+        if ('IntersectionObserver' in window) {
+            desktopNewsObserver = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting)) {
+                    desktopNewsRenderedCount = Math.min(
+                        visibleCount + DESKTOP_NEWS_BATCH_SIZE,
+                        filteredNewsDays.length
+                    );
+                    renderNewsDayList();
+                }
+            }, { root: listDiv, rootMargin: '220px 0px' });
+            desktopNewsObserver.observe(sentinel);
+        } else {
+            // Fallback für Browser ohne IntersectionObserver.
+            listDiv.onscroll = () => {
+                if (listDiv.scrollTop + listDiv.clientHeight >= listDiv.scrollHeight - 80) {
+                    desktopNewsRenderedCount = Math.min(
+                        visibleCount + DESKTOP_NEWS_BATCH_SIZE,
+                        filteredNewsDays.length
+                    );
+                    listDiv.onscroll = null;
+                    renderNewsDayList();
+                }
+            };
+        }
+    } else {
+        listDiv.scrollTop = previousScrollTop;
+        listDiv.onscroll = null;
+    }
 }
 
 /**
