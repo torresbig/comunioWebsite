@@ -1031,3 +1031,13 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Standardmäßig durchsucht die globale Spielersuche ausschließlich Spieler der Liga. Die optionale Umschaltung zeigt stattdessen Spieler außerhalb der Liga; eine kombinierte Ansicht („Alle“) wird nicht angeboten.
 - Rein numerische Suchbegriffe werden als Spieler-ID interpretiert. Exakte ID-Treffer stehen vor ID-Präfixtreffern; Namensbestandteile werden bei rein numerischer Eingabe nicht durchsucht.
 - Die Suche nach Namen bleibt unverändert.
+
+
+### 11.25 Vereinsübersicht und Vereinsdetailseite (02.12.2026)
+- `vereine.html` enthält sowohl die Ligaübersicht als auch die Detailansicht eines Vereins. Die Auswahl erfolgt über `?clubId=<comunioId>`; bestehende `communityId`- und Finanzzugriffsparameter werden bei internen Vereinslinks beibehalten.
+- Die Vereinsübersicht nutzt ausschließlich Vereine mit `inLiga === true` aus `VereinsdatenbankJson.txt`. Kader, Marktwert und Comunio-Punkte werden live aus `SpielerdatenbankNeutralJson.txt` berechnet; Verletzungs-/Sperrenstatus stammt aus `InjuriesDB.json`.
+- Vereinsdetail: Kopf mit Logo, vier Kennzahlen, Kaderstruktur nach Position, drei Team-Highlights sowie durchsuchbarer und sortierbarer Spielerkader. Spielerprofile bleiben über die vorhandenen Spieler-URLs erreichbar.
+- Vereinsseiten verwenden die bestehenden Cirrel-Variablen, Urbanist-Typografie, Glasflächen und Rahmen. Neue Styles sind ausschließlich unter `.clubs-page` gekapselt.
+- Mobile zeigt die Vereinskarten einspaltig und den Spielerkader als kompakte responsive Zeilen; Desktop behält das mehrspaltige Vereinsraster und die native Kader-Tabelle.
+- `js/clubNavigation.js` ergänzt den zentralen Hamburger-Menüeintrag sowie den Desktop-Sidebar-Eintrag. Vereinslogos in bestehenden Ansichten werden anhand des vorhandenen Logodateinamens mit der Vereins-ID verknüpft; Tastaturbedienung und bestehende Zeilen-Klickaktionen bleiben erhalten.
+- Playwright-Prüfung: Vereinsliste, Detailansicht, Kadersuche, Mobile-Menü, Logo-Navigation sowie horizontales Overflow auf 1440px und 390px prüfen. Visuelle Änderungen bleiben auf diese Seite begrenzt.
