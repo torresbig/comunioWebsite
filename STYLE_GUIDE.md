@@ -28,6 +28,22 @@ Das Projekt nutzt das "Cirrel"-Design-System. Der Kern ist **Glassmorphism** auf
 > mit dunkelblauer Schrift umgestellt (siehe 5.4a). Dark Mode bleibt davon
 > unberührt.
 
+### 2.1 Einheitlicher Balkendiagramm-Verlauf (verbindlicher Standard)
+
+Alle **quantitativen Balkendiagramme** verwenden projektweit denselben zweifarbigen Blau-Türkis-Verlauf. Das gilt unabhängig von der Ausrichtung:
+- **Horizontale Balken:** Verlauf von links nach rechts (`linear-gradient(90deg, var(--chart-bar-start), var(--chart-bar-end))`).
+- **Vertikale Balken:** Verlauf von unten nach oben (`linear-gradient(0deg, var(--chart-bar-start), var(--chart-bar-end))` bzw. bei Canvas/Chart.js ein CanvasGradient von `chartArea.bottom` nach `chartArea.top`).
+- **Dark Mode:** `--chart-bar-start: #3d9bff` (kräftiges Blau), `--chart-bar-end: #30d1a0` (Türkis/Grün).
+- **Light Mode:** `--chart-bar-start: #1769d2`, `--chart-bar-end: #087a59`. Beide Enden werden bewusst dunkler gewählt, damit der Verlauf auch auf hellen Tracks klar erkennbar bleibt.
+- Die CSS-Variablen sind die einzige Farbquelle. Keine fest codierten Verlauf-Farben in einzelnen Komponenten und keine abweichenden Einzelfarben für normale Mengen-/Vergleichsbalken.
+- Tracks bleiben themeabhängig mit `var(--card-2)` oder `var(--line)`; Füllung mit `border-radius: inherit`, ohne den Track zu überdecken.
+- Der Verlauf ist rein visuell: Werte, Sortierung, Skalierung und Bedeutung der Daten bleiben unverändert.
+
+**Ausnahmen:** Balken, deren Farbe eine fachliche Bedeutung codiert (z. B. negative Historienwerte rot, Verletzungs-/Warnstatus oder Gewinn/Verlust), behalten die semantischen Farben. Auch Liniencharts, Donuts und Status-Indikatoren sind keine Balkendiagramme und werden nicht zwanghaft auf den Verlauf umgestellt.
+
+**Chart.js/Canvas:** CSS-Variablen vor dem Erstellen des Charts aus `getComputedStyle(document.documentElement)` lesen. Für vertikale Balken einen dynamischen CanvasGradient von unten nach oben verwenden; bei noch nicht verfügbarem `chartArea` zunächst eine themeabhängige Fallback-Farbe zurückgeben. Keine CSS-Variablen direkt als Canvas-Farbwert übergeben.
+
+**Responsive:** Verlauf, Kontrast, Track und Wertebeschriftungen müssen bei Desktop und Mobil sowie in Dark und Light geprüft werden. Keine festen Balkenbreiten; Tracks müssen den verfügbaren Container nutzen.
 ## 3. Space Scale (CSS Variables)
 Die folgenden Variablen sind in `:root` und `[data-theme=dark]` definiert und müssen für alle Abstände verwendet werden:
 
@@ -484,7 +500,7 @@ container.style.setProperty('--elf-name-w', (maxW + 10) + 'px');
 - `.pd-chart-bar`: Höhen-Container 160px für Balken-Chart (Punkte pro Spieltag)
 - `.pd-chart-canvas`: `position: absolute, inset: 0`, füllt den Container aus
 - **Marktwerte-Chart**: Linien-Chart (type: 'line'), gefüllt, `tension: 0.4`, Farbe `#0a84ff` (Chart.js kann **keine** CSS-Variablen auflösen → echte Hex-Farbe statt `var(--accent)`), Verlauf aus `MarktwerteJson`
-- **Punkte-pro-Spieltag-Chart**: Balken-Chart (type: 'bar'), `borderRadius: 4`, Farbe `#30d158` (Chart.js kann **keine** CSS-Variablen auflösen → echte Hex-Farbe statt `var(--in)`), Daten aus `PointsDB`
+- **Punkte-pro-Spieltag-Chart**: Balken-Chart (type: 'bar'), `borderRadius: 4`, vertikaler Blau-Türkis-Verlauf von unten nach oben gemäß Abschnitt 2.1; Farben zur Laufzeit aus den Theme-CSS-Variablen lesen.
 
 ### 9.10 Effizienz-Kachel (Wert pro Punkt)
 - `.pd-value-per-point`: Label + großer Wert, `align-items: baseline`
@@ -606,15 +622,10 @@ Für das neue Spieler-Dashboard gilt abweichend: Die globale Suche bleibt mobil 
 ## 10. voraussichtlicheAufstellung.html — Aufstellungen (Cirrel Design System)
 
 ### 10.1 Owner-Balken (`.owner-stat-item`)
-- `.owner-stat-item`: Flex, `align-items: center`, `gap: var(--space-2)`, `padding: var(--space-1) var(--space-3)`, `border-radius: var(--r-md)`, `cursor: pointer`, `transition: background`, `background: var(--card)`, `border: 1px solid transparent`. Hover: `background: var(--card-2)`. Active: `border-color: var(--line-2)`, `background: var(--card-2)`.
-- `.owner-prefix`: `display: inline-block`, fester Breite **240px**, `flex-shrink: 0`, `white-space: nowrap`, `vertical-align: middle` — sorgt dafür, dass alle Balken bündig starten; Name/Marktwert werden nicht abgeschnitten.
-- `.owner-number`: Nummer vor dem Namen, `color: var(--muted)`, `font-variant-numeric: tabular-nums`, `margin-right: 6px`.
-- `.owner-name`: `color: var(--ink)`, `font-weight: 600`, `font-size: var(--fs-sm)`, `margin-right: 6px`.
-- `.owner-value`: Marktwert in Klammern (z. B. `(67,91 Mio. €)`), `color: var(--muted)`, `font-weight: 400`, `font-size: var(--fs-xs)`, `font-variant-numeric: tabular-nums`, `margin-right: 6px`.
-- `.owner-stat-bar`: `height: 4px`, `background: var(--line)`, `border-radius: 2px`, `overflow: hidden`, `flex: 1`, `min-width: 0`, `position: relative`.
-- `.owner-stat-bar-fill`: `height: 100%`, `background: var(--accent)`, `border-radius: 2px`, Breite in %, `transition: width 0.3s ease`, `position: absolute; left: 0; top: 0`.
-- `.owner-bar-label`: Spieleranzahl rechtsbündig außerhalb des Balkens, `flex-shrink: 0`, `min-width: 20px`, `text-align: right`, `font-size: var(--fs-sm)`, `font-weight: 600`, `color: var(--ink)`, `font-variant-numeric: tabular-nums`.
-
+- `.owner-stat-item`: vertikale Anordnung mit Kopfzeile (Name links, Spieleranzahl rechts) und darunter einem breiten Balken über die verfügbare Breite; Marktwert wird in dieser Übersicht nicht gezeigt.
+- `.owner-stat-bar`: `height: 8px`, `width: 100%`, Track `var(--line)`, runde Enden.
+- `.owner-stat-bar-fill`: horizontaler Blau-Türkis-Verlauf gemäß Abschnitt 2.1, Füllbreite in %, `transition: width 0.3s ease`.
+- Desktop und Mobil behalten denselben Aufbau; die Balken füllen die verfügbare Breite ohne horizontalen Overflow.
 ### 10.2 Selection-Info Overlay (`.sel-*`)
 - `.sel-head`: Flex, `align-items: center`, `gap: var(--space-2)`, `border-bottom: 1px solid var(--line)`.
 - `.sel-owner`: `font-weight: 600`, `color: var(--ink)`.
