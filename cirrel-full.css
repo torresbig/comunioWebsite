@@ -10446,7 +10446,7 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   }
 
   .user-overview-page #userInfo .user-sparkline-container {
-    height: 94px;
-    min-height: 94px;
+    height: 78px;
+    min-height: 78px;
   }
 }
