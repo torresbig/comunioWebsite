@@ -7,7 +7,9 @@
   ·
   <a href="https://github.com/torresbig/comunioWebsite">💻 Website-Repository</a>
   ·
-  <a href="https://github.com/torresbig/comunioFanApp">🛠️ Comunio Fan App</a>
+  <a href="https://github.com/torresbig/comunioFanApp">🛠️ Comunio Fan App Database</a>
+   ·
+  <a href="https://github.com/torresbig/comunioNasApp">🛠️ Comunio Fan App fürs Nas (Datensammler)</a>
 </p>
 
 ---
@@ -42,9 +44,13 @@ Die Website ist das Frontend des Projekts. Sie basiert auf HTML, CSS und JavaScr
 
 **Live-Version:** [https://torresbig.github.io/comunioWebsite/](https://torresbig.github.io/comunioWebsite/)
 
-### 2. Comunio Fan App – Datenverarbeitung
+### 2. Comunio Fan App – Datenbank
 
 **Separates Repository:** [github.com/torresbig/comunioFanApp](https://github.com/torresbig/comunioFanApp)
+
+### 3. Comunio Fan App – Java Programm zum Datensammeln, -aufbereiten, -sortieren. ..
+
+**Separates Repository:** [github.com/torresbig/comunioFanApp](https://github.com/torresbig/comunioNasApp)
 
 Die Comunio Fan App ist die Java-Anwendung hinter der Datensammlung und -aufbereitung. Sie verwaltet unter anderem Spieler- und Vereinsdaten, wertet Transfers und Spieltagsinformationen aus und verarbeitet Daten aus verschiedenen Fußball-Datenquellen.
 
@@ -54,7 +60,7 @@ Die erzeugten JSON-Daten und Datenbankdateien werden im Verzeichnis `data/` des 
 
 ```text
 ┌──────────────────────────────┐
-│       Comunio Fan App        │
+│       Comunio Nas App        │
 │          Java                │
 │                              │
 │ • Daten sammeln              │
@@ -174,7 +180,7 @@ Die Website wird über **GitHub Pages** aus dem Repository veröffentlicht.
 
 - Das Projekt ist ein privates Fan- und Analyseprojekt und steht in keiner offiziellen Verbindung zu Comunio.
 - Comunio und weitere genannte Marken sowie Datenquellen gehören ihren jeweiligen Rechteinhabern.
-- Die Website ist auf die Datenstruktur und Datenbereitstellung des Repositories [comunioFanApp](https://github.com/torresbig/comunioFanApp) abgestimmt.
+- Die Website ist auf die Datenstruktur des Repositories [comunioFanApp](https://github.com/torresbig/comunioFanApp) und Datenbereitstellung des Repositories [comunioFanApp](https://github.com/torresbig/comunioNasApp) abgestimmt.
 - Community-bezogene Daten können personenbezogene oder nicht für die Öffentlichkeit bestimmte Informationen enthalten. Solche Daten sollten nicht unbedacht veröffentlicht werden.
 - Für dieses Repository ist derzeit keine separate Open-Source-Lizenz hinterlegt.
 
