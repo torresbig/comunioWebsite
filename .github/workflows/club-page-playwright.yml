@@ -20,6 +20,7 @@ on:
       - 'statistik.html'
       - 'voraussichtlicheAufstellung.html'
       - 'transfermarktComunio.html'
+      - 'js/transfermarktComunio.js'
       - 'transfers.html'
       - 'tests/vereine.playwright.cjs'
       - '.github/workflows/club-page-playwright.yml'
