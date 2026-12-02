@@ -181,7 +181,7 @@ Die Website wird über **GitHub Pages** aus dem Repository veröffentlicht.
 
 - Das Projekt ist ein privates Fan- und Analyseprojekt und steht in keiner offiziellen Verbindung zu Comunio.
 - Comunio und weitere genannte Marken sowie Datenquellen gehören ihren jeweiligen Rechteinhabern.
-- Die Website ist auf die Datenstruktur des Repositories [comunioFanApp](https://github.com/torresbig/comunioFanApp) und Datenbereitstellung des Repositories [comunioFanApp](https://github.com/torresbig/comunioNasApp) abgestimmt.
+- Die Website ist auf die Datenstruktur des Repositories [comunioFanApp](https://github.com/torresbig/comunioFanApp) und Datenbereitstellung des Repositories [comunioNasApp](https://github.com/torresbig/comunioNasApp) abgestimmt.
 - Community-bezogene Daten können personenbezogene oder nicht für die Öffentlichkeit bestimmte Informationen enthalten. Solche Daten sollten nicht unbedacht veröffentlicht werden.
 - Für dieses Repository ist derzeit keine separate Open-Source-Lizenz hinterlegt.
 
