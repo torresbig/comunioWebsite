@@ -47,7 +47,12 @@
       if (root instanceof HTMLImageElement && root.matches(logoSelector)) images.push(root);
       if (root.querySelectorAll) images.push(...root.querySelectorAll(logoSelector));
       images.forEach((image) => {
-        if (image.closest('a[data-club-link]')) return;
+        const existingAnchor = image.closest('a');
+        if (existingAnchor) {
+          existingAnchor.href = pageUrl(filenameToId.get((image.getAttribute('src') || '').split('/').pop().split('?')[0].toLowerCase()) || '');
+          existingAnchor.dataset.clubLink = 'true';
+          return;
+        }
         const filename = (image.getAttribute('src') || '').split('/').pop().split('?')[0].toLowerCase();
         const clubId = filenameToId.get(filename);
         if (!clubId || filename === 'unbestimmt.png') return;
