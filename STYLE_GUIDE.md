@@ -625,7 +625,7 @@ Für das neue Spieler-Dashboard gilt abweichend: Die globale Suche bleibt mobil 
 ## 10. voraussichtlicheAufstellung.html — Aufstellungen (Cirrel Design System)
 
 ### 10.1 Owner-Balken (`.owner-stat-item`)
-- `.owner-stat-item`: ab Desktop-/Tablet-Breite eine eigene, abgerundete und leicht umrandete Zeile mit Name, Balken und Spieleranzahl nebeneinander; jede Zeile hat sichtbaren Abstand zur nächsten. Unter 720 px wird auf eine gestapelte Darstellung gewechselt, damit Namen und Balken auf schmalen Displays nicht gequetscht werden. Marktwert wird in dieser Übersicht nicht gezeigt.
+- `.owner-stat-item`: ab 761 px flache, kompakte Statistikzeile ohne eigene Kartenfläche, Rundung oder Schatten; Name, Balken und Spieleranzahl stehen nebeneinander. Das Raster zeigt zwei Spalten ab Tabletbreite und drei Spalten ab 1200 px. Unter 720 px bleibt die gestapelte Darstellung erhalten. Marktwert wird in dieser Übersicht nicht gezeigt.
 - `.owner-stat-bar`: `height: 8px`, `width: 100%`, Track `var(--line)`, runde Enden.
 - `.owner-stat-bar-fill`: horizontaler Blau-Türkis-Verlauf gemäß Abschnitt 2.1, Füllbreite in %, `transition: width 0.3s ease`.
 - Desktop und Tablet-Querformat: Name/Anzahl und Balken bleiben in einer Zeile; Mobil: Balken unter der Kopfzeile. Alle Ansichten ohne horizontalen Overflow.
@@ -1055,3 +1055,9 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Mobile zeigt die Vereinskarten einspaltig und den Spielerkader als kompakte responsive Zeilen; Desktop behält das mehrspaltige Vereinsraster und die native Kader-Tabelle.
 - `js/clubNavigation.js` ergänzt den zentralen Hamburger-Menüeintrag sowie den Desktop-Sidebar-Eintrag. Vereinslogos in bestehenden Ansichten werden anhand des vorhandenen Logodateinamens mit der Vereins-ID verknüpft; Tastaturbedienung und bestehende Zeilen-Klickaktionen bleiben erhalten.
 - Playwright-Prüfung: Vereinsliste, Detailansicht, Kadersuche, Mobile-Menü, Logo-Navigation sowie horizontales Overflow auf 1440px und 390px prüfen. Visuelle Änderungen bleiben auf diese Seite begrenzt.
+
+
+### 11.23 Aufstellungsseite – abgeschlossenen Spieltag kennzeichnen und Besitzerstatistik verdichten (02.12.2026)
+- Die angezeigte Daten-Spieltagnummer und der letzte Aktualisierungszeitpunkt bleiben getrennte Angaben.
+- `updateMatchdayNotice()` prüft über OpenLigaDB, ob alle Spiele des Daten-Spieltags beendet sind und für den Folgespieltag Begegnungen vorliegen. Nur dann erscheint ein Hinweis auf den abgeschlossenen Daten-Spieltag und den nächsten Spieltag. Bei API-Ausfall oder unvollständigen Daten wird kein Status erfunden; die Aufstellungsseite bleibt benutzbar.
+- Ab 761 px werden die Besitzerstatistik und ihre äußere Disclosure-Fläche flach und platzsparend dargestellt. Die Statistik nutzt zwei Spalten ab Tabletbreite und drei ab 1200 px; jede Besitzerzeile bleibt ohne Kartenhintergrund und übermäßige Rundungen. Unterhalb 761 px bleibt die mobile Darstellung erhalten.
