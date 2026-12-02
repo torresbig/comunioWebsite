@@ -39,6 +39,17 @@
             ".daily-news-tab:hover{background:var(--card,var(--surface));color:var(--ink)}",
             ".daily-news-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
             ".daily-news-panel,.daily-news-stats{scroll-margin-top:90px}",
+            ".daily-news-stats{display:block}",
+            ".daily-news-stats__summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2,rgba(127,127,127,.06));color:var(--ink);font-weight:800;cursor:pointer;list-style:none}",
+            ".daily-news-stats__summary::-webkit-details-marker{display:none}",
+            ".daily-news-stats[open] .daily-news-stats__summary{margin-bottom:14px}",
+            ".mobile-news-day__accordion{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card,var(--surface))}",
+            ".mobile-news-day__summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;font-weight:800;cursor:pointer;list-style:none}",
+            ".mobile-news-day__summary::-webkit-details-marker{display:none}",
+            ".mobile-news-day__count{color:var(--muted);font-size:var(--fs-xs);font-weight:700;white-space:nowrap}",
+            ".mobile-news-day__content{padding:0 10px 10px}",
+            ".mobile-news-feed-sentinel{height:1px;pointer-events:none}",
+            "@media(max-width:760px){.daily-news-tabs{position:static}.mobile-news-day{margin-bottom:12px}.mobile-news-day__content>.em-read.card{padding:12px!important}.mobile-news-day__content .daily-news-stats{margin-top:14px;padding-top:12px}}",
             ".daily-news-stats{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}",
             ".daily-stats-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}",
             ".daily-stats-kpi,.daily-stats-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,rgba(127,127,127,.06))}",
@@ -378,8 +389,16 @@
         newsPanel.className = "daily-news-panel";
         while (card.firstChild) newsPanel.appendChild(card.firstChild);
 
-        const statsPanel = document.createElement("section");
+        // Statistikbereich auf Mobilgeräten standardmäßig einklappen.
+        // Die Berechnung startet erst, wenn der Nutzer den Bereich öffnet.
+        const statsPanel = document.createElement("details");
         statsPanel.className = "daily-news-stats";
+        const statsSummary = document.createElement("summary");
+        statsSummary.className = "daily-news-stats__summary";
+        statsSummary.textContent = "📊 Tagesstatistiken anzeigen";
+        const statsContent = document.createElement("div");
+        statsContent.className = "daily-news-stats__content";
+        statsPanel.append(statsSummary, statsContent);
 
         const suffix = String(dateNumber(day.date));
         newsPanel.id = "daily-news-panel-" + suffix;
@@ -406,25 +425,18 @@
         const loadStats = () => {
             if (loadStarted) return;
             loadStarted = true;
-            fillStatistics(day, statsPanel);
+            fillStatistics(day, statsContent);
         };
 
-        // Statistiken laden, sobald der Abschnitt beim Scrollen in die Nähe kommt.
-        if ("IntersectionObserver" in window) {
-            const observer = new IntersectionObserver((entries) => {
-                if (entries.some(entry => entry.isIntersecting)) {
-                    observer.disconnect();
-                    loadStats();
-                }
-            }, { rootMargin: "300px 0px" });
-            observer.observe(statsPanel);
-        } else {
-            loadStats();
-        }
+        // Statistikdaten erst beim tatsächlichen Öffnen laden.
+        statsPanel.addEventListener("toggle", () => {
+            if (statsPanel.open) loadStats();
+        });
 
-        // Ein Sprunglink soll auch bei einem sehr kurzen News-Block sofort funktionieren.
+        // Der Sprunglink öffnet den Statistikbereich und löst damit das Lazy Loading aus.
         statsLink.addEventListener("click", () => {
-            if (!loadStarted) loadStats();
+            statsPanel.open = true;
+            loadStats();
         });
     };
 })();
