@@ -1061,3 +1061,9 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Die angezeigte Daten-Spieltagnummer und der letzte Aktualisierungszeitpunkt bleiben getrennte Angaben.
 - `updateMatchdayNotice()` prüft über OpenLigaDB, ob alle Spiele des Daten-Spieltags beendet sind und für den Folgespieltag Begegnungen vorliegen. Nur dann erscheint ein Hinweis auf den abgeschlossenen Daten-Spieltag und den nächsten Spieltag. Bei API-Ausfall oder unvollständigen Daten wird kein Status erfunden; die Aufstellungsseite bleibt benutzbar.
 - Ab 761 px werden die Besitzerstatistik und ihre äußere Disclosure-Fläche flach und platzsparend dargestellt. Die Statistik nutzt zwei Spalten ab Tabletbreite und drei ab 1200 px; jede Besitzerzeile bleibt ohne Kartenhintergrund und übermäßige Rundungen. Unterhalb 761 px bleibt die mobile Darstellung erhalten.
+
+
+### Mobile-Aufstellungsstatistik und Spieltag-Hinweis
+- Auf Mobilgeräten darf die Besitzerstatistik nur eine sichtbare Überschrift haben: den automatisch erzeugten Disclosure-Schalter. Die zusätzliche Desktop-Überschrift wird mobil ausgeblendet.
+- Jeder User wird in einer kompakten einzeiligen Zeile dargestellt. Der Balken liegt als halbtransparenter Verlauf hinter Name und Zahl; Name und Zahl bleiben lesbar und dürfen sich nicht überlappen.
+- Der Hinweis zum abgeschlossenen Spieltag ist kurz zu halten: Daten-Spieltag, Hinweis auf abgeschlossene/veraltete Aufstellungen und nächster Spieltag. Keine langen Erklärungssätze.
