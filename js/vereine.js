@@ -38,6 +38,14 @@
   const getStatus = (player) => typeof window.getPlayerStatus === 'function'
     ? window.getPlayerStatus(player.id, { unknown: player.unknown === true })
     : 'AKTIV';
+  /** Ordnet den zentralen Spielerstatus den gleichen farbigen Punkten wie der Spielerdatenbank zu. */
+  const getStatusDotClass = (status) => {
+    const value = String(status || '').toUpperCase().trim();
+    if (!value || value === 'UNBEKANNT') return 'status-dot--unbekannt';
+    if (value === 'AKTIV') return 'status-dot--aktiv';
+    if (value === 'AUFBAUTRAINING' || value === 'AUFBAU' || value.includes('REHA')) return 'status-dot--aufbau';
+    return 'status-dot--verletzt';
+  };
   const positionLogo = (position) => {
     const file = typeof getLogoPositionFilename === 'function' ? getLogoPositionFilename(position) : 'unbestimmt.png';
     return '<img class="pos-logo" src="logos/' + escapeHtml(file) + '" alt="' + escapeHtml(position || 'Unbekannt') + '" title="' + escapeHtml(position || 'Unbekannt') + '">';
@@ -55,6 +63,8 @@
       // Hier wird derselbe aktive InjuriesDB-Zweig geladen, ohne die Statusregeln zu duplizieren.
       const injuryEntries = injuriesData?.injuriedAndBannedPlayer || injuriesData?.injuredAndBannedPlayer || {};
       window.injuriesMap = new Map(Object.entries(injuryEntries).map(([id, entry]) => [String(id), entry]));
+      // Besitzer sind communityabhängig; dieselbe zentrale Zuordnung wie in der Spielerdatenbank nutzen.
+      if (typeof window.loadOwnersData === 'function') await window.loadOwnersData();
       state.clubs = (Array.isArray(clubsData) ? clubsData : []).filter((club) => club && club.inLiga === true && String(club.id) !== '0');
       state.players = (Array.isArray(playerDb) ? playerDb : []).filter((player) => player && player.id !== undefined && !player.data?.retired);
       state.clubs.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
@@ -200,20 +210,28 @@
     byId('clubRosterCount').textContent = players.length + (players.length === 1 ? ' Spieler' : ' Spieler');
     byId('clubPlayerRows').innerHTML = players.map((player) => {
       const status = getStatus(player);
-      const statusClass = typeof getStatusClass === 'function' ? getStatusClass(status) : '';
+      const statusDotClass = getStatusDotClass(status);
       const pos = String(player.data?.position || '').toUpperCase();
       const points = number(player.data?.punkte);
       const value = number(player.data?.wert);
       const goals = number(player.data?.stats?.tore);
       const appearances = number(player.data?.stats?.playedGames);
+      const ownerMap = window.globalOwnersMap instanceof Map ? window.globalOwnersMap : new Map();
+      const owner = window.IS_COMMUNITY_MODE
+        ? (ownerMap.get(String(player.id)) || ownerMap.get(player.id) || 'Computer')
+        : '—';
+      const statusTitle = typeof getStatusDisplayName === 'function' ? getStatusDisplayName(status) : status;
       return '<tr>' +
+        '<td data-label="Status" class="club-status-cell" title="' + escapeHtml(statusTitle) + '">' +
+          '<span class="status-dot ' + statusDotClass + '" role="img" aria-label="' + escapeHtml(statusTitle) + '" title="' + escapeHtml(statusTitle) + '"></span>' +
+        '</td>' +
         '<td data-label="Spieler"><a class="club-player-link" href="' + escapeHtml(playerUrl(player.id)) + '">' + escapeHtml(player.name || 'Unbekannt') + '</a></td>' +
         '<td data-label="Position">' + positionLogo(pos) + '</td>' +
         '<td data-label="Punkte" class="text-right club-number club-points">' + formatInt(points) + '</td>' +
         '<td data-label="Marktwert" class="text-right club-number">' + formatValue(value) + '</td>' +
         '<td data-label="Tore" class="text-right club-number">' + formatInt(goals) + '</td>' +
         '<td data-label="Einsätze" class="text-right club-number">' + formatInt(appearances) + '</td>' +
-        '<td data-label="Status"><span class="club-status ' + escapeHtml(statusClass) + '">' + escapeHtml(typeof getStatusDisplayName === 'function' ? getStatusDisplayName(status) : status) + '</span></td>' +
+        '<td data-label="Besitzer" class="club-owner-cell">' + escapeHtml(owner) + '</td>' +
       '</tr>';
     }).join('');
     byId('clubPlayerEmpty').hidden = players.length > 0;
