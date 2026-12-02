@@ -71,6 +71,19 @@ function startServer() {
     await desktop.waitForFunction(() => document.querySelectorAll('#clubPlayerRows tr').length > 0, null, { timeout: 30000 });
     const playerCount = await desktop.locator('#clubPlayerRows tr').count();
     assert.ok(playerCount > 0, 'Club detail must show its squad');
+    assert.equal(await desktop.locator('#clubPlayerRows tr').first().locator('td').first().locator('.status-dot').count(), 1,
+      'The first club table column must show the same colored status dot as the player database');
+    assert.equal((await desktop.locator('.club-roster-table thead th').first().innerText()).trim(), 'Status',
+      'Status must be the first column');
+    assert.equal((await desktop.locator('.club-roster-table thead th').last().innerText()).trim(), 'Besitzer',
+      'Owner must be the final club table column');
+    const cardSeparation = await desktop.evaluate(() => ({
+      filterCard: document.querySelector('.club-roster-controls-card')?.classList.contains('card'),
+      tableCard: document.querySelector('.club-roster-card')?.classList.contains('card'),
+      sameParent: document.querySelector('.club-roster-controls-card')?.parentElement === document.querySelector('.club-roster-card')?.parentElement
+    }));
+    assert.ok(cardSeparation.filterCard && cardSeparation.tableCard && cardSeparation.sameParent,
+      'Roster filters and roster table must be separate sibling cards on the page background');
     await desktop.screenshot({ path: '/tmp/vereine-desktop.png', fullPage: true });
 
     const firstPlayerHref = await desktop.locator('#clubPlayerRows tr a.club-player-link').first().getAttribute('href');
