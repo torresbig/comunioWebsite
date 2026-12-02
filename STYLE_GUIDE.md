@@ -1090,3 +1090,12 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Die letzte Tabellenspalte heißt „Besitzer“. Im Community-Modus wird sie über `PlayerToUserMap_<communityId>` und `UserdatenbankJson_<communityId>` aus der gemeinsamen Besitzerzuordnung (`js/ownerMap.js`) befüllt. Im öffentlichen Modus ohne Community-ID steht dort „—“, da ein Spielerbesitzer ohne Community-Kontext nicht eindeutig bestimmbar ist.
 - Die getrennte Kachelstruktur und die Status-/Besitzerspalten gelten für Desktop und Mobil. Die mobile Tabelle bleibt als kompakte, beschriftete Spielerzeilen lesbar.
 - Cache-Buster für `vereine.html` werden bei Änderungen an CSS/JS erhöht; bestehende Kader-, Such-, Sortier- und Statuslogik bleibt erhalten.
+
+
+### 9.12 Verletzungsinformationen im Overlay und Spielerprofil
+- Das zentrale Player Overlay zeigt unterhalb des Spieler-Headers eine kompakte Verletzungskarte.
+- Die Overlay-Karte erscheint nur bei Verletzten/Aufbautraining/Reha und nur, wenn Beginn, Grund oder News-Informationen vorhanden sind.
+- Im ausführlichen Spielerprofil steht rechts neben dem Marktwertgraph eine eigene Status-Karte; sie zeigt den Status auch bei aktiven Spielern.
+- Verletzungsbeginn, Grund und News-Text werden nur bei vorhandenen Werten ausgegeben. Ein gültiger HTTP(S)-Quellenlink führt zum Originalbeitrag.
+- Die Verletzungshistorie verlinkt den zugehörigen Originalbeitrag, sofern ein gültiger Link vorliegt.
+- Die Karten bleiben kompakt und passen sich der mobilen Einspaltenansicht an.
