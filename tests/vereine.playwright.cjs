@@ -218,7 +218,7 @@ function startServer() {
     await lineupTablet.waitForTimeout(1200);
     const matchdayNotice = await lineupTablet.locator('#matchdayNotice').evaluate(element => ({ visible: !element.hidden, text: element.textContent, matchday: element.dataset.matchday, nextMatchday: element.dataset.nextMatchday }));
     if (matchdayNotice.visible) {
-      assert.ok(matchdayNotice.text.includes(`Spieltag ${matchdayNotice.matchday} ist abgeschlossen`), 'Completed matchday notice must identify the displayed round');
+      assert.ok(matchdayNotice.text.includes(`Spieltag ${matchdayNotice.matchday}`) && matchdayNotice.text.includes('Nächster:'), 'Completed matchday notice must identify the displayed round and next round');
       assert.equal(Number(matchdayNotice.nextMatchday), Number(matchdayNotice.matchday) + 1, 'Notice must identify the next matchday');
     }
     await lineupTablet.screenshot({ path: '/tmp/aufstellungen-owner-tablet-landscape.png', fullPage: true });
@@ -228,6 +228,26 @@ function startServer() {
     lineupMobile.on('pageerror', (error) => errors.push('Lineup mobile: ' + error.message));
     await lineupMobile.goto('http://127.0.0.1:4173/voraussichtlicheAufstellung.html?communityId=884691', { waitUntil: 'domcontentloaded' });
     await lineupMobile.waitForSelector('#ownerStatsList .owner-stat-item', { timeout: 60000 });
+    const mobileDisclosure = await lineupMobile.evaluate(() => ({
+      toggleCount: document.querySelectorAll('.lineup-disclosure-card .mobile-disclosure-toggle').length,
+      headingVisible: getComputedStyle(document.querySelector('.owner-stats-heading')).display !== 'none',
+      ownerRows: Array.from(document.querySelectorAll('#ownerStatsList .owner-stat-item')).slice(0, 3).map(item => {
+        const head = item.querySelector('.owner-stat-head').getBoundingClientRect();
+        const bar = item.querySelector('.owner-stat-bar').getBoundingClientRect();
+        const name = item.querySelector('.owner-name').getBoundingClientRect();
+        const count = item.querySelector('.owner-bar-label').getBoundingClientRect();
+        return {
+          rowHeight: item.getBoundingClientRect().height,
+          headInsideBar: bar.top <= head.top && bar.bottom >= head.bottom,
+          nameCountGap: count.left - name.right
+        };
+      })
+    }));
+    assert.equal(mobileDisclosure.toggleCount, 1, 'Owner statistic must have exactly one mobile disclosure title');
+    assert.equal(mobileDisclosure.headingVisible, false, 'The duplicate inner owner heading must be hidden on mobile');
+    assert.ok(mobileDisclosure.ownerRows.every(row => row.rowHeight <= 36), 'Mobile owner rows must be compact single-line rows');
+    assert.ok(mobileDisclosure.ownerRows.every(row => row.headInsideBar), 'Mobile gradient bar must sit behind the username and count');
+    assert.ok(mobileDisclosure.ownerRows.every(row => row.nameCountGap >= 0), 'Mobile owner names and counts must not overlap');
     const mobileDarkGradient = await lineupMobile.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
     assert.ok(mobileDarkGradient.includes('linear-gradient'), 'Mobile dark theme must retain the gradient');
     await lineupMobile.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); });
