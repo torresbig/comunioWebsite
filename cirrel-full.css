@@ -10073,9 +10073,10 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     display: block;
     max-width: 100%;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .transfer-market-page #transferTable td:nth-child(5) .sparkline-cell,
