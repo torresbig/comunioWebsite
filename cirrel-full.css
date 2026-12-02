@@ -9991,3 +9991,120 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
 .clubs-page .club-status{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.clubs-page .club-card{transition:none}}
+
+
+/*
+ * Transfermarkt: proportionale Desktop-/Tablet-Spalten statt fixer Pixelbreiten.
+ * Die Spalten teilen sich immer die verfügbare Breite; Restzeit und Besitzer
+ * behalten dadurch auch im Querformat ausreichend Platz.
+ */
+@media (min-width: 761px) {
+  .transfer-market-page .overflow-x-auto[aria-label="Transfermarkttabelle"] {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .transfer-market-page #transferTable {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: fixed !important;
+  }
+
+  .transfer-market-page #transferTable th,
+  .transfer-market-page #transferTable td {
+    box-sizing: border-box;
+    min-width: 0 !important;
+    padding-left: clamp(4px, .55vw, 9px);
+    padding-right: clamp(4px, .55vw, 9px);
+  }
+
+  .transfer-market-page #transferTable th:nth-child(1),
+  .transfer-market-page #transferTable td:nth-child(1) { width: 4% !important; }
+  .transfer-market-page #transferTable th:nth-child(2),
+  .transfer-market-page #transferTable td:nth-child(2) { width: 22% !important; }
+  .transfer-market-page #transferTable th:nth-child(3),
+  .transfer-market-page #transferTable td:nth-child(3) { width: 6% !important; }
+  .transfer-market-page #transferTable th:nth-child(4),
+  .transfer-market-page #transferTable td:nth-child(4) { width: 6% !important; }
+  .transfer-market-page #transferTable th:nth-child(5),
+  .transfer-market-page #transferTable td:nth-child(5) { width: 15% !important; }
+  .transfer-market-page #transferTable th:nth-child(6),
+  .transfer-market-page #transferTable td:nth-child(6) { width: 17% !important; }
+  .transfer-market-page #transferTable th:nth-child(7),
+  .transfer-market-page #transferTable td:nth-child(7) { width: 14% !important; }
+  .transfer-market-page #transferTable th:nth-child(8),
+  .transfer-market-page #transferTable td:nth-child(8) { width: 16% !important; }
+
+  .transfer-market-page #transferTable td:nth-child(2) {
+    text-align: left !important;
+    white-space: normal !important;
+  }
+
+  .transfer-market-page .transfer-player-identity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .transfer-market-page .transfer-player-identity > .club-logo {
+    display: block;
+    flex: 0 0 28px;
+    width: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    object-fit: contain;
+  }
+
+  .transfer-market-page .transfer-player-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto;
+  }
+
+  .transfer-market-page .transfer-player-text > a {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .transfer-market-page #transferTable td:nth-child(5) .sparkline-cell,
+  .transfer-market-page #transferTable .sparkline-cell {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .transfer-market-page #transferTable .sparkline-cell svg {
+    display: block;
+    width: 100%;
+    max-width: 190px;
+    height: auto;
+    margin: 0 auto;
+  }
+
+  .transfer-market-page #transferTable td:nth-child(6),
+  .transfer-market-page #transferTable td:nth-child(8) {
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .transfer-market-page #transferTable td:nth-child(8) {
+    text-align: right !important;
+  }
+}
+
+/* Auf Tablets werden Besitzer wie "Thomas S." dargestellt, nicht abgeschnitten. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .transfer-market-page .username-full { display: none !important; }
+  .transfer-market-page .username-short { display: inline !important; }
+}
