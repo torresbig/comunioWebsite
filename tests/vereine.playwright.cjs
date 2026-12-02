@@ -107,7 +107,7 @@ function startServer() {
     await playerProfile.goto('http://127.0.0.1:4173' + profileTarget.pathname + profileTarget.search, { waitUntil: 'domcontentloaded' });
     await playerProfile.waitForSelector('#playerLogo[data-club-link="true"]', { timeout: 60000 });
     await playerProfile.locator('#playerLogo').click();
-    await playerProfile.waitForURL(/vereine\\.html\\?clubId=/, { timeout: 15000 });
+    await playerProfile.waitForURL(/vereine\.html\?clubId=/, { timeout: 15000 });
 
     const playerDb = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     playerDb.on('pageerror', (error) => errors.push('Player DB: ' + error.message));
@@ -115,6 +115,15 @@ function startServer() {
     await playerDb.waitForSelector('img.club-logo[data-club-link="true"]', { timeout: 60000 });
     await playerDb.locator('img.club-logo[data-club-link="true"]').first().click();
     await playerDb.waitForURL(/vereine\.html\?clubId=/, { timeout: 15000 });
+
+    const overlayDb = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    overlayDb.on('pageerror', (error) => errors.push('Player overlay: ' + error.message));
+    await overlayDb.goto('http://127.0.0.1:4173/playerDb.html', { waitUntil: 'domcontentloaded' });
+    await overlayDb.waitForSelector('#spielerdb-playerTable tbody tr', { timeout: 60000 });
+    await overlayDb.locator('#spielerdb-playerTable tbody tr').first().click();
+    await overlayDb.waitForSelector('img.pd-logo[data-club-link="true"]', { timeout: 30000 });
+    await overlayDb.locator('img.pd-logo[data-club-link="true"]').click();
+    await overlayDb.waitForURL(/vereine\.html\?clubId=/, { timeout: 15000 });
 
     assert.deepEqual(errors, [], 'No uncaught JavaScript errors expected');
     console.log(JSON.stringify({ status: 'passed', clubCards, clubName, playerCount, mobileWidth: 390, desktopWidth: 1440 }, null, 2));
