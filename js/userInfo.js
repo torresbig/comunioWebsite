@@ -7,10 +7,10 @@ const FINANCE_ACCESS = typeof window.hasFinanceAccess === 'function' ? window.ha
 // Bei Punktgleichheit erhalten alle punktgleichen Manager den Spieltagssieg.
 let spieltagssiegerCountsCache = null;
 function getSpieltagssiegerCount(userId) {
-  if (!Array.isArray(newsData)) return 0;
+  const days = Array.isArray(newsData?.newsDB) ? newsData.newsDB : (Array.isArray(newsData) ? newsData : []);
   if (spieltagssiegerCountsCache === null) {
     spieltagssiegerCountsCache = new Map();
-    newsData.forEach(day => {
+    days.forEach(day => {
       const results = (day.news || []).filter(item => item.art === 'USERPOINTS').map(item => {
         try {
           const value = JSON.parse(item.text);
