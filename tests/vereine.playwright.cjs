@@ -73,6 +73,7 @@ function startServer() {
     assert.ok(playerCount > 0, 'Club detail must show its squad');
     await desktop.screenshot({ path: '/tmp/vereine-desktop.png', fullPage: true });
 
+    const firstPlayerHref = await desktop.locator('#clubPlayerRows tr a.club-player-link').first().getAttribute('href');
     const firstPlayerName = (await desktop.locator('#clubPlayerRows tr a.club-player-link').first().innerText()).trim();
     await desktop.locator('#playerSearch').fill(firstPlayerName);
     assert.ok(await desktop.locator('#clubPlayerRows tr').count() >= 1, 'Player search must retain the matching player');
@@ -99,6 +100,14 @@ function startServer() {
     await mobile.locator('#mobileMenuBtn').click();
     assert.ok(await mobile.locator('#sidebar.open').count(), 'Mobile menu button must open the sidebar');
     assert.ok(await mobile.locator('#sidebar [data-club-navigation]').count(), 'Vereine must be available in the sidebar');
+
+    const profileTarget = new URL(firstPlayerHref, 'http://127.0.0.1:4173/');
+    const playerProfile = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    playerProfile.on('pageerror', (error) => errors.push('Player profile: ' + error.message));
+    await playerProfile.goto('http://127.0.0.1:4173' + profileTarget.pathname + profileTarget.search, { waitUntil: 'domcontentloaded' });
+    await playerProfile.waitForSelector('#playerLogo[data-club-link="true"]', { timeout: 60000 });
+    await playerProfile.locator('#playerLogo').click();
+    await playerProfile.waitForURL(/vereine\\.html\\?clubId=/, { timeout: 15000 });
 
     const playerDb = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     playerDb.on('pageerror', (error) => errors.push('Player DB: ' + error.message));
