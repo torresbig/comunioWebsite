@@ -147,6 +147,8 @@ function startServer() {
     const darkBarColors = await lineup.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim() }));
     assert.equal(darkBarColors.start, '#3d9bff', 'Dark mode must use the blue gradient start');
     assert.equal(darkBarColors.end, '#30d1a0', 'Dark mode must use the turquoise gradient end');
+    const desktopFill = await lineup.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
+    assert.ok(desktopFill.includes('linear-gradient'), 'Desktop owner bar must use the shared gradient');
     await lineup.screenshot({ path: '/tmp/aufstellungen-owner-desktop.png', fullPage: true });
 
     const lineupMobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
