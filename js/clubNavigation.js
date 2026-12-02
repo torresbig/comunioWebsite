@@ -25,7 +25,10 @@
     const userLink = group.querySelector('a[href*="useruebersicht.html"]');
     if (userLink && userLink.nextSibling) group.insertBefore(link, userLink.nextSibling);
     else group.appendChild(link);
-    if (location.pathname.toLowerCase().endsWith('/vereine.html')) link.setAttribute('aria-current', 'page');
+    if (location.pathname.toLowerCase().endsWith('/vereine.html')) {
+      link.setAttribute('aria-current', 'page');
+      window.themeManager?.initActivePill?.();
+    }
   }
 
   async function initClubLogoLinks() {
