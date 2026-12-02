@@ -283,6 +283,43 @@
         return (mapping[clubId] || "unbestimmt") + ".png";
     }
 
+    /**
+     * Rendert eine kompakte Verletzungskarte nur bei konkreten Zusatzinformationen.
+     * @param {Object|null} entry Zentraler InjuriesDB-Eintrag
+     * @param {string} status Aktueller Spielerstatus
+     * @returns {string} HTML-Karte oder leerer String
+     */
+    function renderInjuryInfoCard(entry, status) {
+        const injuryStatus = ['VERLETZT', 'AUFBAUTRAINING', 'REHA'].includes(String(status || '').toUpperCase());
+        if (!injuryStatus || !entry) return '';
+
+        const since = entry.sinceString || '';
+        const reason = entry.reason || '';
+        const newsText = entry.lastNewsText || '';
+        let newsUrl = '';
+        try {
+            const parsed = new URL(entry.lastNewsLink || '');
+            if (['http:', 'https:'].includes(parsed.protocol)) newsUrl = parsed.href;
+        } catch (error) {
+            // Ungültige oder relative Quellenlinks werden nicht als externe Links ausgegeben.
+        }
+        if (!since && !reason && !newsText && !newsUrl) return '';
+
+        const details = [
+            since ? `<div class="pd-injury-detail"><small>Verletzt seit</small><strong>${escapeHtml(since)}</strong></div>` : '',
+            reason ? `<div class="pd-injury-detail"><small>Grund</small><strong>${escapeHtml(reason)}</strong></div>` : '',
+            newsText ? `<div class="pd-injury-news">${escapeHtml(newsText)}</div>` : ''
+        ].filter(Boolean).join('');
+        const link = newsUrl
+            ? `<a class="pd-injury-source" href="${escapeHtml(newsUrl)}" target="_blank" rel="noopener noreferrer">Zum Originalbeitrag ↗</a>`
+            : '';
+        return `<section class="pd-injury-card" aria-label="Verletzungsinformationen">
+            <div class="pd-injury-title">Verletzungsinformationen</div>
+            <div class="pd-injury-details">${details}</div>
+            ${link}
+        </section>`;
+    }
+
     // Spieler-Detail-Modell bauen
     function buildPlayerDetailModel(player) {
         const data = player.data || {};
@@ -314,6 +351,7 @@
         const positionBadge = `<img class="pd-position-logo" src="logos/${escapeHtml(getPositionLogo(player))}" alt="${escapeHtml(sd.hauptposition || player.position || 'Position unbekannt')}" title="${escapeHtml(sd.hauptposition || player.position || 'Position')}">`;
 
         const statusClass = getStatusClass(status);
+        const injuryInfoHtml = renderInjuryInfoCard(injuriesEntry, status);
 
         function pdTile(label, valueHtml, tone) {
             if (valueHtml === null || valueHtml === undefined || valueHtml === '' || valueHtml === '—') return '';
@@ -378,7 +416,7 @@
 
         return {
             status, clubName, logoFile, positionBadge, statusClass, seasonTiles,
-            marketTiles, infoTiles, effizienzTiles, linksHtml,
+            marketTiles, infoTiles, effizienzTiles, linksHtml, injuryInfoHtml,
             sparklineHtml: '', chartsHtml: '', hintsHtml,
             wert, wertDelta, trend, owner
         };
@@ -386,7 +424,7 @@
 
     // Overlay-HTML rendern
     function renderPlayerDetailHtml(player, model) {
-        const { status, clubName, logoFile, positionBadge, statusClass, seasonTiles, marketTiles, infoTiles, effizienzTiles, linksHtml, sparklineHtml, chartsHtml, hintsHtml, wert, wertDelta, trend, owner } = model;
+        const { status, clubName, logoFile, positionBadge, statusClass, seasonTiles, marketTiles, infoTiles, effizienzTiles, linksHtml, injuryInfoHtml, sparklineHtml, chartsHtml, hintsHtml, wert, wertDelta, trend, owner } = model;
         const trendDir = trend === 'up' ? 'trend-up' : trend === 'down' ? 'trend-down' : 'trend-eq';
         const wertDeltaHtml = wertDelta !== null
             ? ` <span class="pd-delta ${wertDelta > 0 ? 'tone-positive' : wertDelta < 0 ? 'tone-negative' : 'tone-flat'}">(${wertDelta > 0 ? '+' : wertDelta < 0 ? '−' : '±'}${formatEuroShort(Math.abs(wertDelta))})</span>`
@@ -412,6 +450,7 @@
                 <a class="btn btn--primary" href="${getPlayerUrl(player.id)}">Spielerprofil →</a>
             </div>
         </div>
+        ${injuryInfoHtml}
         <div class="pd-hero">
             <div class="pd-hero-value">${formatEuroShort(wert)} ${unicodeTrend(trend)}<span class="trend-mini ${trendDir}"></span>${wertDeltaHtml}</div>
             <div class="pd-hero-label">Marktwert</div>
