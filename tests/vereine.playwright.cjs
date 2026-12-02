@@ -205,8 +205,9 @@ function startServer() {
       const logo = identity?.querySelector('.club-logo')?.getBoundingClientRect();
       const player = identity?.querySelector('.transfer-player-text > a')?.getBoundingClientRect();
       const time = cells[7].getBoundingClientRect();
-      const ownerFull = row.querySelector('td:nth-child(7) .username-full');
-      const ownerShort = row.querySelector('td:nth-child(7) .username-short');
+      const ownerRow = Array.from(table.querySelectorAll('tbody tr')).find(candidate => candidate.querySelector('td:nth-child(7) .username-full'));
+      const ownerFull = ownerRow?.querySelector('td:nth-child(7) .username-full');
+      const ownerShort = ownerRow?.querySelector('td:nth-child(7) .username-short');
       return {
         tableWidth: table.getBoundingClientRect().width,
         viewportWidth: window.innerWidth,
