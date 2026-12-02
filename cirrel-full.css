@@ -10499,3 +10499,31 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     scrollbar-gutter: stable;
   }
 }
+
+
+/* Vereinsdetail: Filter und Spielerkader sind eigenständige Kacheln auf dem Seitenhintergrund. */
+.clubs-page .club-roster-controls-card{padding:14px 18px;margin:0 0 12px}
+.clubs-page .club-roster-controls-card .club-roster-controls{display:flex;align-items:center;gap:10px;margin:0;padding:0}
+.clubs-page .club-roster-controls-card .clubs-search{flex:1 1 260px;min-width:180px}
+.clubs-page .club-roster-card{padding:18px}
+.clubs-page .club-status-cell{width:46px;text-align:center;white-space:nowrap}
+.clubs-page .club-status-cell .status-dot{display:inline-block;width:10px;height:10px;vertical-align:middle}
+.clubs-page .club-owner-cell{white-space:nowrap;color:var(--link-user,var(--ink-2));font-weight:600}
+.clubs-page .club-roster-table .club-status-heading{text-align:center}
+@media(max-width:760px){
+  .clubs-page .club-roster-controls-card{padding:12px;margin-bottom:10px}
+  .clubs-page .club-roster-controls-card .club-roster-controls{flex-direction:column;align-items:stretch;gap:8px}
+  .clubs-page .club-roster-controls-card .clubs-search{width:100%;min-width:0}
+  .clubs-page .club-roster-card{padding:14px}
+  .clubs-page .club-roster-table tr{grid-template-columns:minmax(0,1fr) auto}
+  .clubs-page .club-roster-table td:first-child{grid-column:1;grid-row:1;justify-content:flex-start}
+  .clubs-page .club-roster-table td:first-child:before{content:none}
+  .clubs-page .club-roster-table td:nth-child(2){grid-column:1/-1;grid-row:2;justify-content:flex-start}
+  .clubs-page .club-roster-table td:nth-child(2):before{content:none}
+  .clubs-page .club-roster-table td:nth-child(3){grid-column:1;justify-content:flex-start}
+  .clubs-page .club-roster-table td:nth-child(3):before{content:'Position';margin-right:4px}
+  .clubs-page .club-roster-table td:nth-child(n+4){grid-column:2}
+  .clubs-page .club-roster-table td:nth-child(8){grid-column:1/-1;justify-content:flex-start}
+  .clubs-page .club-roster-table td:nth-child(8):before{content:'Besitzer'}
+  .clubs-page .club-owner-cell{white-space:normal}
+}
