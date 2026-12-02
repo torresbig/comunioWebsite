@@ -10450,3 +10450,52 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     min-height: 78px;
   }
 }
+
+
+/* ==========================================================================
+   NEWS DESKTOP — feste Viewport-Fläche + echtes 25er Lazy Rendering
+   Nur Desktop. Beide Spalten teilen sich die verfügbare Höhe und scrollen
+   unabhängig; die Anzahl aller News-Tage kann die Seite nicht mehr verlängern.
+   ========================================================================== */
+@media (min-width: 761px) {
+  .em {
+    height: calc(100vh - 270px);
+    min-height: 320px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .em > .em-pane {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .em-list {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .em-list .em-items {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    max-height: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  #newsDetail {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
