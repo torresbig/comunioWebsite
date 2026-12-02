@@ -393,6 +393,7 @@
         // Die Berechnung startet erst, wenn der Nutzer den Bereich öffnet.
         const statsPanel = document.createElement("details");
         statsPanel.className = "daily-news-stats";
+        statsPanel.open = window.innerWidth > 760;
         const statsSummary = document.createElement("summary");
         statsSummary.className = "daily-news-stats__summary";
         statsSummary.textContent = "📊 Tagesstatistiken anzeigen";
@@ -428,10 +429,11 @@
             fillStatistics(day, statsContent);
         };
 
-        // Statistikdaten erst beim tatsächlichen Öffnen laden.
+        // Mobil erst beim Öffnen laden; Desktop behält die bisher sichtbare Statistik.
         statsPanel.addEventListener("toggle", () => {
             if (statsPanel.open) loadStats();
         });
+        if (window.innerWidth > 760) loadStats();
 
         // Der Sprunglink öffnet den Statistikbereich und löst damit das Lazy Loading aus.
         statsLink.addEventListener("click", () => {
