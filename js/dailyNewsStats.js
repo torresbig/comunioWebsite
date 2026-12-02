@@ -128,7 +128,7 @@
                 if (item.art !== "OWNERCHANGE" && item.art !== "TRANSFER") return;
                 try {
                     const data = JSON.parse(item.text);
-                    const playerId = data.playerId != null ? data.playerId : data.playerID;
+                    const playerId = data.playerId != null ? data.playerId : (data.playerID != null ? data.playerID : item.playerId);
                     const buyerId = data.buyerId != null ? data.buyerId : data.buyer;
                     const sellerId = data.sellerId != null ? data.sellerId : data.seller;
                     if (playerId == null || buyerId == null || sellerId == null) return;
