@@ -73,9 +73,10 @@
 
     makeClickable(document);
     const observer = new MutationObserver((mutations) => mutations.forEach((mutation) => {
+      if (mutation.type === 'attributes' && mutation.target instanceof HTMLImageElement) makeClickable(mutation.target);
       mutation.addedNodes.forEach((node) => { if (node.nodeType === 1) makeClickable(node); });
     }));
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
