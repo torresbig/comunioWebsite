@@ -37,3 +37,6 @@ async function loadOwnersData() {
 function getOwnerString(playerId) {
     return window.globalOwnersMap.get(playerId) || "Computer";
 }
+
+// Explizit für Seiten verfügbar machen, die dieselbe Community-Besitzerzuordnung benötigen.
+window.loadOwnersData = loadOwnersData;
