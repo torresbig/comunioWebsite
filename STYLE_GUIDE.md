@@ -502,6 +502,9 @@ container.style.setProperty('--elf-name-w', (maxW + 10) + 'px');
 - **Marktwerte-Chart**: Linien-Chart (type: 'line'), gefüllt, `tension: 0.4`, Farbe `#0a84ff` (Chart.js kann **keine** CSS-Variablen auflösen → echte Hex-Farbe statt `var(--accent)`), Verlauf aus `MarktwerteJson`
 - **Punkte-pro-Spieltag-Chart**: Balken-Chart (type: 'bar'), `borderRadius: 4`, vertikaler Blau-Türkis-Verlauf von unten nach oben gemäß Abschnitt 2.1; Farben zur Laufzeit aus den Theme-CSS-Variablen lesen.
 
+### 9.9a SVG-Punkteverlauf im Spieler-Overlay
+- `.pd-points-bar` nutzt einen SVG-`linearGradient` mit `x1=0, y1=1, x2=0, y2=0`: Blau unten, Türkis oben gemäß Abschnitt 2.1. Die Stop-Farben referenzieren `--chart-bar-start` und `--chart-bar-end`, damit Dark/Light automatisch stimmen.
+
 ### 9.10 Effizienz-Kachel (Wert pro Punkt)
 - `.pd-value-per-point`: Label + großer Wert, `align-items: baseline`
 - Wert = `Marktwert ÷ Punkte` (größer = schlechter, kleiner = besser)
@@ -646,7 +649,7 @@ Für das neue Spieler-Dashboard gilt abweichend: Die globale Suche bleibt mobil 
 - Info: `flex-direction: column`, `gap: var(--space-2)`.
 - Name: `font-weight: 700`, `color: var(--ink)`.
 - Bar: Höhe 6px, `background: var(--card-2)`, `border-radius: 99px`, `overflow: hidden`.
-- Bar-Füllung: `width: var(--barPercent)%`, `height: 100%, border-radius: 99px, transition: width 0.3s ease.
+- Bar-Füllung: `width: var(--barPercent)%`, `height: 100%`, `border-radius: 99px`, horizontaler Verlauf nach Abschnitt 2.1, `transition: width 0.3s ease`.
 - Zählstand: `font-size: var(--fs-xs)`, `font-weight: 700`.
 - Body: `padding: var(--space-3)`.
 
