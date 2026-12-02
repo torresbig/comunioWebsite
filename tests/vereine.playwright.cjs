@@ -191,6 +191,55 @@ function startServer() {
     assert.ok(mobileBarWidth > 180, 'Owner bars must remain wide on mobile');
     await lineupMobile.screenshot({ path: '/tmp/aufstellungen-owner-mobile.png', fullPage: true });
 
+    // Transfermarkt: proportionale Spalten, Logo vor Spielername und keine
+    // abgeschnittene Restzeit auf einem Tablet im Querformat.
+    const transferTablet = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+    transferTablet.on('pageerror', (error) => errors.push('Transfermarkt tablet: ' + error.message));
+    await transferTablet.goto('http://127.0.0.1:4173/transfermarktComunio.html?communityId=884691', { waitUntil: 'domcontentloaded' });
+    await transferTablet.waitForSelector('#transferTable tbody tr', { timeout: 60000 });
+    const transferLayout = await transferTablet.evaluate(() => {
+      const table = document.querySelector('#transferTable');
+      const row = table.querySelector('tbody tr');
+      const cells = Array.from(row.cells);
+      const identity = row.querySelector('.transfer-player-identity');
+      const logo = identity?.querySelector('.club-logo')?.getBoundingClientRect();
+      const player = identity?.querySelector('.transfer-player-text > a')?.getBoundingClientRect();
+      const time = cells[7].getBoundingClientRect();
+      const ownerFull = row.querySelector('td:nth-child(7) .username-full');
+      const ownerShort = row.querySelector('td:nth-child(7) .username-short');
+      return {
+        tableWidth: table.getBoundingClientRect().width,
+        viewportWidth: window.innerWidth,
+        widths: cells.map(cell => cell.getBoundingClientRect().width),
+        timeClientWidth: cells[7].clientWidth,
+        timeScrollWidth: cells[7].scrollWidth,
+        logoRight: logo?.right ?? null,
+        playerLeft: player?.left ?? null,
+        playerTop: player?.top ?? null,
+        logoTop: logo?.top ?? null,
+        ownerFullDisplay: ownerFull ? getComputedStyle(ownerFull).display : null,
+        ownerShortDisplay: ownerShort ? getComputedStyle(ownerShort).display : null
+      };
+    });
+    assert.ok(transferLayout.tableWidth <= transferLayout.viewportWidth, 'Transfermarkt table must fit the tablet content width without a fixed minimum width');
+    assert.ok(transferLayout.widths[7] >= transferLayout.tableWidth * 0.14, 'Restzeit column must receive a useful proportional width');
+    assert.ok(transferLayout.timeScrollWidth <= transferLayout.timeClientWidth + 1, 'Restzeit must not be clipped on tablet');
+    assert.ok(transferLayout.logoRight <= transferLayout.playerLeft + 2, 'Club logo must appear before the player name');
+    assert.ok(Math.abs(transferLayout.logoTop - transferLayout.playerTop) < 10, 'Club logo and player name must share one horizontal line');
+    assert.equal(transferLayout.ownerFullDisplay, 'none', 'Tablet should use the abbreviated owner name');
+    assert.notEqual(transferLayout.ownerShortDisplay, 'none', 'Tablet should show the abbreviated owner name');
+    await transferTablet.screenshot({ path: '/tmp/transfermarkt-tablet-landscape.png', fullPage: true });
+
+    const transferDesktop = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    transferDesktop.on('pageerror', (error) => errors.push('Transfermarkt desktop: ' + error.message));
+    await transferDesktop.goto('http://127.0.0.1:4173/transfermarktComunio.html?communityId=884691', { waitUntil: 'domcontentloaded' });
+    await transferDesktop.waitForSelector('#transferTable tbody tr', { timeout: 60000 });
+    const desktopTransferWidths = await transferDesktop.locator('#transferTable tbody tr').first().locator('td').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().width));
+    assert.ok(desktopTransferWidths[7] > 100, 'Desktop Restzeit column must remain readable');
+    await transferDesktop.screenshot({ path: '/tmp/transfermarkt-desktop.png', fullPage: true });
+    await transferDesktop.close();
+    await transferTablet.close();
+
     assert.deepEqual(errors, [], 'No uncaught JavaScript errors expected');
     console.log(JSON.stringify({ status: 'passed', clubCards, clubName, playerCount, ownerRows, desktopOwnerBarWidth: Math.round(barLayout.barWidth), mobileOwnerBarWidth: Math.round(mobileBarWidth), mobileWidth: 390, desktopWidth: 1440 }, null, 2));
   } finally {
