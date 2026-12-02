@@ -42,6 +42,7 @@
             ".daily-news-stats{display:block}",
             ".daily-news-stats__summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2,rgba(127,127,127,.06));color:var(--ink);font-weight:800;cursor:pointer;list-style:none}",
             ".daily-news-stats__summary::-webkit-details-marker{display:none}",
+            "@media(min-width:761px){.daily-news-stats__summary{display:none}}",
             ".daily-news-stats[open] .daily-news-stats__summary{margin-bottom:14px}",
             ".mobile-news-day__accordion{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card,var(--surface))}",
             ".mobile-news-day__summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;font-weight:800;cursor:pointer;list-style:none}",
