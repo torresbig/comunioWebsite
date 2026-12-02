@@ -2,7 +2,8 @@
 
 /**
  * Tagesstatistiken für die News-Kacheln.
- * Die große Marktwerthistorie wird erst beim Öffnen des Statistik-Reiters geladen.
+ * Die große Marktwerthistorie wird erst geladen, wenn der Statistikbereich
+ * in die Nähe des sichtbaren Bereichs scrollt.
  * Historische User-Kader werden aus der aktuellen Besitzerzuordnung und späteren
  * Transfer-/Besitzerwechsel-News zurückgerechnet.
  */
@@ -34,10 +35,11 @@
         style.id = "daily-news-stats-styles";
         style.textContent = [
             ".daily-news-tabs{display:flex;gap:8px;margin:0 0 16px;padding:4px;background:var(--surface-2,rgba(127,127,127,.08));border:1px solid var(--line);border-radius:12px}",
-            ".daily-news-tab{flex:1;min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer}",
-            ".daily-news-tab[aria-selected=true]{background:var(--card,var(--surface));color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.12)}",
+            ".daily-news-tab{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-sm);font-weight:700;text-decoration:none;cursor:pointer}",
+            ".daily-news-tab:hover{background:var(--card,var(--surface));color:var(--ink)}",
             ".daily-news-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
-            ".daily-news-panel[hidden],.daily-news-stats[hidden]{display:none!important}",
+            ".daily-news-panel,.daily-news-stats{scroll-margin-top:90px}",
+            ".daily-news-stats{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}",
             ".daily-stats-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}",
             ".daily-stats-kpi,.daily-stats-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,rgba(127,127,127,.06))}",
             ".daily-stats-kpi__label{display:block;color:var(--muted);font-size:var(--fs-xs);line-height:1.35}",
@@ -360,8 +362,10 @@
     }
 
     /**
-     * Ergänzt die gerenderte Tages-News-Kachel um die beiden Reiter.
-     * Funktioniert für die Desktop-Detailspalte und jede mobile Tageskachel.
+     * Ergänzt die Tages-News-Kachel um Sprunglinks und einen darunterliegenden
+     * Statistikbereich. News und Statistiken bleiben immer gleichzeitig sichtbar.
+     * Die aufwendige Statistikberechnung startet erst kurz vor dem Erreichen
+     * des Statistikbereichs (Lazy Loading für lange mobile News-Feeds).
      */
     window.renderDailyNewsStatistics = function(day, detailDiv) {
         if (!day || !detailDiv) return;
@@ -374,54 +378,53 @@
         newsPanel.className = "daily-news-panel";
         while (card.firstChild) newsPanel.appendChild(card.firstChild);
 
-        const statsPanel = document.createElement("div");
+        const statsPanel = document.createElement("section");
         statsPanel.className = "daily-news-stats";
-        statsPanel.hidden = true;
 
         const suffix = String(dateNumber(day.date));
-        const tabs = document.createElement("div");
-        tabs.className = "daily-news-tabs";
-        tabs.setAttribute("role", "tablist");
-        tabs.setAttribute("aria-label", "Inhalt für " + day.date);
-
-        const newsTab = document.createElement("button");
-        newsTab.type = "button";
-        newsTab.className = "daily-news-tab";
-        newsTab.textContent = "📰 News";
-        newsTab.setAttribute("role", "tab");
-        newsTab.setAttribute("aria-selected", "true");
-        newsTab.setAttribute("aria-controls", "daily-news-panel-" + suffix);
-
-        const statsTab = document.createElement("button");
-        statsTab.type = "button";
-        statsTab.className = "daily-news-tab";
-        statsTab.textContent = "📊 Statistiken";
-        statsTab.setAttribute("role", "tab");
-        statsTab.setAttribute("aria-selected", "false");
-        statsTab.setAttribute("aria-controls", "daily-stats-panel-" + suffix);
-
         newsPanel.id = "daily-news-panel-" + suffix;
-        newsPanel.setAttribute("role", "tabpanel");
         statsPanel.id = "daily-stats-panel-" + suffix;
-        statsPanel.setAttribute("role", "tabpanel");
 
-        function activateStatistics(show) {
-            newsTab.setAttribute("aria-selected", String(!show));
-            statsTab.setAttribute("aria-selected", String(show));
-            newsPanel.hidden = show;
-            statsPanel.hidden = !show;
-            if (show && !statsPanel.dataset.loaded && !statsPanel.dataset.loading) {
-                statsPanel.dataset.loading = "true";
-                fillStatistics(day, statsPanel).finally(() => {
-                    statsPanel.dataset.loading = "";
-                    statsPanel.dataset.loaded = "true";
-                });
-            }
+        const navigation = document.createElement("nav");
+        navigation.className = "daily-news-tabs";
+        navigation.setAttribute("aria-label", "Auf dieser Tageskarte navigieren");
+
+        const newsLink = document.createElement("a");
+        newsLink.className = "daily-news-tab";
+        newsLink.href = "#" + newsPanel.id;
+        newsLink.textContent = "📰 News";
+
+        const statsLink = document.createElement("a");
+        statsLink.className = "daily-news-tab";
+        statsLink.href = "#" + statsPanel.id;
+        statsLink.textContent = "📊 Statistiken";
+
+        navigation.append(newsLink, statsLink);
+        card.append(navigation, newsPanel, statsPanel);
+
+        let loadStarted = false;
+        const loadStats = () => {
+            if (loadStarted) return;
+            loadStarted = true;
+            fillStatistics(day, statsPanel);
+        };
+
+        // Statistiken laden, sobald der Abschnitt beim Scrollen in die Nähe kommt.
+        if ("IntersectionObserver" in window) {
+            const observer = new IntersectionObserver((entries) => {
+                if (entries.some(entry => entry.isIntersecting)) {
+                    observer.disconnect();
+                    loadStats();
+                }
+            }, { rootMargin: "300px 0px" });
+            observer.observe(statsPanel);
+        } else {
+            loadStats();
         }
 
-        newsTab.addEventListener("click", () => activateStatistics(false));
-        statsTab.addEventListener("click", () => activateStatistics(true));
-        tabs.append(newsTab, statsTab);
-        card.append(tabs, newsPanel, statsPanel);
+        // Ein Sprunglink soll auch bei einem sehr kurzen News-Block sofort funktionieren.
+        statsLink.addEventListener("click", () => {
+            if (!loadStarted) loadStats();
+        });
     };
 })();
