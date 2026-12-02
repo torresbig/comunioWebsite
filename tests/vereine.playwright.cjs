@@ -153,7 +153,7 @@ function startServer() {
       const firstOwner = document.querySelector('#ownerStatsList .owner-stat-item');
       const prefix = firstOwner.querySelector('.owner-prefix').getBoundingClientRect();
       const count = firstOwner.querySelector('.owner-bar-label').getBoundingClientRect();
-      return {
+      const styles = {
         columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
         cardRadius: getComputedStyle(card).borderRadius,
         cardBackground: getComputedStyle(card).backgroundColor,
@@ -161,9 +161,10 @@ function startServer() {
         noticeRadius: getComputedStyle(notice).borderRadius,
         noticeBackground: getComputedStyle(notice).backgroundColor,
         noticeBlur: getComputedStyle(notice).backdropFilter,
-        nameCountGap: count.left - prefix.right,
-        noticeWasHidden
+        nameCountGap: count.left - prefix.right
       };
+      notice.hidden = noticeWasHidden;
+      return styles;
     });
     assert.ok(desktopCompactStyle.columns.split(' ').length >= 2, 'Desktop owner stats should use a compact multi-column layout');
     assert.notEqual(desktopCompactStyle.cardRadius, '0px', 'Owner statistics wrapper must retain the rounded Cirrel glass shape');
