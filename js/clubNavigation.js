@@ -45,7 +45,7 @@
       return;
     }
 
-    const logoSelector = '.club-logo, .gs-logo, .elfdestages-player__club-logo, .lineup-club-logo, .player-club-logo, #clubLogo, #playerLogo';
+    const logoSelector = '.club-logo, .gs-logo, .elfdestages-player__club-logo, .lineup-club-logo, .player-club-logo, .pd-logo, #clubLogo, #playerLogo';
     const makeClickable = (root) => {
       const images = [];
       if (root instanceof HTMLImageElement && root.matches(logoSelector)) images.push(root);
