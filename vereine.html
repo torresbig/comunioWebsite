@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Alle Bundesliga-Vereine im Überblick: Kader, Marktwerte, Comunio-Punkte und Spielerstatistiken.">
+  <title>Comunio Ultra – Vereine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="cirrel-full.css?v=20261205">
+</head>
+<body class="app clubs-page">
+  <div class="bg"><i></i><i></i><i></i><i></i></div>
+  <aside class="side" id="sidebar">
+    <div class="side__head">
+      <div class="brand"><button type="button" class="mark" aria-label="Comunio">C</button><div class="brand__text"><b>Comunio</b><span>Ultra</span></div></div>
+    </div>
+    <nav class="snav">
+      <div class="snav__pill"></div>
+      <div class="snav__group">
+        <div class="side__group">Navigation</div>
+        <a href="index.html" class="snav__item"><span class="snav__label">News</span></a>
+        <a href="useruebersicht.html" class="snav__item"><span class="snav__label">Userübersicht</span></a>
+        <a href="playerDb.html" class="snav__item"><span class="snav__label">Spielerdatenbank</span></a>
+        <a href="statistik.html" class="snav__item"><span class="snav__label">Statistik</span></a>
+        <a href="voraussichtlicheAufstellung.html" class="snav__item"><span class="snav__label">Aufstellungen</span></a>
+        <a href="transfermarktComunio.html" class="snav__item"><span class="snav__label">Transfermarkt (Comunio)</span></a>
+        <a href="transfers.html" class="snav__item"><span class="snav__label">Transferübersicht</span></a>
+      </div>
+    </nav>
+    <div class="side__foot"><div class="side__theme" data-tip="Dark mode" aria-label="Dark mode"><span>Dark mode</span><button type="button" class="side__switch" role="switch" aria-checked="false" aria-label="Dark mode"><i></i></button></div></div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+  <div class="main">
+    <header class="top">
+      <div class="top__in">
+        <button class="btn btn--ghost" id="mobileMenuBtn" aria-label="Menü öffnen" aria-expanded="false" aria-controls="sidebar">☰</button>
+        <div class="top__hello"><span class="eyebrow">Bundesliga · Kader & Kennzahlen</span><h1 class="fs-2xl fw-bold">Vereine</h1></div>
+      </div>
+    </header>
+    <main class="content">
+      <div id="clubsLoading" class="card clubs-state"><div class="spinner"></div><p class="muted">Vereins- und Spielerdaten werden geladen …</p></div>
+      <div id="clubsError" class="card clubs-state" hidden><h2 class="fs-xl">Daten konnten nicht geladen werden</h2><p class="muted" id="clubsErrorText">Bitte versuche es später erneut.</p><button class="btn btn--primary" id="clubsRetry" type="button">Erneut versuchen</button></div>
+      <section id="clubsIndex" hidden>
+        <div class="clubs-intro card">
+          <div><div class="eyebrow">DIE LIGA AUF EINEN BLICK</div><h2 class="fs-3xl fw-bold">Alle Vereine</h2><p class="muted">Wähle einen Club, um den kompletten Kader und die wichtigsten Comunio-Kennzahlen zu sehen.</p></div>
+          <div class="clubs-intro-mark" aria-hidden="true">⚽</div>
+        </div>
+        <div class="db-kpi-group clubs-kpis">
+          <div class="card p-3"><div class="db-kpi-label">Vereine</div><div class="db-kpi-value" id="clubsCount">—</div></div>
+          <div class="card p-3"><div class="db-kpi-label">Spieler</div><div class="db-kpi-value" id="clubsPlayersCount">—</div></div>
+          <div class="card p-3"><div class="db-kpi-label">Kaderwert gesamt</div><div class="db-kpi-value" id="clubsTotalValue">—</div></div>
+          <div class="card p-3"><div class="db-kpi-label">Comunio-Punkte</div><div class="db-kpi-value" id="clubsTotalPoints">—</div></div>
+        </div>
+        <div class="clubs-toolbar card">
+          <label class="clubs-search"><span class="muted">⌕</span><input id="clubSearch" type="search" placeholder="Verein suchen …" autocomplete="off"></label>
+          <select id="clubSort" class="input" aria-label="Vereine sortieren"><option value="name">Name</option><option value="points">Punkte</option><option value="value">Kaderwert</option><option value="players">Spieleranzahl</option></select>
+        </div>
+        <div id="clubCards" class="club-card-grid" aria-live="polite"></div>
+        <p id="clubEmpty" class="muted clubs-empty" hidden>Kein Verein gefunden.</p>
+      </section>
+      <section id="clubDetail" hidden>
+        <a class="clubs-back-link" href="vereine.html">← Alle Vereine</a>
+        <div class="club-hero card">
+          <div class="club-hero-main"><img id="clubHeroLogo" class="club-hero-logo" src="logos/unbestimmt.png" alt=""><div><div class="eyebrow">VEREINSÜBERSICHT</div><h2 id="clubHeroName" class="fs-3xl fw-bold">—</h2><p id="clubHeroMeta" class="muted">Bundesliga-Kader</p></div></div>
+          <div class="club-hero-tag">COMUNIO ULTRA</div>
+        </div>
+        <div class="db-kpi-group clubs-kpis club-detail-kpis">
+          <div class="card p-3"><div class="db-kpi-label">Kaderspieler</div><div class="db-kpi-value" id="clubPlayerCount">—</div></div>
+          <div class="card p-3"><div class="db-kpi-label">Kaderwert</div><div class="db-kpi-value" id="clubTotalValue">—</div></div>
+          <div class="card p-3"><div class="db-kpi-label">Comunio-Punkte</div><div class="db-kpi-value" id="clubTotalPoints">—</div></div>
+          <div class="card p-3"><div class="db-kpi-label">Ø Punkte / Spieler</div><div class="db-kpi-value" id="clubAveragePoints">—</div></div>
+        </div>
+        <div class="club-breakdown">
+          <div class="card club-breakdown-card"><div class="club-section-title">Kaderstruktur</div><div id="clubPositionBars" class="club-position-bars"></div></div>
+          <div class="card club-breakdown-card"><div class="club-section-title">Team-Highlights</div><div id="clubHighlights" class="club-highlights"></div></div>
+        </div>
+        <div class="card club-roster-card">
+          <div class="club-roster-head"><div><div class="club-section-title">Spielerkader</div><p class="muted" id="clubRosterMeta">Alle Spieler des Vereins</p></div><span class="club-roster-count" id="clubRosterCount">— Spieler</span></div>
+          <div class="club-roster-controls">
+            <label class="clubs-search"><span class="muted">⌕</span><input id="playerSearch" type="search" placeholder="Spieler suchen …" autocomplete="off"></label>
+            <select id="positionFilter" class="input" aria-label="Position filtern"><option value="">Alle Positionen</option><option value="TORHÜTER">Torwart</option><option value="ABWEHR">Abwehr</option><option value="MITTELFELD">Mittelfeld</option><option value="STURM">Sturm</option></select>
+            <select id="playerSort" class="input" aria-label="Spieler sortieren"><option value="points">Punkte</option><option value="value">Marktwert</option><option value="goals">Tore</option><option value="name">Name</option></select>
+          </div>
+          <div class="club-table-wrap">
+            <table class="table club-roster-table">
+              <thead><tr><th>Spieler</th><th>Pos.</th><th class="text-right">Punkte</th><th class="text-right">Marktwert</th><th class="text-right">Tore</th><th class="text-right">Einsätze</th><th>Status</th></tr></thead>
+              <tbody id="clubPlayerRows"></tbody>
+            </table>
+          </div>
+          <div id="clubPlayerEmpty" class="muted clubs-empty" hidden>Keine passenden Spieler gefunden.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="js/config.js?v=20261205"></script>
+  <script src="js/communityContext.js?v=20261134"></script>
+  <script src="js/debug.js"></script>
+  <script src="js/utils.js?v=20261205"></script>
+  <script src="js/theme-manager.js"></script>
+  <script src="js/hamburgerMenu.js?v=20261205"></script>
+  <script src="js/app.js?v=20261136"></script>
+  <script src="js/clubNavigation.js?v=20261205"></script>
+  <script src="js/vereine.js?v=20261205"></script>
+</body>
+</html>
