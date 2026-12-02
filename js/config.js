@@ -40,6 +40,7 @@ const WEBSITE_URLS = {
   playerDbUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/playerDb.html`,
   statistikUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/statistik.html`,
   useruebersichtUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/useruebersicht.html`,
+  vereineUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/vereine.html`,
   aufstellungUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/voraussichtlicheAufstellung.html`,
   transfersUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/transfers.html`,
   transferMarktUrl: `https://${GITHUB_USER}.github.io/${GITHUB_REPO_WEB}/transfermarktComunio.html`,
@@ -53,6 +54,7 @@ const HAMBURGER_MENU_CONFIG = {
   items: [
     { id: 'linkIndex',        label: '📰 News',                href: WEBSITE_URLS.indexUrl,              target: '',                activePage: 'index.html' },
     { id: 'linkUseruebersicht', label: '👤 Userübersicht',     href: WEBSITE_URLS.useruebersichtUrl,       target: '',                activePage: 'useruebersicht.html' },
+    { id: 'linkVereine', label: '🏟️ Vereine', href: WEBSITE_URLS.vereineUrl, target: '', activePage: 'vereine.html' },
     { id: 'linkPlayerDb',     label: '📋 Spielerdatenbank',    href: WEBSITE_URLS.playerDbUrl,             target: '',                activePage: 'playerDb.html' },
     { id: 'linkStatistik',    label: '📊 Statistik',            href: WEBSITE_URLS.statistikUrl,            target: '',                activePage: 'statistik.html' },
     { id: 'linkAufstellung',  label: '⚽ voraussichtliche Aufstellungen',       href: WEBSITE_URLS.aufstellungUrl,          target: '',                activePage: 'voraussichtlicheAufstellung.html' },
