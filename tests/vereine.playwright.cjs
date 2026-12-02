@@ -49,6 +49,9 @@ function startServer() {
     const clubCards = await desktop.locator('#clubCards .club-card').count();
     assert.ok(clubCards >= 15, 'Expected the current Bundesliga clubs to be listed; got ' + clubCards);
     console.log('Desktop sidebar links:', await desktop.locator('#sidebar .snav__item').allInnerTexts());
+    const sidebarStates = await desktop.locator('#sidebar .snav__item').evaluateAll(items => items.map(item => ({ text: item.innerText.trim(), display: getComputedStyle(item).display, visibility: getComputedStyle(item).visibility, opacity: getComputedStyle(item).opacity, height: item.getBoundingClientRect().height, top: Math.round(item.getBoundingClientRect().top) })));
+    console.log('Desktop sidebar layout:', JSON.stringify(sidebarStates));
+    assert.ok(sidebarStates.every(item => item.display !== 'none' && item.visibility !== 'hidden' && Number(item.opacity) > 0 && item.height > 0), 'Every desktop navigation item must be visible');
     const desktopOverflow = await desktop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(desktopOverflow, false, 'Club overview must not overflow horizontally on desktop');
 
