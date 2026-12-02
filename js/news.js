@@ -647,30 +647,15 @@ function appendMobileNewsBatch(feed) {
         const dayCard = document.createElement('section');
         dayCard.className = 'mobile-news-day';
 
-        const accordion = document.createElement('details');
-        accordion.className = 'mobile-news-day__accordion';
-        accordion.open = index === 0;
-
-        const summary = document.createElement('summary');
-        summary.className = 'mobile-news-day__summary';
-        summary.innerHTML = '<span>📰 ' + day.date + '</span><span class="mobile-news-day__count">' +
-            day.news.length + (day.news.length === 1 ? ' News' : ' News') + '</span>';
-
-        const content = document.createElement('div');
-        content.className = 'mobile-news-day__content';
-        accordion.append(summary, content);
-        dayCard.appendChild(accordion);
+        // Alle Tageskarten bleiben geöffnet; nur die Statistik ist einklappbar.
         feed.insertBefore(dayCard, feed.querySelector('.mobile-news-feed-sentinel'));
-        renderNewsDetail(day, content);
+        renderNewsDetail(day, dayCard);
     }
 
     mobileFeedRenderedCount = end;
     const sentinel = feed.querySelector('.mobile-news-feed-sentinel');
-    if (sentinel) {
-        sentinel.hidden = mobileFeedRenderedCount >= filteredNewsDays.length;
-    }
+    if (sentinel) sentinel.hidden = mobileFeedRenderedCount >= filteredNewsDays.length;
 }
-
 /**
  * Rendert mobil zunächst zehn Tagesblöcke und lädt beim Scrollen jeweils zehn nach.
  * Die Desktop-Tagesliste und der separate Detailbereich bleiben unverändert.
@@ -851,8 +836,11 @@ async function renderNewsDetail(day, targetElement = null) {
     html += `</div>`;
     detailDiv.innerHTML = html;
 
-    // Tagesstatistik als zweiten Reiter in derselben News-Kachel ergänzen.
-    if (typeof window.renderDailyNewsStatistics === 'function') {
+    // Mobil nur unter der neuesten (ersten) Tageskarte Statistiken anzeigen.
+    // Auf Desktop bleibt die Statistik im ausgewählten Detailbereich verfügbar.
+    const isFirstMobileDay = !targetElement ||
+        (filteredNewsDays.length > 0 && day.date === filteredNewsDays[0].date);
+    if (isFirstMobileDay && typeof window.renderDailyNewsStatistics === 'function') {
         window.renderDailyNewsStatistics(day, detailDiv);
     }
 
