@@ -142,8 +142,12 @@ function startServer() {
       const head = item.querySelector('.owner-stat-head').getBoundingClientRect();
       return { barWidth: bar.width, itemWidth: item.getBoundingClientRect().width, headBottom: head.bottom, barTop: bar.top };
     });
-    assert.ok(barLayout.barWidth > 200 && barLayout.barWidth > barLayout.itemWidth * 0.7, 'Owner bars must use most of the available row width');
-    assert.ok(barLayout.barTop >= barLayout.headBottom, 'Owner bar must sit beneath the owner name and count');
+    assert.ok(barLayout.barWidth > 100 && barLayout.barWidth > barLayout.itemWidth * 0.25, 'Desktop owner bar must have useful width beside the name');
+    assert.ok(barLayout.barTop < barLayout.headBottom, 'Desktop owner bar must sit in the same row as the owner name and count');
+    const desktopPillStyle = await lineup.locator('#ownerStatsList .owner-stat-item').first().evaluate(element => ({ radius: getComputedStyle(element).borderRadius, border: getComputedStyle(element).borderTopWidth, margin: getComputedStyle(element).marginBottom }));
+    assert.notEqual(desktopPillStyle.radius, '0px', 'Each owner row must have rounded corners');
+    assert.equal(desktopPillStyle.border, '1px', 'Each owner row must have its own subtle border');
+    assert.ok(parseFloat(desktopPillStyle.margin) >= 5, 'Owner rows must be visually separated');
     const darkBarColors = await lineup.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim() }));
     assert.equal(darkBarColors.start, '#3d9bff', 'Dark mode must use the blue gradient start');
     assert.equal(darkBarColors.end, '#30d1a0', 'Dark mode must use the turquoise gradient end');
@@ -156,6 +160,19 @@ function startServer() {
     assert.equal(desktopLightGradient.start, '#1769d2');
     assert.equal(desktopLightGradient.end, '#087a59');
     await lineup.screenshot({ path: '/tmp/aufstellungen-owner-desktop-light.png', fullPage: true });
+
+    const lineupTablet = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+    lineupTablet.on('pageerror', (error) => errors.push('Lineup tablet landscape: ' + error.message));
+    await lineupTablet.goto('http://127.0.0.1:4173/voraussichtlicheAufstellung.html?communityId=884691', { waitUntil: 'domcontentloaded' });
+    await lineupTablet.waitForSelector('#ownerStatsList .owner-stat-item', { timeout: 60000 });
+    const tabletLayout = await lineupTablet.locator('#ownerStatsList .owner-stat-item').first().evaluate(item => {
+      const head = item.querySelector('.owner-stat-head').getBoundingClientRect();
+      const bar = item.querySelector('.owner-stat-bar').getBoundingClientRect();
+      return { headTop: head.top, headBottom: head.bottom, barTop: bar.top, barBottom: bar.bottom, item: item.getBoundingClientRect().toJSON() };
+    });
+    assert.ok(tabletLayout.barTop < tabletLayout.headBottom && tabletLayout.barBottom > tabletLayout.headTop, 'Tablet landscape owner bar must share the name row');
+    await lineupTablet.screenshot({ path: '/tmp/aufstellungen-owner-tablet-landscape.png', fullPage: true });
+    await lineupTablet.close();
 
     const lineupMobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     lineupMobile.on('pageerror', (error) => errors.push('Lineup mobile: ' + error.message));
