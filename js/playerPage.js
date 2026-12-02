@@ -174,7 +174,27 @@
         try {
             return new Chart(canvas, {
                 type,
-                data: { labels, datasets: [{ label, data: values, borderColor: '#0a84ff', backgroundColor: type === 'line' ? 'rgba(10,132,255,.15)' : '#0a84ff', fill: type === 'line', tension: .3, pointRadius: type === 'line' ? 0 : 2 }] },
+                data: { labels, datasets: [{
+                    label,
+                    data: values,
+                    borderColor: '#0a84ff',
+                    backgroundColor: type === 'line' ? 'rgba(10,132,255,.15)' : (context) => {
+                        // Balken erhalten den einheitlichen Theme-Verlauf von unten nach oben.
+                        const styles = getComputedStyle(document.documentElement);
+                        const start = styles.getPropertyValue('--chart-bar-start').trim() || '#3d9bff';
+                        const end = styles.getPropertyValue('--chart-bar-end').trim() || '#30d1a0';
+                        const chart = context.chart;
+                        const area = chart.chartArea;
+                        if (!area) return start;
+                        const gradient = chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+                        gradient.addColorStop(0, start);
+                        gradient.addColorStop(1, end);
+                        return gradient;
+                    },
+                    fill: type === 'line',
+                    tension: .3,
+                    pointRadius: type === 'line' ? 0 : 2
+                }] },
                 options: { locale: 'de-DE', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: 'rgba(150,160,180,.15)' } } } }
             });
         } catch (error) {
