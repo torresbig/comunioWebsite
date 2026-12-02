@@ -109,8 +109,16 @@
     return { transfers: unlinked || invalid ? null : parsed.filter(event => event.art === 'TRANSFER' && !cancelled.has(event.eventId)), invalid, unlinked };
   }
 
+  function formatShortUsername(name) {
+    const clean = String(name || '').trim();
+    if (!clean || clean === 'Computer') return clean || 'Computer';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    return parts.length < 2 ? clean : `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
+  }
   function userLink(user) {
-    return `<a class="news-link news-link--user" href="useruebersicht.html?userId=${encodeURIComponent(id(user.user.id))}">${esc(user.user.name || user.user.loginName || 'Unbekannt')}</a>`;
+    const name = user.user.name || user.user.loginName || 'Unbekannt';
+    const label = `<span class="username-full">${esc(name)}</span><span class="username-short">${esc(formatShortUsername(name))}</span>`;
+    return `<a class="news-link news-link--user" href="useruebersicht.html?userId=${encodeURIComponent(id(user.user.id))}">${label}</a>`;
   }
 
   function playerLink(playerId, name) {
