@@ -625,7 +625,7 @@ Für das neue Spieler-Dashboard gilt abweichend: Die globale Suche bleibt mobil 
 ## 10. voraussichtlicheAufstellung.html — Aufstellungen (Cirrel Design System)
 
 ### 10.1 Owner-Balken (`.owner-stat-item`)
-- `.owner-stat-item`: ab 761 px flache, kompakte Statistikzeile ohne eigene Kartenfläche, Rundung oder Schatten; Name, Balken und Spieleranzahl stehen nebeneinander. Das Raster zeigt zwei Spalten ab Tabletbreite und drei Spalten ab 1200 px. Unter 720 px bleibt die gestapelte Darstellung erhalten. Marktwert wird in dieser Übersicht nicht gezeigt.
+- Besitzerstatistik: eine gemeinsame, abgerundete Cirrel-Glass-Kachel mit Blur, Innenkante und Glanz. Überschrift „Spieler in den voraussichtlichen Aufstellungen“. Darunter kompakte User-Zeilen in zwei Spalten ab Tabletbreite und drei Spalten ab 1200 px. Je Zeile stehen Name, ausschließlich die numerische Spieleranzahl und der Verlaufsbalken ohne Überlappung. Lange Namen werden mit Ellipsis gekürzt. Unter 720 px bleibt die mobile gestapelte Darstellung erhalten. Marktwert wird nicht gezeigt.
 - `.owner-stat-bar`: `height: 8px`, `width: 100%`, Track `var(--line)`, runde Enden.
 - `.owner-stat-bar-fill`: horizontaler Blau-Türkis-Verlauf gemäß Abschnitt 2.1, Füllbreite in %, `transition: width 0.3s ease`.
 - Desktop und Tablet-Querformat: Name/Anzahl und Balken bleiben in einer Zeile; Mobil: Balken unter der Kopfzeile. Alle Ansichten ohne horizontalen Overflow.
