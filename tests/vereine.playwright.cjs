@@ -125,8 +125,39 @@ function startServer() {
     await overlayDb.locator('img.pd-logo[data-club-link="true"]').click();
     await overlayDb.waitForURL(/vereine\.html\?clubId=/, { timeout: 15000 });
 
+    // Owner-Statistik der voraussichtlichen Aufstellungen: breite Verlaufsbalken,
+    // Spieleranzahl in der Kopfzeile und kein Marktwert mehr in dieser kompakten Übersicht.
+    const lineup = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    lineup.on('pageerror', (error) => errors.push('Lineup desktop: ' + error.message));
+    await lineup.goto('http://127.0.0.1:4173/voraussichtlicheAufstellung.html?communityId=884691', { waitUntil: 'domcontentloaded' });
+    await lineup.waitForSelector('#ownerStatsList .owner-stat-item', { timeout: 60000 });
+    const ownerRows = await lineup.locator('#ownerStatsList .owner-stat-item').count();
+    assert.ok(ownerRows > 0, 'Lineup owner statistics must render');
+    assert.equal(await lineup.locator('#ownerStatsList .owner-value').count(), 0, 'Market value must not be shown in the owner chart');
+    assert.ok(await lineup.locator('#ownerStatsList .owner-bar-label').first().innerText().then(value => value.includes('Spieler')), 'Player count must be shown beside the owner name');
+    const barStyle = await lineup.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
+    assert.ok(barStyle.includes('linear-gradient'), 'Owner bars must use the cyan gradient');
+    const barLayout = await lineup.locator('#ownerStatsList .owner-stat-item').first().evaluate(item => {
+      const bar = item.querySelector('.owner-stat-bar').getBoundingClientRect();
+      const head = item.querySelector('.owner-stat-head').getBoundingClientRect();
+      return { barWidth: bar.width, itemWidth: item.getBoundingClientRect().width, headBottom: head.bottom, barTop: bar.top };
+    });
+    assert.ok(barLayout.barWidth > 200 && barLayout.barWidth > barLayout.itemWidth * 0.7, 'Owner bars must use most of the available row width');
+    assert.ok(barLayout.barTop >= barLayout.headBottom, 'Owner bar must sit beneath the owner name and count');
+    await lineup.screenshot({ path: '/tmp/aufstellungen-owner-desktop.png', fullPage: true });
+
+    const lineupMobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    lineupMobile.on('pageerror', (error) => errors.push('Lineup mobile: ' + error.message));
+    await lineupMobile.goto('http://127.0.0.1:4173/voraussichtlicheAufstellung.html?communityId=884691', { waitUntil: 'domcontentloaded' });
+    await lineupMobile.waitForSelector('#ownerStatsList .owner-stat-item', { timeout: 60000 });
+    const lineupMobileOverflow = await lineupMobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(lineupMobileOverflow, false, 'Lineup owner stats must not overflow horizontally on mobile');
+    const mobileBarWidth = await lineupMobile.locator('#ownerStatsList .owner-stat-bar').first().evaluate(element => element.getBoundingClientRect().width);
+    assert.ok(mobileBarWidth > 180, 'Owner bars must remain wide on mobile');
+    await lineupMobile.screenshot({ path: '/tmp/aufstellungen-owner-mobile.png', fullPage: true });
+
     assert.deepEqual(errors, [], 'No uncaught JavaScript errors expected');
-    console.log(JSON.stringify({ status: 'passed', clubCards, clubName, playerCount, mobileWidth: 390, desktopWidth: 1440 }, null, 2));
+    console.log(JSON.stringify({ status: 'passed', clubCards, clubName, playerCount, ownerRows, desktopOwnerBarWidth: Math.round(barLayout.barWidth), mobileOwnerBarWidth: Math.round(mobileBarWidth), mobileWidth: 390, desktopWidth: 1440 }, null, 2));
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
