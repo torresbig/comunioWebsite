@@ -1082,3 +1082,11 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Beim Filtern wird die Liste auf die neuesten 25 Einträge zurückgesetzt. Wird ein älterer Tag direkt ausgewählt, wird der benötigte 25er-Abschnitt ebenfalls aufgebaut.
 - Die mobile News-Ansicht und deren bestehendes 10er-Lazy-Loading werden nicht verändert.
 - Die feste Desktop-Höhe wird über `.em { height: calc(100vh - 270px); }` gesteuert. Falls die tatsächliche Höhe der oberen Dashboard-Bereiche je nach Bildschirm abweicht, wird ausschließlich dieser Offset angepasst.
+
+
+### 11.28 Vereinsdetail – getrennte Kacheln, Statuspunkte und Besitzer (02.12.2026)
+- Auf `vereine.html?clubId=...` liegen die Kaderfilter in einer eigenen Glass-Kachel und die Spielertabelle in einer zweiten, unabhängigen Glass-Kachel. Es gibt keinen gemeinsamen äußeren Karten-Layer.
+- Die erste Tabellenspalte zeigt ausschließlich den farbigen Statuspunkt im selben Farbschema wie die Spielerdatenbank: grün aktiv, gelb Aufbau/Reha, rot verletzt/gesperrt, grau unbekannt. Der Statusname bleibt als zugänglicher Tooltip/ARIA-Text verfügbar, wird aber nicht ausgeschrieben angezeigt.
+- Die letzte Tabellenspalte heißt „Besitzer“. Im Community-Modus wird sie über `PlayerToUserMap_<communityId>` und `UserdatenbankJson_<communityId>` aus der gemeinsamen Besitzerzuordnung (`js/ownerMap.js`) befüllt. Im öffentlichen Modus ohne Community-ID steht dort „—“, da ein Spielerbesitzer ohne Community-Kontext nicht eindeutig bestimmbar ist.
+- Die getrennte Kachelstruktur und die Status-/Besitzerspalten gelten für Desktop und Mobil. Die mobile Tabelle bleibt als kompakte, beschriftete Spielerzeilen lesbar.
+- Cache-Buster für `vereine.html` werden bei Änderungen an CSS/JS erhöht; bestehende Kader-, Such-, Sortier- und Statuslogik bleibt erhalten.
