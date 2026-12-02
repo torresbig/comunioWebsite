@@ -1074,3 +1074,11 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Auf Desktop werden KPI-Kacheln oberhalb des Punkteverlaufs kompakter. Der Punkteverlauf erhält mehr Höhe, ohne die gesamte Profilfläche unnötig stark zu vergrößern.
 - Die Anpassungen am KPI-/Graph-Verhältnis gelten ausschließlich ab 761 px. Mobile KPI-Disclosure und mobile Graph-Ausblendung bleiben unverändert.
 - Die globale Spielersuche ist auch im Header der Vereinsübersicht verfügbar und verwendet dieselbe Suche samt Overlay wie die Userübersicht; die lokale Vereins- und Kadersuche bleibt separat bestehen.
+
+
+### 11.27 News-Desktop – feste Scrollbereiche und 25er Lazy Rendering (02.12.2026)
+- Ausschließlich ab 761 px: Das News-Grid erhält eine feste Höhe relativ zum Viewport. Linke Datums-/Rubrikenliste und rechter Detailbereich scrollen unabhängig innerhalb dieser Fläche. Die Gesamtseite wächst nicht mit der Anzahl aller News.
+- Die linke Liste baut initial maximal 25 Datums-Einträge in den DOM ein. Ein IntersectionObserver am Ende der linken Scrollfläche ergänzt beim Herunterscrollen jeweils weitere 25 Einträge.
+- Beim Filtern wird die Liste auf die neuesten 25 Einträge zurückgesetzt. Wird ein älterer Tag direkt ausgewählt, wird der benötigte 25er-Abschnitt ebenfalls aufgebaut.
+- Die mobile News-Ansicht und deren bestehendes 10er-Lazy-Loading werden nicht verändert.
+- Die feste Desktop-Höhe wird über `.em { height: calc(100vh - 270px); }` gesteuert. Falls die tatsächliche Höhe der oberen Dashboard-Bereiche je nach Bildschirm abweicht, wird ausschließlich dieser Offset angepasst.
