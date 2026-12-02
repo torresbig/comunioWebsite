@@ -337,6 +337,7 @@ function renderStats() {
   buildOwnerCountMap();
   renderOwnerStats();
   updateLineupKPIs();
+  updateMatchdayNotice();
 }
 
 /** Aktualisiert die Statistik-Infos (Spieltag, Update). */
@@ -566,6 +567,55 @@ function formatLastUpdate(value) {
   return date.toLocaleString('de-DE', {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
   });
+}
+
+/**
+ * Prüft über OpenLigaDB, ob der in den Aufstellungsdaten angegebene Spieltag
+ * vollständig beendet ist. Erst wenn alle Spiele beendet sind und für den
+ * Folgespieltag bereits Begegnungen existieren, wird ein Hinweis eingeblendet.
+ *
+ * Die Prüfung läuft unabhängig vom Laden der Aufstellungen; bei API-Ausfall
+ * bleibt die Seite normal nutzbar und es wird kein falscher Hinweis angezeigt.
+ */
+async function updateMatchdayNotice() {
+  const notice = document.getElementById('matchdayNotice');
+  const matchday = Number(possibleLineupData?.matchday);
+  if (!notice || !Number.isInteger(matchday) || matchday < 1) return;
+
+  const now = new Date();
+  const seasonYear = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  const baseUrl = `https://api.openligadb.de/getmatchdata/bl1/${seasonYear}`;
+
+  try {
+    const currentResponse = await fetch(`${baseUrl}/${matchday}`);
+    if (!currentResponse.ok) throw new Error(`OpenLigaDB HTTP ${currentResponse.status}`);
+    const currentMatches = await currentResponse.json();
+
+    // Leere oder unvollständige Antworten dürfen keinen Abschluss vortäuschen.
+    if (!Array.isArray(currentMatches) || currentMatches.length === 0 ||
+        !currentMatches.every(match => match?.matchIsFinished === true)) {
+      notice.hidden = true;
+      return;
+    }
+
+    const nextMatchday = matchday + 1;
+    const nextResponse = await fetch(`${baseUrl}/${nextMatchday}`);
+    if (!nextResponse.ok) throw new Error(`OpenLigaDB HTTP ${nextResponse.status}`);
+    const nextMatches = await nextResponse.json();
+    if (!Array.isArray(nextMatches) || nextMatches.length === 0) {
+      notice.hidden = true;
+      return;
+    }
+
+    notice.textContent = `Spieltag ${matchday} ist abgeschlossen. Die angezeigten Aufstellungen beziehen sich noch auf den vergangenen Spieltag. Nächster Spieltag: ${nextMatchday}.`;
+    notice.dataset.matchday = String(matchday);
+    notice.dataset.nextMatchday = String(nextMatchday);
+    notice.hidden = false;
+  } catch (error) {
+    // Die Aufstellungsseite darf nicht von einem externen Spielplan-Dienst abhängen.
+    notice.hidden = true;
+    addDebug('Spieltag-Prüfung nicht verfügbar: ' + (error?.message || error));
+  }
 }
 
 /** Füllt die Vereins-Auswahl (nur Vereine mit Aufstellung). */
