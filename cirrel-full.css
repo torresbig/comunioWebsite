@@ -9879,3 +9879,30 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   .username-full { display: none !important; }
   .username-short { display: inline !important; }
 }
+
+
+/* USERPOINTS: kompakte Spieltags-Rangliste mit hervorgehobenen Podiumsplaetzen */
+.userpoints-ranking { display:flex; flex-direction:column; gap:7px; padding:10px 12px 12px; }
+.userpoints-row {
+  display:grid; grid-template-columns:34px minmax(0,1fr) auto;
+  grid-template-areas:"rank name points" "rank total total";
+  align-items:center; column-gap:10px; row-gap:1px; min-width:0;
+  padding:10px 12px; border:1px solid var(--line); border-radius:13px; background:var(--card-2);
+}
+.userpoints-rank { grid-area:rank; display:grid; place-items:center; width:30px; height:30px; border-radius:10px; background:var(--card); color:var(--muted); font-size:14px; font-weight:800; }
+.userpoints-name { grid-area:name; min-width:0; overflow-wrap:anywhere; font-weight:650; }
+.userpoints-points { grid-area:points; color:var(--ink); white-space:nowrap; font-size:16px; }
+.userpoints-points small { color:var(--muted); font-size:11px; font-weight:600; }
+.userpoints-total { grid-area:total; color:var(--muted); font-size:11px; }
+.userpoints-rank--top-1 { border-color:#e7bd55a6; background:linear-gradient(100deg,#d6a52a20,var(--card-2) 65%); }
+.userpoints-rank--top-1 .userpoints-rank { background:#d6a52a26; color:#ffd76a; }
+.userpoints-rank--top-1 .userpoints-points { color:#ffd76a; }
+.userpoints-rank--top-2 { border-color:#b7c3d055; }
+.userpoints-rank--top-2 .userpoints-rank { color:#d5deeb; background:#b7c3d022; }
+.userpoints-rank--top-3 { border-color:#bd805755; }
+.userpoints-rank--top-3 .userpoints-rank { color:#d99a70; background:#bd805722; }
+@media (min-width:761px) {
+  .userpoints-ranking { gap:5px; }
+  .userpoints-row { grid-template-columns:38px minmax(0,1fr) auto auto; grid-template-areas:"rank name total points"; }
+  .userpoints-total { font-size:12px; }
+}
