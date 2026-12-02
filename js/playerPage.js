@@ -148,11 +148,23 @@
         document.title = `${player.name || 'Spieler'} – Comunio Ultra`;
         $('playerLogo').src = `logos/${getLogoFileName(String(data.verein || ''))}`;
         $('playerLogo').alt = club?.name ? `Logo ${club.name}` : '';
-        $('playerMeta').innerHTML = `<span class="player-position">${positionLogo(data.position)}</span><span class="badge ${status === 'AKTIV' ? 'badge--good' : status === 'UNBEKANNT' || status === 'NICHT_IN_LIGA' ? '' : 'badge--warn'}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>${owner(sources, id)}</span>` : ''}`;
+        // Einheitliche Statusfarben wie im zentralen Player Overlay:
+        // Verletzungen und Sperren rot, Aufbautraining/Reha gelb, aktive Spieler grün.
+        const normalizedStatus = String(status || '').toUpperCase();
+        const isUnknownStatus = ['UNBEKANNT', 'NICHT_IN_LIGA'].includes(normalizedStatus);
+        const isHardUnavailable = normalizedStatus.includes('VERLETZT') ||
+            normalizedStatus.includes('GESPERRT') ||
+            normalizedStatus.includes('ROTE_KARTE') ||
+            normalizedStatus.includes('GELBROTE_KARTE') ||
+            normalizedStatus.includes('FUENFTE_GELBE_KARTE');
+        const isRehabStatus = normalizedStatus.includes('AUFBAU') || normalizedStatus.includes('REHA');
+        const statusTone = normalizedStatus === 'AKTIV' ? 'badge--good' :
+            isUnknownStatus ? '' : isHardUnavailable ? 'badge--bad' :
+            isRehabStatus ? 'badge--warn' : 'badge--warn';
+
+        $('playerMeta').innerHTML = `<span class="player-position">${positionLogo(data.position)}</span><span class="badge ${statusTone}" title="${esc(injury?.reason || '')}">${esc(getStatusDisplayName(status))}</span>${IS_COMMUNITY_MODE ? `<span>${owner(sources, id)}</span>` : ''}`;
 
         // Status als eigene Karte; Verletzungsdetails nur bei vorhandenen Daten.
-        const statusTone = status === 'AKTIV' ? 'badge--good' :
-            ['UNBEKANNT', 'NICHT_IN_LIGA'].includes(status) ? '' : 'badge--warn';
         const injurySince = injury?.sinceString || '';
         const injuryReason = injury?.reason || '';
         const injuryNewsText = injury?.lastNewsText || '';
