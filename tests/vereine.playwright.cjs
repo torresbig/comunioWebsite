@@ -144,12 +144,20 @@ function startServer() {
     });
     assert.ok(barLayout.barWidth > 200 && barLayout.barWidth > barLayout.itemWidth * 0.7, 'Owner bars must use most of the available row width');
     assert.ok(barLayout.barTop >= barLayout.headBottom, 'Owner bar must sit beneath the owner name and count');
+    const darkBarColors = await lineup.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim() }));
+    assert.equal(darkBarColors.start, '#3d9bff', 'Dark mode must use the blue gradient start');
+    assert.equal(darkBarColors.end, '#30d1a0', 'Dark mode must use the turquoise gradient end');
     await lineup.screenshot({ path: '/tmp/aufstellungen-owner-desktop.png', fullPage: true });
 
     const lineupMobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     lineupMobile.on('pageerror', (error) => errors.push('Lineup mobile: ' + error.message));
     await lineupMobile.goto('http://127.0.0.1:4173/voraussichtlicheAufstellung.html?communityId=884691', { waitUntil: 'domcontentloaded' });
     await lineupMobile.waitForSelector('#ownerStatsList .owner-stat-item', { timeout: 60000 });
+    await lineupMobile.evaluate(() => { document.documentElement.setAttribute('data-theme', 'light'); });
+    const lightBarColors = await lineupMobile.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim(), fill: getComputedStyle(document.querySelector('#ownerStatsList .owner-stat-bar-fill')).backgroundImage }));
+    assert.equal(lightBarColors.start, '#1769d2', 'Light mode must use the darker blue gradient start');
+    assert.equal(lightBarColors.end, '#087a59', 'Light mode must use the darker teal gradient end');
+    assert.ok(lightBarColors.fill.includes('linear-gradient'), 'Light mode owner bars must retain the gradient');
     const lineupMobileOverflow = await lineupMobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(lineupMobileOverflow, false, 'Lineup owner stats must not overflow horizontally on mobile');
     const mobileBarWidth = await lineupMobile.locator('#ownerStatsList .owner-stat-bar').first().evaluate(element => element.getBoundingClientRect().width);
