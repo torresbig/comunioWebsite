@@ -46,10 +46,15 @@
   async function loadData() {
     showLoading();
     try {
-      const [clubsData, playerDb] = await Promise.all([
+      const [clubsData, playerDb, injuriesData] = await Promise.all([
         fetchJSON(DATA_URLS.clubs),
-        window.getPlayerDb()
+        window.getPlayerDb(),
+        fetchJSON(DATA_URLS.injuries).catch(() => ({}))
       ]);
+      // Die bestehende Statuslogik liest aus window.injuriesMap.
+      // Hier wird derselbe aktive InjuriesDB-Zweig geladen, ohne die Statusregeln zu duplizieren.
+      const injuryEntries = injuriesData?.injuriedAndBannedPlayer || injuriesData?.injuredAndBannedPlayer || {};
+      window.injuriesMap = new Map(Object.entries(injuryEntries).map(([id, entry]) => [String(id), entry]));
       state.clubs = (Array.isArray(clubsData) ? clubsData : []).filter((club) => club && club.inLiga === true && String(club.id) !== '0');
       state.players = (Array.isArray(playerDb) ? playerDb : []).filter((player) => player && player.id !== undefined && !player.data?.retired);
       state.clubs.sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
