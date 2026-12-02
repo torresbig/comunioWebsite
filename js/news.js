@@ -631,22 +631,81 @@ function renderNewsDayList() {
  * Rendert auf Mobilgeräten alle gefilterten News-Tage fortlaufend.
  * Die Desktop-Tagesliste und der separate Detailbereich bleiben unverändert.
  */
+let mobileFeedRenderedCount = 0;
+let mobileFeedObserver = null;
+const MOBILE_NEWS_BATCH_SIZE = 10;
+
+/**
+ * Fügt einen News-Tagesblock zur mobilen Liste hinzu.
+ * Nur der neueste Tag ist initial geöffnet; ältere Tage bleiben eingeklappt.
+ */
+function appendMobileNewsBatch(feed) {
+    const end = Math.min(mobileFeedRenderedCount + MOBILE_NEWS_BATCH_SIZE, filteredNewsDays.length);
+
+    for (let index = mobileFeedRenderedCount; index < end; index++) {
+        const day = filteredNewsDays[index];
+        const dayCard = document.createElement('section');
+        dayCard.className = 'mobile-news-day';
+
+        const accordion = document.createElement('details');
+        accordion.className = 'mobile-news-day__accordion';
+        accordion.open = index === 0;
+
+        const summary = document.createElement('summary');
+        summary.className = 'mobile-news-day__summary';
+        summary.innerHTML = '<span>📰 ' + day.date + '</span><span class="mobile-news-day__count">' +
+            day.news.length + (day.news.length === 1 ? ' News' : ' News') + '</span>';
+
+        const content = document.createElement('div');
+        content.className = 'mobile-news-day__content';
+        accordion.append(summary, content);
+        dayCard.appendChild(accordion);
+        feed.insertBefore(dayCard, feed.querySelector('.mobile-news-feed-sentinel'));
+        renderNewsDetail(day, content);
+    }
+
+    mobileFeedRenderedCount = end;
+    const sentinel = feed.querySelector('.mobile-news-feed-sentinel');
+    if (sentinel) {
+        sentinel.hidden = mobileFeedRenderedCount >= filteredNewsDays.length;
+    }
+}
+
+/**
+ * Rendert mobil zunächst zehn Tagesblöcke und lädt beim Scrollen jeweils zehn nach.
+ * Die Desktop-Tagesliste und der separate Detailbereich bleiben unverändert.
+ */
 function renderMobileNewsFeed() {
     const feed = document.getElementById('mobileNewsFeed');
     if (!feed || window.innerWidth > 760) return;
 
+    if (mobileFeedObserver) {
+        mobileFeedObserver.disconnect();
+        mobileFeedObserver = null;
+    }
+
     feed.replaceChildren();
+    mobileFeedRenderedCount = 0;
+
     if (filteredNewsDays.length === 0) {
         feed.innerHTML = '<div class="mobile-news-empty">Keine News gefunden.</div>';
         return;
     }
 
-    filteredNewsDays.forEach(day => {
-        const dayCard = document.createElement('section');
-        dayCard.className = 'mobile-news-day';
-        feed.appendChild(dayCard);
-        renderNewsDetail(day, dayCard);
-    });
+    const sentinel = document.createElement('div');
+    sentinel.className = 'mobile-news-feed-sentinel';
+    sentinel.setAttribute('aria-hidden', 'true');
+    feed.appendChild(sentinel);
+    appendMobileNewsBatch(feed);
+
+    if (mobileFeedRenderedCount < filteredNewsDays.length && 'IntersectionObserver' in window) {
+        mobileFeedObserver = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                appendMobileNewsBatch(feed);
+            }
+        }, { rootMargin: '500px 0px' });
+        mobileFeedObserver.observe(sentinel);
+    }
 }
 
 function selectNewsDay(date, scrollToDetail = false) {
