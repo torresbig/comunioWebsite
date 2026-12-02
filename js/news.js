@@ -792,6 +792,11 @@ async function renderNewsDetail(day, targetElement = null) {
     html += `</div>`;
     detailDiv.innerHTML = html;
 
+    // Tagesstatistik als zweiten Reiter in derselben News-Kachel ergänzen.
+    if (typeof window.renderDailyNewsStatistics === 'function') {
+        window.renderDailyNewsStatistics(day, detailDiv);
+    }
+
     // ELFDESTAGES: Namensspalte buendig ueber alle Positionen
     // (Breite = laengster Name + kleiner Puffer)
     requestAnimationFrame(() => {
