@@ -54,10 +54,20 @@ function startServer() {
     assert.ok(!publicVisible.includes('Userübersicht') && !publicVisible.includes('Transferübersicht'), 'Community-only navigation must remain hidden without a community ID');
 
     const communityNav = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-    await communityNav.goto('http://127.0.0.1:4173/vereine.html?communityId=12345', { waitUntil: 'domcontentloaded' });
+    await communityNav.goto('http://127.0.0.1:4173/vereine.html?communityId=884691', { waitUntil: 'domcontentloaded' });
     await communityNav.waitForSelector('#clubCards .club-card', { timeout: 60000 });
     const communityLabels = await communityNav.locator('#sidebar .snav__item').allInnerTexts();
     assert.ok(communityLabels.includes('Userübersicht') && communityLabels.includes('Transferübersicht'), 'Community navigation must return when a community ID is present');
+    await communityNav.locator('#clubCards .club-card').first().click();
+    await communityNav.waitForSelector('#clubDetail:not([hidden])', { timeout: 15000 });
+    await communityNav.waitForFunction(() => document.querySelectorAll('#clubPlayerRows tr').length > 0, null, { timeout: 30000 });
+    const ownerMapping = await communityNav.evaluate(() => ({
+      mappedOwners: window.globalOwnersMap instanceof Map ? window.globalOwnersMap.size : 0,
+      ownerCells: document.querySelectorAll('#clubPlayerRows td[data-label="Besitzer"]').length,
+      playerRows: document.querySelectorAll('#clubPlayerRows tr').length
+    }));
+    assert.ok(ownerMapping.mappedOwners > 0, 'Community owner mapping must load on the club detail page');
+    assert.equal(ownerMapping.ownerCells, ownerMapping.playerRows, 'Every club player must have an owner cell');
     await communityNav.close();
     const desktopOverflow = await desktop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert.equal(desktopOverflow, false, 'Club overview must not overflow horizontally on desktop');
