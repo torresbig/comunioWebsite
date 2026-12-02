@@ -66,6 +66,20 @@ function makePlayerLink(name, id) {
     return `<a href="${getPlayerUrl(pid)}" class="news-link news-link--player">${name}</a>`;
 }
 
+// Kürzt ausschließlich den angezeigten Besitzernamen in der Elf des Tages.
+// Einteilige Namen (z. B. „Thorgar“) bleiben unverändert.
+function formatElfOwnerName(name) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName || cleanName === 'Computer') return cleanName || 'Computer';
+
+    const nameParts = cleanName.split(/\s+/).filter(Boolean);
+    if (nameParts.length < 2) return cleanName;
+
+    const firstName = nameParts[0];
+    const lastName = nameParts[nameParts.length - 1];
+    return `${firstName} ${Array.from(lastName)[0]}.`;
+}
+
 // Make owner link – GRÜN (User-Übersicht), falls Owner nicht Computer/leer
 function makeOwnerLink(name, id) {
     if (!name || name === 'Computer') return name || 'Computer';
@@ -217,7 +231,7 @@ function renderItemText(item) {
                     const playerLink = makePlayerLink(p.playerName, p.playerId);
                     const ownerId = p.owner != null ? String(p.owner) : '';
                     const ownerName = (ownerId === '1') ? 'Computer' : (userMap.get(ownerId) || (p.ownerName || ownerId));
-                    const ownerHtml = makeOwnerLink(ownerName, ownerId);
+                    const ownerHtml = makeOwnerLink(formatElfOwnerName(ownerName), ownerId);
                     const clubId = getClubIdForPlayer(p.playerId);
                     const clubLogoHtml = getClubLogoHtml(clubId, p.playerName);
                     const stats = getPlayerMatchdayStats(p.playerId);
