@@ -134,7 +134,8 @@ function startServer() {
     const ownerRows = await lineup.locator('#ownerStatsList .owner-stat-item').count();
     assert.ok(ownerRows > 0, 'Lineup owner statistics must render');
     assert.equal(await lineup.locator('#ownerStatsList .owner-value').count(), 0, 'Market value must not be shown in the owner chart');
-    assert.ok(await lineup.locator('#ownerStatsList .owner-bar-label').first().innerText().then(value => value.includes('Spieler')), 'Player count must be shown beside the owner name');
+    assert.match((await lineup.locator('#ownerStatsList .owner-bar-label').first().innerText()).trim(), /^\\d+$/, 'Owner chart must show only the numeric player count');
+    assert.equal((await lineup.locator('.owner-stats-heading').innerText()).trim(), 'Spieler in den voraussichtlichen Aufstellungen', 'Owner chart must have a descriptive heading');
     const barStyle = await lineup.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
     assert.ok(barStyle.includes('linear-gradient'), 'Owner bars must use the cyan gradient');
     const barLayout = await lineup.locator('#ownerStatsList .owner-stat-item').first().evaluate(item => {
@@ -144,15 +145,31 @@ function startServer() {
     });
     assert.ok(barLayout.barWidth > 100 && barLayout.barWidth > barLayout.itemWidth * 0.25, 'Desktop owner bar must have useful width beside the name');
     assert.ok(barLayout.barTop < barLayout.headBottom, 'Desktop owner bar must sit in the same row as the owner name and count');
-    const desktopCompactStyle = await lineup.evaluate(() => ({
-      columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
-      radius: getComputedStyle(document.querySelector('#ownerStatsList .owner-stat-item')).borderRadius,
-      background: getComputedStyle(document.querySelector('#ownerStatsList .owner-stat-item')).backgroundColor,
-      outerCardBackground: getComputedStyle(document.querySelector('.lineup-disclosure-card')).backgroundColor
-    }));
+    const desktopCompactStyle = await lineup.evaluate(() => {
+      const card = document.querySelectorAll('.lineup-disclosure-card')[1];
+      const notice = document.getElementById('matchdayNotice');
+      const firstOwner = document.querySelector('#ownerStatsList .owner-stat-item');
+      const prefix = firstOwner.querySelector('.owner-prefix').getBoundingClientRect();
+      const count = firstOwner.querySelector('.owner-bar-label').getBoundingClientRect();
+      return {
+        columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
+        cardRadius: getComputedStyle(card).borderRadius,
+        cardBackground: getComputedStyle(card).backgroundColor,
+        cardBlur: getComputedStyle(card).backdropFilter,
+        noticeRadius: getComputedStyle(notice).borderRadius,
+        noticeBackground: getComputedStyle(notice).backgroundColor,
+        noticeBlur: getComputedStyle(notice).backdropFilter,
+        nameCountGap: count.left - prefix.right
+      };
+    });
     assert.ok(desktopCompactStyle.columns.split(' ').length >= 2, 'Desktop owner stats should use a compact multi-column layout');
-    assert.equal(desktopCompactStyle.radius, '0px', 'Desktop owner rows must be flat, not individual rounded cards');
-    assert.equal(desktopCompactStyle.background, 'rgba(0, 0, 0, 0)', 'Desktop owner rows must not have individual card backgrounds');
+    assert.notEqual(desktopCompactStyle.cardRadius, '0px', 'Owner statistics wrapper must retain the rounded Cirrel glass shape');
+    assert.notEqual(desktopCompactStyle.cardBackground, 'rgba(0, 0, 0, 0)', 'Owner statistics wrapper must have a glass background');
+    assert.notEqual(desktopCompactStyle.cardBlur, 'none', 'Owner statistics wrapper must retain the glass blur');
+    assert.ok(desktopCompactStyle.nameCountGap >= -1, 'Owner name and numeric count must not overlap');
+    assert.notEqual(desktopCompactStyle.noticeRadius, '0px', 'Matchday notice must use rounded glass styling');
+    assert.notEqual(desktopCompactStyle.noticeBackground, 'rgba(0, 0, 0, 0)', 'Matchday notice must have a glass background');
+    assert.notEqual(desktopCompactStyle.noticeBlur, 'none', 'Matchday notice must retain the glass blur');
     const darkBarColors = await lineup.evaluate(() => ({ start: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-start').trim(), end: getComputedStyle(document.documentElement).getPropertyValue('--chart-bar-end').trim() }));
     assert.equal(darkBarColors.start, '#3d9bff', 'Dark mode must use the blue gradient start');
     assert.equal(darkBarColors.end, '#30d1a0', 'Dark mode must use the turquoise gradient end');
@@ -176,14 +193,24 @@ function startServer() {
       return { headTop: head.top, headBottom: head.bottom, barTop: bar.top, barBottom: bar.bottom, item: item.getBoundingClientRect().toJSON() };
     });
     assert.ok(tabletLayout.barTop < tabletLayout.headBottom && tabletLayout.barBottom > tabletLayout.headTop, 'Tablet landscape owner bar must share the name row');
-    const tabletStatsLayout = await lineupTablet.evaluate(() => ({
-      columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
-      ownerRowHeight: document.querySelector('#ownerStatsList .owner-stat-item').getBoundingClientRect().height,
-      cardBackground: getComputedStyle(document.querySelector('.lineup-disclosure-card')).backgroundColor
-    }));
+    const tabletStatsLayout = await lineupTablet.evaluate(() => {
+      const card = document.querySelectorAll('.lineup-disclosure-card')[1];
+      const item = document.querySelector('#ownerStatsList .owner-stat-item');
+      const prefix = item.querySelector('.owner-prefix').getBoundingClientRect();
+      const count = item.querySelector('.owner-bar-label').getBoundingClientRect();
+      return {
+        columns: getComputedStyle(document.getElementById('ownerStatsList')).gridTemplateColumns,
+        ownerRowHeight: item.getBoundingClientRect().height,
+        cardRadius: getComputedStyle(card).borderRadius,
+        cardBackground: getComputedStyle(card).backgroundColor,
+        nameCountGap: count.left - prefix.right
+      };
+    });
     assert.ok(tabletStatsLayout.columns.split(' ').length >= 2, 'Tablet owner stats should use two compact columns');
-    assert.ok(tabletStatsLayout.ownerRowHeight <= 34, 'Tablet owner rows should remain compact');
-    assert.equal(tabletStatsLayout.cardBackground, 'rgba(0, 0, 0, 0)', 'Tablet owner statistics wrapper must not render as a large card');
+    assert.ok(tabletStatsLayout.ownerRowHeight <= 36, 'Tablet owner rows should remain compact');
+    assert.notEqual(tabletStatsLayout.cardRadius, '0px', 'Tablet owner statistics must retain rounded glass corners');
+    assert.notEqual(tabletStatsLayout.cardBackground, 'rgba(0, 0, 0, 0)', 'Tablet owner statistics must retain the glass background');
+    assert.ok(tabletStatsLayout.nameCountGap >= -1, 'Tablet owner name and count must not overlap');
     await lineupTablet.waitForTimeout(1200);
     const matchdayNotice = await lineupTablet.locator('#matchdayNotice').evaluate(element => ({ visible: !element.hidden, text: element.textContent, matchday: element.dataset.matchday, nextMatchday: element.dataset.nextMatchday }));
     if (matchdayNotice.visible) {
