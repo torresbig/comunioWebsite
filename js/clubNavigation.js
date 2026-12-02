@@ -20,6 +20,7 @@
     link.href = 'vereine.html';
     link.className = 'snav__item';
     link.dataset.clubNavigation = 'true';
+    link.addEventListener('click', () => window.themeManager?.closeMobileSidebar?.());
     link.innerHTML = '<span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01"/></svg></span><span class="snav__label">Vereine</span>';
     const userLink = group.querySelector('a[href*="useruebersicht.html"]');
     if (userLink && userLink.nextSibling) group.insertBefore(link, userLink.nextSibling);
@@ -47,22 +48,26 @@
       if (root instanceof HTMLImageElement && root.matches(logoSelector)) images.push(root);
       if (root.querySelectorAll) images.push(...root.querySelectorAll(logoSelector));
       images.forEach((image) => {
+        if (image.dataset.clubLink === 'true') return;
         const filename = (image.getAttribute('src') || '').split('/').pop().split('?')[0].toLowerCase();
         const clubId = filenameToId.get(filename);
         if (!clubId || filename === 'unbestimmt.png') return;
-        const existingAnchor = image.closest('a');
-        if (existingAnchor) {
-          existingAnchor.href = pageUrl(clubId);
-          existingAnchor.dataset.clubLink = 'true';
-          return;
-        }
-        const anchor = document.createElement('a');
-        anchor.href = pageUrl(clubId);
-        anchor.className = 'club-logo-link';
-        anchor.dataset.clubLink = 'true';
-        anchor.setAttribute('aria-label', 'Vereinsseite: ' + (image.getAttribute('alt') || image.getAttribute('title') || 'Verein'));
-        image.parentNode.insertBefore(anchor, image);
-        anchor.appendChild(image);
+        image.dataset.clubLink = 'true';
+        image.style.cursor = 'pointer';
+        image.tabIndex = 0;
+        image.setAttribute('role', 'link');
+        image.setAttribute('aria-label', 'Vereinsseite: ' + (image.getAttribute('alt') || image.getAttribute('title') || 'Verein'));
+        image.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          location.assign(pageUrl(clubId));
+        });
+        image.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          event.stopPropagation();
+          location.assign(pageUrl(clubId));
+        });
       });
     };
 
