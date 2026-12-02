@@ -134,7 +134,7 @@ function startServer() {
     const ownerRows = await lineup.locator('#ownerStatsList .owner-stat-item').count();
     assert.ok(ownerRows > 0, 'Lineup owner statistics must render');
     assert.equal(await lineup.locator('#ownerStatsList .owner-value').count(), 0, 'Market value must not be shown in the owner chart');
-    assert.match((await lineup.locator('#ownerStatsList .owner-bar-label').first().innerText()).trim(), /^\\d+$/, 'Owner chart must show only the numeric player count');
+    assert.match((await lineup.locator('#ownerStatsList .owner-bar-label').first().innerText()).trim(), /^\d+$/, 'Owner chart must show only the numeric player count');
     assert.equal((await lineup.locator('.owner-stats-heading').innerText()).trim(), 'Spieler in den voraussichtlichen Aufstellungen', 'Owner chart must have a descriptive heading');
     const barStyle = await lineup.locator('#ownerStatsList .owner-stat-bar-fill').first().evaluate(element => getComputedStyle(element).backgroundImage);
     assert.ok(barStyle.includes('linear-gradient'), 'Owner bars must use the cyan gradient');
