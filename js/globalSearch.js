@@ -131,6 +131,7 @@
                 players.push({
                     id,
                     name,
+                    owner: ownersMap.get(id) || 'Computer',
                     position,
                     club,
                     points,
