@@ -24,7 +24,9 @@ function getLocalDateStr() {
 }
 
 function getPlayerUrl(playerId) {
-    return `player.html?id=${playerId}`;
+    // Zentrale URL-Funktion erhält communityId und den aktiven Finanzzugriff.
+    if (typeof window.getPlayerUrl === 'function') return window.getPlayerUrl(playerId);
+    return `player.html?id=${encodeURIComponent(playerId)}`;
 }
 
 function getUserUrl(userId) {
