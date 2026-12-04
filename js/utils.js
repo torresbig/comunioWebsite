@@ -77,9 +77,19 @@ function getPlayerUrl(playerId) {
     : `player.html?id=${encodeURIComponent(playerId)}`;
   const target = new URL(baseUrl, window.location.href);
   target.searchParams.set('id', String(playerId));
+  // Den aktiven Community- und Finanzzugriff bei jedem internen Spielerlink erhalten.
   const currentParams = new URLSearchParams(window.location.search);
-  if (typeof COMMUNITY_ID !== 'undefined' && COMMUNITY_ID) target.searchParams.set('communityId', COMMUNITY_ID);
-  if (currentParams.has('access')) target.searchParams.set('access', currentParams.get('access'));
+  const communityId = (typeof COMMUNITY_ID !== 'undefined' && COMMUNITY_ID)
+    ? COMMUNITY_ID
+    : currentParams.get('communityId');
+  if (communityId) target.searchParams.set('communityId', communityId);
+  else target.searchParams.delete('communityId');
+
+  if (currentParams.get('access') === (window.ACCESS_KEY || 'torresbig')) {
+    target.searchParams.set('access', window.ACCESS_KEY || 'torresbig');
+  } else {
+    target.searchParams.delete('access');
+  }
   return target.href;
 }
 
