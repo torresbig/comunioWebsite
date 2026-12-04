@@ -14,6 +14,7 @@
     let notInLigaPlayers = [];  // Nicht-in-Liga-Spieler
     let trendMap = new Map();
     let injuriesMap = null;
+    let ownersMap = new Map();
     let isSearchOpen = false;
     let debounceTimer = null;
     let currentDbMode = 'liga'; // Standardmäßig nur Spieler aus der Liga
@@ -64,6 +65,47 @@
             injuriesMap = buildInjuriesMap ? buildInjuriesMap(data) : null;
         } catch (e) {
             console.warn('[globalSearch] InjuriesDB nicht ladebar:', e);
+        }
+    }
+
+    /**
+     * Lädt Besitzerzuordnungen nur im Community-Modus.
+     * Die Zuordnung wird aus PlayerToUserMap und Userdatenbank aufgelöst.
+     */
+    async function loadOwners() {
+        if (!window.IS_COMMUNITY_MODE || !DATA_URLS.playerToUser || !DATA_URLS.users) return;
+
+        try {
+            const [ownerResponse, usersResponse] = await Promise.all([
+                fetch(DATA_URLS.playerToUser),
+                fetch(DATA_URLS.users)
+            ]);
+            if (!ownerResponse.ok || !usersResponse.ok) {
+                throw new Error('Besitzerdaten konnten nicht geladen werden.');
+            }
+
+            const [ownerEntries, usersData] = await Promise.all([
+                ownerResponse.json(),
+                usersResponse.json()
+            ]);
+            const userNames = new Map();
+
+            (Array.isArray(usersData) ? usersData : []).forEach(entry => {
+                const user = entry?.user || entry;
+                const name = user?.name ||
+                    [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+                if (user?.id && name) userNames.set(String(user.id), name);
+            });
+
+            (Array.isArray(ownerEntries) ? ownerEntries : []).forEach(entry => {
+                if (!entry || typeof entry !== 'object') return;
+                const playerId = Object.keys(entry)[0];
+                if (!playerId) return;
+                const ownerId = entry[playerId];
+                ownersMap.set(String(playerId), userNames.get(String(ownerId)) || 'Computer');
+            });
+        } catch (error) {
+            console.warn('[globalSearch] Besitzer konnten nicht geladen werden:', error);
         }
     }
 
@@ -137,8 +179,16 @@
                 console.error('[globalSearch] Fehler beim Laden der Spielerdaten:', e);
             }
         }
+        await loadOwners();
+
+        // Falls eine andere Seite die Besitzer bereits geladen hat, deren Map übernehmen.
+        if (window.globalOwnersMap instanceof Map && ownersMap.size === 0) {
+            ownersMap = new Map(window.globalOwnersMap);
+        }
+
         players = (source || []).map(p => ({
             id: String(p.id),
+            owner: ownersMap.get(String(p.id)) || 'Computer',
             name: p.name || 'Unbekannt',
             position: p.data?.position || p.position || 'Unbekannt',
             club: p.data?.verein || p.club || '0',
@@ -249,11 +299,15 @@
             
             // Badge für Nicht-in-Liga-Spieler
             const notInLigaBadge = p.notInLiga ? '<span class="gs-badge gs-badge--notinliga" style="background: var(--warn-soft); color: var(--warn);">Nicht in Liga</span>' : '';
+            const ownerHtml = window.IS_COMMUNITY_MODE
+                ? `<span class="gs-owner">Besitzer: ${escapeHtml(p.owner || 'Computer')}</span>`
+                : '';
 
             row.innerHTML = `
                 <img class="gs-logo" src="${escapeHtml(p.logo)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%232a2a2a%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2214%22 fill=%22%23444%22/%3E%3C/svg%3E'">
                 <div class="gs-info">
                     <div class="gs-name">${escapeHtml(p.name)}${p.retired ? ' <span class="muted" style="font-size:var(--fs-2xs);">(karriereende)</span>' : ''}</div>
+                    ${ownerHtml}
                     <div class="gs-meta-row">
                         <span class="gs-status"><span class="gs-status-dot ${statusCls}"></span><span>${p.notInLiga ? 'Nicht in Liga' : statusLabel(p)}</span></span>
                         <span class="gs-badge">${escapeHtml(p.position)}</span>
@@ -281,7 +335,8 @@
 
     function openPlayer(id) {
         closeSearch();
-        window.location.href = appendAccessParam(getPlayerUrl(encodeURIComponent(id)));
+        // getPlayerUrl übernimmt Community-ID und den aktiven Torres-Big-Zugriff zentral.
+        window.location.href = getPlayerUrl(id);
     }
 
     function openSearch() {
