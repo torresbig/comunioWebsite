@@ -123,7 +123,7 @@
 
   function playerLink(playerId, name) {
     return playerId && state.playersById.has(id(playerId))
-      ? `<a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(id(playerId))}">${esc(name)}</a>`
+      ? `<a class="news-link news-link--player" href="${esc(getPlayerUrl(playerId))}">${esc(name)}</a>`
       : esc(name || 'Unbekannter Spieler');
   }
 
