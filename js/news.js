@@ -23,7 +23,7 @@ function getLocalDateStr() {
     return `${day}.${month}.${year}`;
 }
 
-function getPlayerUrl(playerId) {
+function newsPlayerUrl(playerId) {
     // Zentrale URL-Funktion erhält communityId und den aktiven Finanzzugriff.
     if (typeof window.getPlayerUrl === 'function') return window.getPlayerUrl(playerId);
     return `player.html?id=${encodeURIComponent(playerId)}`;
@@ -79,7 +79,7 @@ function makePlayerLink(name, id) {
     if (!name) return '';
     const pid = id != null ? String(id) : '';
     if (!pid || pid === '') return name;
-    return `<a href="${getPlayerUrl(pid)}" class="news-link news-link--player">${name}</a>`;
+    return `<a href="${newsPlayerUrl(pid)}" class="news-link news-link--player">${name}</a>`;
 }
 
 // Make owner link – GRÜN (User-Übersicht), falls Owner nicht Computer/leer
