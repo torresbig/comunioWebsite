@@ -190,7 +190,7 @@
             const link = document.createElement("a");
             link.href = kind === "user"
                 ? "useruebersicht.html?userId=" + encodeURIComponent(entry.id)
-                : "player.html?id=" + encodeURIComponent(entry.id);
+                : (typeof getPlayerUrl === "function" ? getPlayerUrl(entry.id) : "player.html?id=" + encodeURIComponent(entry.id));
             link.textContent = entry.name;
             name.appendChild(link);
             const value = document.createElement("strong");
