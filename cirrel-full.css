@@ -1381,6 +1381,15 @@ body.sidebar-collapsed .main {
   text-overflow: ellipsis;
 }
 
+/* Besitzer wird in der globalen Suche nur im Community-Modus eingeblendet. */
+.gs-owner {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+}
+
 .gs-meta-row {
   display: flex;
   align-items: center;
