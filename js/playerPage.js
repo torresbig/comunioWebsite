@@ -418,7 +418,7 @@
                 const clubName = value(p, 'club');
                 return `<tr${byId(p.id, id) ? ' class="player-comparison-current"' : ''}>
                     <td data-label="Status"><span class="player-comparison-status" title="${esc(sources.injuries?.injuriedAndBannedPlayer?.[String(p.id)]?.reason || statusLabel)}"><span class="status-dot status-dot--${dot}" aria-hidden="true"></span>${esc(statusLabel)}</span></td>
-                    <td data-label="Spieler"><span class="player-comparison-name"><img class="club-logo" src="logos/${esc(getLogoFileName(String(p.data?.verein || '')))}" alt="" title="${esc(display(clubName))}"><span class="player-comparison-identity"><a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(p.id)}">${esc(p.name || 'Unbekannt')}</a>${byId(p.id, id) ? ' (aktuell)' : ''}</span></span></td>
+                    <td data-label="Spieler"><span class="player-comparison-name"><img class="club-logo" src="logos/${esc(getLogoFileName(String(p.data?.verein || '')))}" alt="" title="${esc(display(clubName))}"><span class="player-comparison-identity"><a class="news-link news-link--player" href="${esc(getPlayerUrl(p.id))}">${esc(p.name || 'Unbekannt')}</a>${byId(p.id, id) ? ' (aktuell)' : ''}</span></span></td>
                     <td data-label="Verein">${esc(display(clubName))}</td>
                     <td data-label="Punkte">${esc(number(value(p, 'points')))}</td>
                     <td data-label="Einsätze">${esc(number(value(p, 'games')))}</td>
@@ -451,7 +451,7 @@
                         <div class="player-comparison-mobile-player">
                             <img class="club-logo" src="logos/${esc(getLogoFileName(String(data.verein || '')))}" alt="" title="${esc(display(clubName))}">
                             <div class="player-comparison-mobile-identity">
-                                <a class="news-link news-link--player" href="player.html?id=${encodeURIComponent(p.id)}">${esc(p.name || 'Unbekannt')}</a>
+                                <a class="news-link news-link--player" href="${esc(getPlayerUrl(p.id))}">${esc(p.name || 'Unbekannt')}</a>
                                 <span class="player-comparison-mobile-points">${esc(number(value(p, 'points')))} Punkte</span>
                             </div>
                         </div>
