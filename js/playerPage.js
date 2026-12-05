@@ -486,6 +486,37 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        // Möglichst zur tatsächlich vorherigen App-Seite zurückkehren.
+        // Bei direktem Aufruf oder externem Referrer dient playerDb.html als Fallback.
+        const backButton = $('playerBackButton');
+        if (backButton) {
+            backButton.addEventListener('click', () => {
+                let canReturnToPreviousPage = false;
+                try {
+                    canReturnToPreviousPage = Boolean(
+                        document.referrer
+                        && new URL(document.referrer).origin === window.location.origin
+                        && window.history.length > 1
+                    );
+                } catch (error) {
+                    canReturnToPreviousPage = false;
+                }
+
+                if (canReturnToPreviousPage) {
+                    window.history.back();
+                    return;
+                }
+
+                const fallbackUrl = new URL('playerDb.html', window.location.href);
+                const currentParams = new URLSearchParams(window.location.search);
+                ['communityId', 'access'].forEach(parameter => {
+                    const value = currentParams.get(parameter);
+                    if (value) fallbackUrl.searchParams.set(parameter, value);
+                });
+                window.location.assign(fallbackUrl.href);
+            });
+        }
+
         $('playerRetry').addEventListener('click', load);
         document.querySelectorAll('.player-tabs [role="tab"]').forEach((tab, index, tabs) => {
             tab.addEventListener('click', () => selectTab(tab, false));

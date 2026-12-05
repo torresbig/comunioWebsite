@@ -7607,7 +7607,7 @@ img.recommendation-position-logo {
 .player-page.sidebar-collapsed .main { width: calc(100% - var(--side-rail)); }
 .player-dashboard [hidden] { display: none !important; }
 .player-dashboard { min-width: 0; }
-.player-back { display: inline-block; color: var(--muted); margin-bottom: var(--space-4); text-decoration: none; }
+.player-back { display: inline-block; padding: 0; border: 0; background: transparent; color: var(--muted); margin-bottom: var(--space-4); text-decoration: none; font: inherit; cursor: pointer; }
 .player-back:hover { color: var(--accent-text); }
 .player-message { padding: var(--space-6); }
 .player-identity { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-5); min-width: 0; }
