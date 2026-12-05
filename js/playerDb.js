@@ -441,6 +441,15 @@ function closePlayerDetailLayer() {
 
 
 async function showPlayerDetailLayer(playerId) {
+    // Die Spielerdatenbank besitzt eine ältere, eigene Overlay-Implementierung.
+    // Auf Mobile muss auch dieser Einstieg direkt zum vollständigen Profil führen.
+    if (typeof window.matchMedia === 'function'
+        && window.matchMedia('(max-width: 760px)').matches
+        && typeof getPlayerUrl === 'function') {
+        window.location.assign(getPlayerUrl(playerId));
+        return;
+    }
+
     const layer = document.getElementById('playerDetailLayer');
     const loading = document.getElementById('playerDetailLoading');
     const content = document.getElementById('playerDetailContent');
