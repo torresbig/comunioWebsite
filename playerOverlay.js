@@ -470,8 +470,30 @@
 `;
     }
 
-    // Overlay öffnen
+    /**
+     * Prüft den zentralen Mobile-Breakpoint des Stylesheets (max. 760 px).
+     * Auf Smartphones wird das vollständige Spieler-Dashboard statt des Overlays geöffnet.
+     * @returns {boolean} true, wenn die aktuelle Ansicht mobil ist
+     */
+    function isMobilePlayerNavigation() {
+        return typeof window.matchMedia === 'function'
+            && window.matchMedia('(max-width: 760px)').matches;
+    }
+
+    /** Öffnet das vollständige Spielerprofil und übernimmt Community-/Access-Parameter. */
+    function navigateToPlayerProfile(playerId) {
+        const target = typeof window.getPlayerUrl === 'function'
+            ? window.getPlayerUrl(playerId)
+            : `player.html?id=${encodeURIComponent(playerId)}`;
+        window.location.assign(target);
+    }
+
+    // Overlay öffnen – mobil stattdessen direkt das vollständige Spielerprofil aufrufen.
     async function openPlayerOverlay(playerId) {
+        if (isMobilePlayerNavigation() && !window.location.pathname.endsWith('/player.html')) {
+            navigateToPlayerProfile(playerId);
+            return;
+        }
         initPlayerOverlay();
         currentPlayerId = String(playerId);
         previousFocus = document.activeElement;
