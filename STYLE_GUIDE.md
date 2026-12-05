@@ -192,7 +192,7 @@ Die Seiten müssen datengetrieben sein. Die Datenquellen liegen im `comunioFanAp
 ## 7. Globale Komponenten
 
 - Das Stadion-Hintergrundbild, Sidebar, Suche und Theme-Schalter sind auf allen Hauptseiten einheitlich. Mobil öffnet die Sidebar über das Menü und schließt über Button, Hintergrund oder Escape.
-- Spieler-Klicks öffnen zuerst das Detail-Overlay; dessen Profil-Link öffnet das Spieler-Dashboard im selben Tab. Suchergebnisse öffnen das Spieler-Dashboard direkt. Die vorherige Menüauswahl bleibt als Navigationskontext markiert.
+- Spieler-Klicks öffnen auf Desktop/Tablet weiterhin das Detail-Overlay. Auf Mobile (≤760 px) wird direkt das vollständige Spieler-Dashboard geöffnet. Die zentrale Navigation übernimmt `communityId` und einen gültigen `access`-Parameter. Der Zurück-Button im Spieler-Dashboard kehrt zur vorherigen gleich-originigen Seite zurück und nutzt bei direktem Aufruf `playerDb.html` als Fallback.
 - Fünf Klicks auf das Comunio-Logo aktivieren die bestehende Finanz-Anzeigebedingung auf der aktuellen Seite; interne Navigation übernimmt den Parameter. Dies ist keine Zugriffskontrolle.
 - Breite Tabellen bleiben vollständig und sind innerhalb eines fokussierbaren Bereichs horizontal scrollbar; Sortierung ist per Tastatur bedienbar.
 
@@ -1099,3 +1099,11 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Verletzungsbeginn, Grund und News-Text werden nur bei vorhandenen Werten ausgegeben. Ein gültiger HTTP(S)-Quellenlink führt zum Originalbeitrag.
 - Die Verletzungshistorie verlinkt den zugehörigen Originalbeitrag, sofern ein gültiger Link vorliegt.
 - Die Karten bleiben kompakt und passen sich der mobilen Einspaltenansicht an.
+
+
+### 11.21 Mobile-Spielernavigation (05.12.2026)
+- Auf Ansichten bis einschließlich 760 px führt ein Klick auf einen Spieler direkt zu `player.html`; das seitliche Detail-Overlay wird dort nicht geöffnet.
+- Desktop und Tablet behalten das bisherige Overlay-Verhalten unverändert bei.
+- Die zentrale Overlay-Funktion und die ältere Detail-Layer-Funktion der Spielerdatenbank verwenden denselben Mobile-Breakpoint wie das Stylesheet.
+- Der Zurück-Button im Spieler-Dashboard nutzt `history.back()`, sofern die vorherige Seite zur gleichen Origin gehört. Bei direktem Aufruf oder externem Referrer führt er zu `playerDb.html`; `communityId` und `access` werden im Fallback übernommen.
+- Die Cache-Versionen der eingebundenen Overlay-Datei wurden auf allen betroffenen Seiten angehoben, damit Browser die neue Navigation laden.
