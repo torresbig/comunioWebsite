@@ -340,6 +340,135 @@ function formatCompactValue(value) {
     return amount.toLocaleString('de-DE') + ' €';
 }
 
+
+/**
+ * Liest einen optionalen numerischen Eingabewert. Leere Felder bleiben null,
+ * damit sie keine unbeabsichtigte Grenze von 0 erzeugen.
+ * @param {string} id ID des Eingabefeldes
+ * @returns {number|null}
+ */
+function getOptionalNumber(id) {
+    const element = document.getElementById(id);
+    if (!element || element.value.trim() === '') return null;
+    const value = Number(element.value);
+    return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Sortiert die gefilterten Spieler anhand der mobilen Sortierauswahl.
+ * Auf Desktop bleibt ausschließlich die bestehende Sortierung über Tabellenköpfe aktiv.
+ * @param {Array<Object>} players Gefilterte Spieler
+ * @returns {Array<Object>} Sortierte Kopie
+ */
+function sortMobilePlayers(players) {
+    if (!window.matchMedia?.('(max-width: 760px)').matches) return players;
+    const sortBy = document.getElementById('mobileSortBy')?.value || 'marketValue';
+    const direction = document.querySelector('[data-mobile-sort-order].is-active')?.dataset.mobileSortOrder || 'desc';
+    const factor = direction === 'asc' ? 1 : -1;
+    const statusRank = { AKTIV: 0, AUFBAUTRAINING: 1, VERLETZT: 2, GESPERRT: 3, UNBEKANNT: 4 };
+    return [...players].sort((a, b) => {
+        let av;
+        let bv;
+        switch (sortBy) {
+            case 'points':
+                av = Number(a.data?.punkte) || 0; bv = Number(b.data?.punkte) || 0; break;
+            case 'realValue':
+                av = Number(a.data?.realWert) || 0; bv = Number(b.data?.realWert) || 0; break;
+            case 'name':
+                return String(a.name || '').localeCompare(String(b.name || ''), 'de') * factor;
+            case 'status':
+                av = statusRank[getPlayerStatus(a.id, { unknown: a.unknown === true })] ?? 5;
+                bv = statusRank[getPlayerStatus(b.id, { unknown: b.unknown === true })] ?? 5; break;
+            case 'position':
+                return String(a.position || '').localeCompare(String(b.position || ''), 'de') * factor;
+            case 'owner':
+                return String(ownersMap.get(a.id) || 'Computer').localeCompare(String(ownersMap.get(b.id) || 'Computer'), 'de') * factor;
+            case 'marketValue':
+            default:
+                av = Number(a.data?.wert) || 0; bv = Number(b.data?.wert) || 0;
+        }
+        return (av - bv) * factor;
+    });
+}
+
+/**
+ * Aktualisiert den Zähler der zusätzlich gesetzten mobilen Filter.
+ */
+function updateMobileAdvancedFilterCount() {
+    const ids = ['mobileMinValue', 'mobileMaxValue', 'mobileMinPoints', 'mobileMaxPoints',
+        'mobileOnlySquad', 'mobileOnlyMarket', 'mobileHideRetired'];
+    const count = ids.reduce((total, id) => {
+        const element = document.getElementById(id);
+        if (!element) return total;
+        if (element.type === 'checkbox') return total + (element.checked && id !== 'mobileHideRetired' ? 1 : 0);
+        return total + (element.value.trim() !== '' ? 1 : 0);
+    }, 0);
+    const badge = document.getElementById('mobileDbActiveCount');
+    if (badge) {
+        badge.textContent = String(count);
+        badge.hidden = count === 0;
+    }
+}
+
+/**
+ * Bindet die mobile Sortier-/Filterfläche ein. Die vorhandenen Basisfilter
+ * (Name, Verein, Position, Status und Besitzer) bleiben davon unabhängig.
+ */
+function setupMobileAdvancedControls() {
+    const toggle = document.getElementById('mobileDbControlsToggle');
+    const panel = document.getElementById('mobileDbControlsPanel');
+    if (!toggle || !panel) return;
+
+    toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.hidden = !open;
+    });
+
+    panel.querySelectorAll('[data-mobile-sort-order]').forEach(button => {
+        button.addEventListener('click', () => {
+            panel.querySelectorAll('[data-mobile-sort-order]').forEach(other => {
+                const active = other === button;
+                other.classList.toggle('is-active', active);
+                other.setAttribute('aria-pressed', String(active));
+            });
+            applyFilters();
+        });
+    });
+
+    ['mobileSortBy', 'mobileMinValue', 'mobileMaxValue', 'mobileMinPoints', 'mobileMaxPoints',
+        'mobileOnlySquad', 'mobileOnlyMarket', 'mobileHideRetired'].forEach(id => {
+        const element = document.getElementById(id);
+        if (!element) return;
+        element.addEventListener(element.type === 'checkbox' || element.tagName === 'SELECT' ? 'change' : 'input', () => {
+            updateMobileAdvancedFilterCount();
+            applyFilters();
+        });
+    });
+
+    const reset = document.getElementById('mobileAdvancedReset');
+    if (reset) reset.addEventListener('click', () => {
+        ['mobileMinValue', 'mobileMaxValue', 'mobileMinPoints', 'mobileMaxPoints'].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.value = '';
+        });
+        ['mobileOnlySquad', 'mobileOnlyMarket'].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.checked = false;
+        });
+        const retired = document.getElementById('mobileHideRetired');
+        if (retired) retired.checked = true;
+        const sort = document.getElementById('mobileSortBy');
+        if (sort) sort.value = 'marketValue';
+        const descending = panel.querySelector('[data-mobile-sort-order="desc"]');
+        if (descending) descending.click();
+        updateMobileAdvancedFilterCount();
+        applyFilters();
+    });
+    updateMobileAdvancedFilterCount();
+}
+
+
 function applyFilters() {
     addDebug("Filter werden angewendet...");
     const searchTerm = document.getElementById('search').value.toLowerCase();
@@ -370,6 +499,25 @@ function applyFilters() {
         const owner = ownersMap.get(player.id) || 'Kein Besitzer';
         if (ownerFilter === "Kein Besitzer" && owner !== 'Kein Besitzer') return false;
         if (ownerFilter && ownerFilter !== "Kein Besitzer" && owner !== ownerFilter) return false;
+
+        // Erweiterte mobile Wertefilter greifen auf bereits geladene Spielerdaten zu.
+        const minValue = getOptionalNumber('mobileMinValue');
+        const maxValue = getOptionalNumber('mobileMaxValue');
+        const minPoints = getOptionalNumber('mobileMinPoints');
+        const maxPoints = getOptionalNumber('mobileMaxPoints');
+        const marketValue = Number(player.data?.wert) || 0;
+        const points = Number(player.data?.punkte) || 0;
+        if (minValue !== null && marketValue < minValue) return false;
+        if (maxValue !== null && marketValue > maxValue) return false;
+        if (minPoints !== null && points < minPoints) return false;
+        if (maxPoints !== null && points > maxPoints) return false;
+        const onlySquad = document.getElementById('mobileOnlySquad')?.checked;
+        const onlyMarket = document.getElementById('mobileOnlyMarket')?.checked;
+        const hideRetired = document.getElementById('mobileHideRetired')?.checked;
+        if (onlySquad && player.data?.withinSquad !== true) return false;
+        if (onlyMarket && player.data?.onMarket !== true) return false;
+        if (hideRetired && player.data?.retired === true) return false;
+
         // NotInLiga-Spieler nur einblenden, wenn die Option aktiv ist.
         // Wird im Statusfilter gezielt "Nicht in Liga" gewaehlt, gewinnt diese Auswahl.
         if (!showNonLeague && !statusWantsNotInLiga && player.notInLiga) {
@@ -377,6 +525,7 @@ function applyFilters() {
         }
         return true;
     });
+    filteredPlayers = sortMobilePlayers(filteredPlayers);
     renderTable(filteredPlayers);
     updateDbStats();
     updateFilterInfo();
@@ -424,6 +573,7 @@ function setupEventListeners() {
     document.getElementById('club').addEventListener('change', applyFilters);
     document.getElementById('owner').addEventListener('change', applyFilters);
     document.getElementById('resetFilters').addEventListener('click', resetFilters);
+    setupMobileAdvancedControls();
 }
 
 // ============================================================
