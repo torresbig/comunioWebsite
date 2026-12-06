@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="cirrel-full.css?v=20261204-linkctx">
+    <link rel="stylesheet" href="playerDbFilters.css?v=20261206-1">
 </head>
 <body class="app">
     <div class="bg"><i></i><i></i><i></i><i></i></div>
@@ -124,6 +125,52 @@
                         </div>
                     </div>
                     <!-- Filter (eine kompakte Zeile) -->
+                    <!-- Mobile: erweiterte Filter- und Sortiersteuerung; Desktop nutzt weiterhin die Tabellenköpfe. -->
+                    <section class="playerdb-mobile-controls" aria-label="Spieler sortieren und erweiterten Filter einstellen">
+                        <button type="button" class="playerdb-mobile-controls__trigger" id="mobileDbControlsToggle"
+                                aria-expanded="false" aria-controls="mobileDbControlsPanel">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/>
+                                <path d="M2 14h4M10 8h4M18 16h4"/>
+                            </svg>
+                            <span>Sortieren & weitere Filter</span>
+                            <span class="playerdb-mobile-controls__count" id="mobileDbActiveCount" hidden>0</span>
+                            <svg class="playerdb-mobile-controls__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="playerdb-mobile-controls__panel" id="mobileDbControlsPanel" hidden>
+                            <div class="playerdb-mobile-controls__section">
+                                <label for="mobileSortBy">Sortieren nach</label>
+                                <select class="input" id="mobileSortBy">
+                                    <option value="marketValue">Marktwert</option>
+                                    <option value="points">Comunio-Punkte</option>
+                                    <option value="realValue">Real-Marktwert</option>
+                                    <option value="name">Spielername</option>
+                                    <option value="status">Status</option>
+                                    <option value="position">Position</option>
+                                    <option value="owner">Besitzer</option>
+                                </select>
+                                <div class="playerdb-mobile-controls__order" role="group" aria-label="Sortierreihenfolge">
+                                    <button type="button" class="is-active" data-mobile-sort-order="desc" aria-pressed="true">Absteigend ↓</button>
+                                    <button type="button" data-mobile-sort-order="asc" aria-pressed="false">Aufsteigend ↑</button>
+                                </div>
+                            </div>
+                            <div class="playerdb-mobile-controls__section">
+                                <span class="playerdb-mobile-controls__heading">Werte eingrenzen</span>
+                                <div class="playerdb-mobile-controls__range">
+                                    <div><label for="mobileMinValue">Marktwert von (€)</label><input class="input" type="number" min="0" step="100000" id="mobileMinValue" inputmode="numeric" placeholder="Beliebig"></div>
+                                    <div><label for="mobileMaxValue">Marktwert bis (€)</label><input class="input" type="number" min="0" step="100000" id="mobileMaxValue" inputmode="numeric" placeholder="Beliebig"></div>
+                                    <div><label for="mobileMinPoints">Punkte von</label><input class="input" type="number" step="1" id="mobileMinPoints" inputmode="numeric" placeholder="Beliebig"></div>
+                                    <div><label for="mobileMaxPoints">Punkte bis</label><input class="input" type="number" step="1" id="mobileMaxPoints" inputmode="numeric" placeholder="Beliebig"></div>
+                                </div>
+                            </div>
+                            <div class="playerdb-mobile-controls__section playerdb-mobile-controls__checks">
+                                <label><input type="checkbox" id="mobileOnlySquad"> Nur Spieler im Kader</label>
+                                <label><input type="checkbox" id="mobileOnlyMarket"> Nur Spieler auf dem Transfermarkt</label>
+                                <label><input type="checkbox" id="mobileHideRetired" checked> Ausgemusterte Spieler ausblenden</label>
+                            </div>
+                            <button type="button" class="playerdb-mobile-controls__reset" id="mobileAdvancedReset">Erweiterte Filter zurücksetzen</button>
+                        </div>
+                    </section>
                     <form id="filterForm" class="filter-bar" data-mobile-disclosure="Filter">
                         <div class="filter-bar__fields">
                             <div class="filter-field">
@@ -211,7 +258,7 @@
     <script src="js/app.js?v=20261136"></script>
     <script src="js/globalSearch.js?v=20261204-linkctx"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="js/playerDb.js?v=20261205-mobile-nav"></script>
+    <script src="js/playerDb.js?v=20261206-filter-sort"></script>
     <script src="js/playerDbTable.js?v=20261152"></script>
     <script src="playerOverlay.js?v=20261205-mobile-nav"></script>
     <script src="js/clubNavigation.js?v=20261205"></script>
