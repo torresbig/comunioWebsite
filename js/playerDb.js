@@ -355,6 +355,16 @@ function getOptionalNumber(id) {
 }
 
 /**
+ * Normalisiert optionale Boolean-Felder aus JSON-Daten.
+ * Akzeptiert echte Booleans sowie die gaengigen JSON-/Importdarstellungen.
+ * @param {*} value Rohwert aus dem Spielerdatensatz
+ * @returns {boolean}
+ */
+function isPlayerFlagEnabled(value) {
+    return value === true || value === 1 || String(value).toLowerCase() === 'true' || String(value) === '1';
+}
+
+/**
  * Sortiert die gefilterten Spieler anhand der mobilen Sortierauswahl.
  * Auf Desktop bleibt ausschließlich die bestehende Sortierung über Tabellenköpfe aktiv.
  * @param {Array<Object>} players Gefilterte Spieler
@@ -514,9 +524,9 @@ function applyFilters() {
         const onlySquad = document.getElementById('mobileOnlySquad')?.checked;
         const onlyMarket = document.getElementById('mobileOnlyMarket')?.checked;
         const hideRetired = document.getElementById('mobileHideRetired')?.checked;
-        if (onlySquad && player.data?.withinSquad !== true) return false;
-        if (onlyMarket && player.data?.onMarket !== true) return false;
-        if (hideRetired && player.data?.retired === true) return false;
+        if (onlySquad && !isPlayerFlagEnabled(player.data?.withinSquad)) return false;
+        if (onlyMarket && !isPlayerFlagEnabled(player.data?.onMarket)) return false;
+        if (hideRetired && isPlayerFlagEnabled(player.data?.retired)) return false;
 
         // NotInLiga-Spieler nur einblenden, wenn die Option aktiv ist.
         // Wird im Statusfilter gezielt "Nicht in Liga" gewaehlt, gewinnt diese Auswahl.
