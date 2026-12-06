@@ -1107,3 +1107,13 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Die zentrale Overlay-Funktion und die ältere Detail-Layer-Funktion der Spielerdatenbank verwenden denselben Mobile-Breakpoint wie das Stylesheet.
 - Der Zurück-Button im Spieler-Dashboard nutzt `history.back()`, sofern die vorherige Seite zur gleichen Origin gehört. Bei direktem Aufruf oder externem Referrer führt er zu `playerDb.html`; `communityId` und `access` werden im Fallback übernommen.
 - Die Cache-Versionen der eingebundenen Overlay-Datei wurden auf allen betroffenen Seiten angehoben, damit Browser die neue Navigation laden.
+
+
+### 11.29 Spielerdatenbank – mobile Sortier- und Zusatzfilter (06.12.2026)
+- Die erweiterte Sortier- und Filtersteuerung der Spielerdatenbank ist ausschließlich bis einschließlich 760 px sichtbar. Sie verwendet eine kompakte Glasfläche mit Schieberegler-Icon und einem aufklappbaren Panel.
+- Mobile Sortierkriterien: Comunio-Marktwert, Comunio-Punkte, Real-Marktwert, Name, Status, Position und Besitzer. Auf-/absteigende Reihenfolge ist separat umschaltbar; Standard bleibt Marktwert absteigend.
+- Zusätzliche mobile Filter: Marktwert-Minimum/-Maximum, Punkte-Minimum/-Maximum sowie „Nur im Kader“, „Nur auf dem Transfermarkt“ und „Ausgemusterte Spieler ausblenden“. Es werden ausschließlich bereits geladene Spielerdaten ausgewertet; es entstehen keine zusätzlichen Datenabfragen.
+- Die vorhandenen Basisfilter für Name, Verein, Position, Status, Besitzer und Nicht-in-Liga bleiben bestehen und kombinieren sich mit den Zusatzfiltern. Der Gesamt-Reset setzt auch die mobilen Zusatzfilter und Sortierung zurück.
+- Desktop bleibt unverändert: Sortierung erfolgt weiterhin direkt über die vorhandenen Tabellenüberschriften. Es wird dort kein zusätzliches Sortierpanel eingeblendet.
+- Die Umsetzung ist in `playerDb.html`, `js/playerDb.js` und der seitenbezogenen Datei `playerDbFilters.css` gekapselt. Die neuen Styles greifen ausschließlich innerhalb des mobilen Breakpoints.
+- Technische Prüfung: JavaScript-Syntax sowie das Vorhandensein der Panel-/CSS-Einbindung wurden nach dem Commit geprüft. Eine visuelle Browser-/Playwright-Prüfung wurde in dieser Änderung nicht ausgeführt.
