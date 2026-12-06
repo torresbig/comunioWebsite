@@ -1,0 +1,90 @@
+/* Mobile-only advanced player database controls. Desktop table/header sorting stays untouched. */
+.playerdb-mobile-controls { display: none; }
+
+@media (max-width: 760px) {
+  .playerdb-mobile-controls {
+    display: block;
+    margin: 0 0 var(--space-3);
+  }
+  .playerdb-mobile-controls__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    color: var(--ink);
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .playerdb-mobile-controls__trigger > span:nth-child(2) { flex: 1; }
+  .playerdb-mobile-controls__trigger[aria-expanded="true"] {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--card));
+  }
+  .playerdb-mobile-controls__chevron { transition: transform var(--ease); }
+  .playerdb-mobile-controls__trigger[aria-expanded="true"] .playerdb-mobile-controls__chevron { transform: rotate(180deg); }
+  .playerdb-mobile-controls__count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+  .playerdb-mobile-controls__panel {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--card);
+    box-shadow: var(--shadow-sm);
+  }
+  .playerdb-mobile-controls__panel[hidden] { display: none !important; }
+  .playerdb-mobile-controls__section { display: grid; gap: var(--space-2); min-width: 0; }
+  .playerdb-mobile-controls__section > label,
+  .playerdb-mobile-controls__heading,
+  .playerdb-mobile-controls__range label {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+  .playerdb-mobile-controls__order { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .playerdb-mobile-controls__order button,
+  .playerdb-mobile-controls__reset {
+    min-height: 38px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    color: var(--ink-2);
+    background: var(--card-2);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+  }
+  .playerdb-mobile-controls__order button.is-active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 700;
+  }
+  .playerdb-mobile-controls__range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .playerdb-mobile-controls__range > div { display: grid; gap: 5px; min-width: 0; }
+  .playerdb-mobile-controls__range .input { width: 100%; min-width: 0; }
+  .playerdb-mobile-controls__checks { gap: var(--space-3); }
+  .playerdb-mobile-controls__checks label { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-2); font-size: var(--fs-sm); }
+  .playerdb-mobile-controls__checks input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .playerdb-mobile-controls__reset { width: 100%; color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playerdb-mobile-controls__chevron { transition: none; }
+}
