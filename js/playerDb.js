@@ -410,7 +410,7 @@ function updateMobileAdvancedFilterCount() {
     const count = ids.reduce((total, id) => {
         const element = document.getElementById(id);
         if (!element) return total;
-        if (element.type === 'checkbox') return total + (element.checked && id !== 'mobileHideRetired' ? 1 : 0);
+        if (element.type === 'checkbox') return total + (element.checked ? 1 : 0);
         return total + (element.value.trim() !== '' ? 1 : 0);
     }, 0);
     const badge = document.getElementById('mobileDbActiveCount');
@@ -467,7 +467,7 @@ function setupMobileAdvancedControls() {
             if (element) element.checked = false;
         });
         const retired = document.getElementById('mobileHideRetired');
-        if (retired) retired.checked = true;
+        if (retired) retired.checked = false;
         const sort = document.getElementById('mobileSortBy');
         if (sort) sort.value = 'marketValue';
         const descending = panel.querySelector('[data-mobile-sort-order="desc"]');
@@ -558,7 +558,7 @@ function resetFilters() {
         if (element) element.checked = false;
     });
     const retiredFilter = document.getElementById('mobileHideRetired');
-    if (retiredFilter) retiredFilter.checked = true;
+    if (retiredFilter) retiredFilter.checked = false;
     const mobileSort = document.getElementById('mobileSortBy');
     if (mobileSort) mobileSort.value = 'marketValue';
     const descendingSort = document.querySelector('[data-mobile-sort-order="desc"]');
