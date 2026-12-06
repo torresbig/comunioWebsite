@@ -538,6 +538,28 @@ function resetFilters() {
     document.getElementById('status').value = '';
     document.getElementById('club').value = '';
     document.getElementById('owner').value = '';
+    // Auch die zusätzlichen mobilen Wertefilter auf den Ausgangszustand setzen.
+    ['mobileMinValue', 'mobileMaxValue', 'mobileMinPoints', 'mobileMaxPoints'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.value = '';
+    });
+    ['mobileOnlySquad', 'mobileOnlyMarket'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.checked = false;
+    });
+    const retiredFilter = document.getElementById('mobileHideRetired');
+    if (retiredFilter) retiredFilter.checked = true;
+    const mobileSort = document.getElementById('mobileSortBy');
+    if (mobileSort) mobileSort.value = 'marketValue';
+    const descendingSort = document.querySelector('[data-mobile-sort-order="desc"]');
+    if (descendingSort) {
+        document.querySelectorAll('[data-mobile-sort-order]').forEach(button => {
+            const active = button === descendingSort;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+    }
+    updateMobileAdvancedFilterCount();
     // Pill-Button zurücksetzen (Standard: inaktiv)
     const pill = document.getElementById('pillHideNonLeague');
     if (pill) {
