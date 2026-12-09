@@ -10814,3 +10814,196 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     display: block !important;
   }
 }
+
+
+/* ==========================================================================
+   USERÜBERSICHT – Desktop-Aufstellung: echte Tabellenzeile statt Gruppenlayout.
+   Ausschließlich Desktop; die mobile Aufklapp-Tabelle wird nicht verändert.
+   ========================================================================== */
+@media (min-width: 761px) {
+  .user-overview-page #lineupClubs .lineup-desktop-table-wrap {
+    display: block !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .user-overview-page #lineupClubs .lineup-mobile-table-wrap {
+    display: none !important;
+  }
+
+  .user-overview-page #lineupClubs table.lineup-table-desktop {
+    width: 100%;
+    min-width: 1040px;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop tr {
+    display: table-row;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop th,
+  .user-overview-page #lineupClubs .lineup-table-desktop td {
+    display: table-cell;
+    box-sizing: border-box;
+    padding: 10px 9px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-status-col {
+    width: 38px;
+    text-align: center;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-player-col,
+  .user-overview-page #lineupClubs .lineup-table-desktop th:nth-child(2) {
+    width: 205px;
+    text-align: left;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .pos-col {
+    width: 54px;
+    text-align: center;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-desktop-details-cell {
+    width: auto;
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .note-col {
+    width: 66px;
+    text-align: right;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .min-col {
+    width: 86px;
+    text-align: right;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .points-col {
+    width: 60px;
+    text-align: right;
+    font-size: 14px;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-player-row {
+    cursor: default;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-player-cell {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .club-logo {
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    object-fit: contain;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .player-name-link {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .pos-logo {
+    display: inline-block;
+    width: 27px;
+    height: 27px;
+    object-fit: contain;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-status-col .status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  /* Die Rolle ist nur ein kleines Label; die Leistungswerte nutzen die Breite daneben. */
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-desktop-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 7px;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-role-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  /* Jeder Wert ist ein kompakter Chip; mehrere Chips stehen nebeneinander.
+     Erst wenn die Zeile wirklich voll ist, läuft der nächste Chip in die Folgezeile. */
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-desktop-detail-item {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--card-2) 76%, transparent);
+    font-size: 10px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-desktop-detail-item > span {
+    display: inline;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-desktop-detail-item > b {
+    flex: 0 0 auto;
+    color: var(--ink);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop .lineup-desktop-no-details {
+    color: var(--ink-3);
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .user-overview-page #lineupClubs .lineup-desktop-table-wrap {
+    display: none !important;
+  }
+
+  .user-overview-page #lineupClubs .lineup-mobile-table-wrap {
+    display: block !important;
+  }
+}
