@@ -11007,3 +11007,45 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     display: block !important;
   }
 }
+
+
+/* Desktop-Aufstellung: Vereinslogo und Spielername wie in der Spielerdatenbank
+   ausdrücklich in einer gemeinsamen horizontalen Zeile halten. */
+@media (min-width: 761px) {
+  .user-overview-page #lineupClubs .lineup-table-desktop td.lineup-player-col .lineup-player-cell {
+    display: grid !important;
+    grid-template-columns: 28px minmax(0, 1fr) !important;
+    grid-auto-flow: column !important;
+    align-items: center !important;
+    justify-content: start !important;
+    column-gap: 10px !important;
+    row-gap: 0 !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop td.lineup-player-col .lineup-player-cell > .club-logo {
+    display: block !important;
+    grid-column: 1;
+    grid-row: 1;
+    width: 28px !important;
+    height: 28px !important;
+    max-width: 28px;
+    margin: 0 !important;
+    object-fit: contain;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table-desktop td.lineup-player-col .lineup-player-cell > .player-name-link {
+    display: block !important;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    line-height: 1.3;
+  }
+}
