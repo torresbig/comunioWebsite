@@ -716,7 +716,34 @@ const UNAVAILABLE_RECOMMENDATION_STATUSES = new Set(['VERLETZT', 'REHA', 'AUFBAU
  * @param {number|string} matchday Spieltag für die eindeutige Detail-ID
  * @returns {string} HTML für Haupt- und Detailzeile
  */
-function renderLineupPlayerRow(p, matchday) {
+/** Desktop-Zeile mit festen Spalten analog zur Spielerdatenbank. */
+function renderLineupDesktopPlayerRow(player) {
+    const entry = player.pointEntry;
+    const posCode = normalizeLineupPosition(player.position);
+    const posLogo = DATA_URLS.logos + getLogoPositionFilename(posCode);
+    const clubLogo = player.clubId ? '<img src="' + DATA_URLS.logos + getLogoFileName(player.clubId) + '" class="club-logo" alt="">' : '';
+    const statusEntry = typeof getPlayerStatusEntry === 'function' ? getPlayerStatusEntry(player.id, { unknown: player.unknown === true }) : null;
+    const status = String(statusEntry?.status || 'AKTIV').toUpperCase();
+    const statusClass = status === 'AKTIV' ? 'status-dot--aktiv' : status === 'AUFBAUTRAINING' ? 'status-dot--aufbau' : status === 'UNBEKANNT' ? 'status-dot--unbekannt' : 'status-dot--verletzt';
+    const statusTitle = typeof getStatusDisplayName === 'function' ? getStatusDisplayName(status) : status;
+    const rating = entry ? formatLineupRating(entry.rating) : '—';
+    const minutes = entry ? getLineupEinsatzzeit(entry) : null;
+    const points = player.pointsValue !== null ? player.pointsValue : '—';
+    const pointsClass = player.pointsValue !== null ? (player.pointsValue > 0 ? 'positive' : (player.pointsValue < 0 ? 'negative' : '')) : '';
+    const roleLabel = player.substitute ? 'Ersatzbank' : 'Startelf';
+    return '<tr class="lineup-player-row lineup-desktop-player-row"><td class="lineup-status-col" title="' + escapeHtml(statusTitle) + '"><span class="status-dot ' + statusClass + '"></span></td><td class="lineup-player-col"><div class="lineup-player-cell">' + clubLogo + '<a href="javascript:void(0)" class="player-name-link" data-player-id="' + player.id + '">' + escapeHtml(player.name) + '</a></div></td><td class="pos-col"><img src="' + posLogo + '" class="pos-logo" alt="' + escapeHtml(posCode) + '" title="' + escapeHtml(posCode) + '"></td><td class="lineup-desktop-details-cell"><div class="lineup-desktop-details"><span class="lineup-role-badge">' + roleLabel + '</span>' + buildLineupDesktopDetailsHtml(player) + '</div></td><td class="text-right note-col">' + rating + '</td><td class="text-right min-col">' + (minutes !== null && minutes > 0 ? minutes + ' Min.' : '—') + '</td><td class="text-right points-col fw-bold ' + pointsClass + '">' + points + '</td></tr>';
+}
+
+/** Einheitliches Zusatzdaten-Raster; Note, Spielzeit und Punkte stehen in eigenen Spalten. */
+function buildLineupDesktopDetailsHtml(player) {
+    const groups = buildLineupDetailGroups(player) || [];
+    const excluded = new Set(['Punkte (Comunio)', 'Note', 'Einsatzzeit', 'Marktwert']);
+    const items = groups.flatMap(group => group.items || []).filter(item => !excluded.has(item.label));
+    if (!items.length) return '<span class="lineup-desktop-no-details">—</span>';
+    return items.map(item => '<span class="lineup-desktop-detail-item"><span>' + escapeHtml(item.label) + '</span><b class="' + (item.tone === 'positive' ? 'tone-positive' : (item.tone === 'negative' ? 'tone-negative' : '')) + '">' + escapeHtml(item.value) + '</b></span>').join('');
+}
+
+function renderLineupMobilePlayerRow(p, matchday) {
     const entry = p.pointEntry;
     const posCode = normalizeLineupPosition(p.position);
     const posLogoFile = getLogoPositionFilename(posCode);
@@ -809,21 +836,27 @@ async function renderLineups(userId) {
         const goalsSummary = summary.goals > 0 ? ` &bull; ${summary.goals} ${summary.goals === 1 ? 'Tor' : 'Tore'}` : '';
         const assistsSummary = summary.assists > 0 ? ` &bull; ${summary.assists} ${summary.assists === 1 ? 'Vorlage' : 'Vorlagen'}` : '';
         html += `<div class="lineup-md-card">
-            <div class="lineup-md-head">
-                <div><h3>Spieltag ${matchday}</h3><div class="lineup-md-summary"><span>Startelf: <strong>${summary.starterPoints} Pkt.</strong></span>${goalsSummary}${assistsSummary}</div></div>
-                <span class="lineup-tactic-badge">${escapeHtml(tactic)}</span>
-            </div>
-            <div class="lineup-md-body">
-                <table class="table lineup-table">
-                    <thead><tr><th class="pos-col">Pos.</th><th>Spieler</th><th class="lineup-desktop-details-heading">Spieldetails</th><th class="text-right note-col">Note</th><th class="text-right min-col">Spielzeit</th><th class="text-right points-col">Pkt.</th></tr></thead>
-                    <tbody>${starters.map(p => renderLineupPlayerRow(p, matchday)).join('')}</tbody>
-                </table>
-                ${substitutes.length ? `
-                    <div class="lineup-substitutes-header"><span class="lineup-subtitle">Ersatzbank (${summary.benchPoints} Pkt.)</span></div>
-                    <table class="table lineup-table"><tbody>${substitutes.map(p => renderLineupPlayerRow(p, matchday)).join('')}</tbody></table>
-                ` : ''}
-            </div>
-        </div>`;
+    <div class="lineup-md-head">
+        <div><h3>Spieltag ${matchday}</h3><div class="lineup-md-summary"><span>Startelf: <strong>${summary.starterPoints} Pkt.</strong></span>${goalsSummary}${assistsSummary}</div></div>
+        <span class="lineup-tactic-badge">${escapeHtml(tactic)}</span>
+    </div>
+    <div class="lineup-md-body">
+        <div class="lineup-desktop-table-wrap">
+            <table class="table lineup-table lineup-table-desktop">
+                <thead><tr><th class="lineup-status-col">Status</th><th>Spieler</th><th class="pos-col">Pos.</th><th>Infos zur Aufstellung</th><th class="text-right note-col">Note</th><th class="text-right min-col">Spielzeit</th><th class="text-right points-col">Pkt.</th></tr></thead>
+                <tbody>${starters.map(p => renderLineupDesktopPlayerRow(p)).join('')}</tbody>
+            </table>
+            ${substitutes.length ? '<div class="lineup-substitutes-header"><span class="lineup-subtitle">Ersatzbank (' + summary.benchPoints + ' Pkt.)</span></div><table class="table lineup-table lineup-table-desktop"><tbody>' + substitutes.map(p => renderLineupDesktopPlayerRow(p)).join('') + '</tbody></table>' : ''}
+        </div>
+        <div class="lineup-mobile-table-wrap">
+            <table class="table lineup-table">
+                <thead><tr><th class="pos-col">Pos.</th><th>Spieler</th><th class="lineup-desktop-details-heading">Spieldetails</th><th class="text-right note-col">Note</th><th class="text-right min-col">Spielzeit</th><th class="text-right points-col">Pkt.</th></tr></thead>
+                <tbody>${starters.map(p => renderLineupMobilePlayerRow(p, matchday)).join('')}</tbody>
+            </table>
+            ${substitutes.length ? '<div class="lineup-substitutes-header"><span class="lineup-subtitle">Ersatzbank (' + summary.benchPoints + ' Pkt.)</span></div><table class="table lineup-table"><tbody>' + substitutes.map(p => renderLineupMobilePlayerRow(p, matchday)).join('') + '</tbody></table>' : ''}
+        </div>
+    </div>
+</div>`
     });
     container.innerHTML = html;
     container.querySelectorAll('.player-name-link').forEach(link => {
