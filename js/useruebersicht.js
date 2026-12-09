@@ -709,6 +709,13 @@ function renderTransfers(userId, transfers) {
 }
 const UNAVAILABLE_RECOMMENDATION_STATUSES = new Set(['VERLETZT', 'REHA', 'AUFBAUTRAINING', 'NICHT_IN_LIGA', 'NICHT_IM_KADER', 'ROTE_KARTE', 'GELBROTE_KARTE', 'FUENFTE_GELBE_KARTE', 'GESPERRT']);
 
+/**
+ * Rendert eine Spielerzeile mit kompakten Spieldetails für Desktop.
+ * Auf Mobilgeräten bleiben die bisherigen aufklappbaren Detailzeilen erhalten.
+ * @param {Object} p Aufbereiteter Spieler inklusive Spieltagsdaten
+ * @param {number|string} matchday Spieltag für die eindeutige Detail-ID
+ * @returns {string} HTML für Haupt- und Detailzeile
+ */
 function renderLineupPlayerRow(p, matchday) {
     const entry = p.pointEntry;
     const posCode = normalizeLineupPosition(p.position);
@@ -722,8 +729,32 @@ function renderLineupPlayerRow(p, matchday) {
     const points = p.pointsValue !== null ? p.pointsValue : '—';
     const pointsClass = p.pointsValue !== null ? (p.pointsValue > 0 ? 'positive' : (p.pointsValue < 0 ? 'negative' : '')) : '';
     const detailId = 'lineup-detail-' + matchday + '-' + p.id;
+    const desktopDetails = buildLineupDesktopDetailsHtml(p);
 
-    return '<tr class="lineup-player-row" onclick="toggleLineupDetail(\'' + detailId + '\')"><td class="pos-col"><img src="' + DATA_URLS.logos + posLogoFile + '" class="pos-logo" alt="' + posCode + '" title="' + posCode + '"></td><td><div class="lineup-player-cell">' + clubLogo + '<div style="min-width:0;"><div class="lineup-player-name"><a href="javascript:void(0)" class="player-name-link" data-player-id="' + p.id + '">' + escapeHtml(p.name) + '</a></div><div class="lineup-player-sub">' + escapeHtml(statusText) + '</div></div></div></td><td class="text-right note-col">' + rating + '</td><td class="text-right min-col">' + minText + '</td><td class="text-right points-col fw-bold ' + pointsClass + '">' + points + '</td></tr><tr class="lineup-detail-row" id="' + detailId + '" style="display:none;"><td colspan="5"><div class="lineup-detail-panel">' + buildLineupDetailPanelsHtml(p) + '</div></td></tr>';
+    return '<tr class="lineup-player-row" onclick="toggleLineupDetail(\\'' + detailId + '\\')"><td class="pos-col"><img src="' + DATA_URLS.logos + posLogoFile + '" class="pos-logo" alt="' + posCode + '" title="' + posCode + '"></td><td><div class="lineup-player-cell">' + clubLogo + '<div style="min-width:0;"><div class="lineup-player-name"><a href="javascript:void(0)" class="player-name-link" data-player-id="' + p.id + '">' + escapeHtml(p.name) + '</a></div><div class="lineup-player-sub">' + escapeHtml(statusText) + '</div></div></div></td><td class="lineup-desktop-details-cell">' + desktopDetails + '</td><td class="text-right note-col">' + rating + '</td><td class="text-right min-col">' + minText + '</td><td class="text-right points-col fw-bold ' + pointsClass + '">' + points + '</td></tr><tr class="lineup-detail-row" id="' + detailId + '" style="display:none;"><td colspan="6"><div class="lineup-detail-panel">' + buildLineupDetailPanelsHtml(p) + '</div></td></tr>';
+}
+
+/**
+ * Gibt alle tatsächlich vorhandenen Detailwerte als kompakte Desktop-Angaben aus.
+ * Die bestehenden Detailgruppen bleiben die zentrale Datenquelle.
+ * @param {Object} player Aufbereiteter Spieler
+ * @returns {string} Kompakte HTML-Darstellung oder Hinweis bei fehlenden Details
+ */
+function buildLineupDesktopDetailsHtml(player) {
+    const groups = buildLineupDetailGroups(player);
+    if (!groups || !groups.length) {
+        return '<span class="lineup-desktop-no-details">Keine weiteren Daten</span>';
+    }
+
+    return '<div class="lineup-desktop-details">' + groups.map(group =>
+        '<div class="lineup-desktop-detail-group"><span class="lineup-desktop-detail-title">' +
+        escapeHtml(group.title) + '</span><div class="lineup-desktop-detail-items">' +
+        group.items.map(item =>
+            '<span class="lineup-desktop-detail-item"><span>' + escapeHtml(item.label) +
+            '</span> <b class="' + (item.tone === 'positive' ? 'tone-positive' : (item.tone === 'negative' ? 'tone-negative' : '')) +
+            '">' + escapeHtml(item.value) + '</b></span>'
+        ).join('') + '</div></div>'
+    ).join('') + '</div>';
 }
 
 function buildLineupDetailPanelsHtml(player) {
@@ -784,7 +815,7 @@ async function renderLineups(userId) {
             </div>
             <div class="lineup-md-body">
                 <table class="table lineup-table">
-                    <thead><tr><th class="pos-col">Pos.</th><th>Spieler</th><th class="text-right note-col">Note</th><th class="text-right min-col">Spielzeit</th><th class="text-right points-col">Pkt.</th></tr></thead>
+                    <thead><tr><th class="pos-col">Pos.</th><th>Spieler</th><th class="lineup-desktop-details-heading">Spieldetails</th><th class="text-right note-col">Note</th><th class="text-right min-col">Spielzeit</th><th class="text-right points-col">Pkt.</th></tr></thead>
                     <tbody>${starters.map(p => renderLineupPlayerRow(p, matchday)).join('')}</tbody>
                 </table>
                 ${substitutes.length ? `
