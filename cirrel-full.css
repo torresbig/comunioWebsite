@@ -10564,3 +10564,108 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   .pd-injury-card { margin: 0 var(--space-3); }
   .pd-injury-details { gap: 6px 12px; }
 }
+
+
+/* ==========================================================================
+   USERÜBERSICHT – Aufstellung auf Desktop: Spieldetails direkt in der Zeile.
+   Mobile bleibt bewusst bei der bisherigen aufklappbaren Darstellung.
+   ========================================================================== */
+@media (min-width: 761px) {
+  .user-overview-page #lineupClubs .lineup-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table th.pos-col,
+  .user-overview-page #lineupClubs .lineup-table td.pos-col {
+    width: 42px;
+    text-align: center;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table th:nth-child(2),
+  .user-overview-page #lineupClubs .lineup-table td:nth-child(2) {
+    width: 19%;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table .lineup-desktop-details-heading,
+  .user-overview-page #lineupClubs .lineup-table .lineup-desktop-details-cell {
+    width: auto;
+  }
+
+  .user-overview-page #lineupClubs .lineup-table th.note-col,
+  .user-overview-page #lineupClubs .lineup-table td.note-col { width: 54px; }
+
+  .user-overview-page #lineupClubs .lineup-table th.min-col,
+  .user-overview-page #lineupClubs .lineup-table td.min-col { width: 82px; }
+
+  .user-overview-page #lineupClubs .lineup-table th.points-col,
+  .user-overview-page #lineupClubs .lineup-table td.points-col { width: 58px; }
+
+  .user-overview-page #lineupClubs .lineup-player-row { cursor: default; }
+
+  .user-overview-page #lineupClubs .lineup-player-row > td {
+    vertical-align: middle;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .user-overview-page #lineupClubs .lineup-detail-row { display: none !important; }
+
+  .user-overview-page #lineupClubs .lineup-desktop-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 16px;
+    min-width: 0;
+  }
+
+  .user-overview-page #lineupClubs .lineup-desktop-detail-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 9px;
+    min-width: 0;
+  }
+
+  .user-overview-page #lineupClubs .lineup-desktop-detail-title {
+    flex-basis: 100%;
+    color: var(--ink-3);
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+  }
+
+  .user-overview-page #lineupClubs .lineup-desktop-detail-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 10px;
+    min-width: 0;
+  }
+
+  .user-overview-page #lineupClubs .lineup-desktop-detail-item {
+    white-space: nowrap;
+    color: var(--ink-2);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .user-overview-page #lineupClubs .lineup-desktop-detail-item b {
+    color: var(--ink);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .user-overview-page #lineupClubs .lineup-desktop-no-details {
+    color: var(--ink-3);
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .user-overview-page #lineupClubs .lineup-desktop-details-heading,
+  .user-overview-page #lineupClubs .lineup-desktop-details-cell {
+    display: none !important;
+  }
+}
