@@ -767,23 +767,6 @@ function renderLineupMobilePlayerRow(p, matchday) {
  * @param {Object} player Aufbereiteter Spieler
  * @returns {string} Kompakte HTML-Darstellung oder Hinweis bei fehlenden Details
  */
-function buildLineupDesktopDetailsHtml(player) {
-    const groups = buildLineupDetailGroups(player);
-    if (!groups || !groups.length) {
-        return '<span class="lineup-desktop-no-details">Keine weiteren Daten</span>';
-    }
-
-    return '<div class="lineup-desktop-details">' + groups.map(group =>
-        '<div class="lineup-desktop-detail-group"><span class="lineup-desktop-detail-title">' +
-        escapeHtml(group.title) + '</span><div class="lineup-desktop-detail-items">' +
-        group.items.map(item =>
-            '<span class="lineup-desktop-detail-item"><span>' + escapeHtml(item.label) +
-            '</span> <b class="' + (item.tone === 'positive' ? 'tone-positive' : (item.tone === 'negative' ? 'tone-negative' : '')) +
-            '">' + escapeHtml(item.value) + '</b></span>'
-        ).join('') + '</div></div>'
-    ).join('') + '</div>';
-}
-
 function buildLineupDetailPanelsHtml(player) {
     const groups = buildLineupDetailGroups(player);
     if (!groups || !groups.length) return '<div class="lineup-detail-group"><div class="lineup-detail-group-title">Details</div><div class="lineup-detail-items"><span class="muted">Keine weiteren Spieldetails vorhanden.</span></div></div>';
