@@ -514,7 +514,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        const openPlayerSearch = function () {
+        const openPlayerSearch = function (event) {
+            // Der globale Such-Listener schließt das Overlay bei Klicks außerhalb
+            // der Suche. Diese beiden Buttons öffnen es absichtlich von außen;
+            // deshalb darf ihr Klick nicht bis zum document-Listener hochblubbern.
+            if (event) event.stopPropagation();
+
             if (window.GlobalSearch && typeof window.GlobalSearch.open === 'function') {
                 window.GlobalSearch.open();
             } else {
