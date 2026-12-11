@@ -106,8 +106,10 @@
 
         const appearances = numberValue(stats.playedGames);
         const totalPoints = numberValue(data.punkte);
+        // Vorrang hat der von Comunio gelieferte Ø-Wert. Nur wenn dieser
+        // fehlt oder ungültig ist, wird aus Saisonpunkten / Einsätzen gerechnet.
         let pointsPerGame = numberValue(stats.punkteDurchschnitt);
-        if (pointsPerGame === null && appearances > 0 && totalPoints !== null) {
+        if (pointsPerGame === null && appearances !== null && appearances > 0 && totalPoints !== null) {
             pointsPerGame = totalPoints / appearances;
         }
 
@@ -411,11 +413,13 @@
                 borderColor: color,
                 borderWidth: 1,
                 backgroundColor: function (context) {
+                    // Jeder Spieler erhält einen eigenen vertikalen Farbverlauf:
+                    // unten transparenter, oben kräftiger in seiner Spielerfarbe.
                     const area = context.chart.chartArea;
-                    if (!area) return start;
+                    if (!area) return withAlpha(color, 0.72);
                     const gradient = context.chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
-                    gradient.addColorStop(0, start);
-                    gradient.addColorStop(1, end);
+                    gradient.addColorStop(0, withAlpha(color, 0.42));
+                    gradient.addColorStop(1, withAlpha(color, 0.95));
                     return gradient;
                 }
             };
