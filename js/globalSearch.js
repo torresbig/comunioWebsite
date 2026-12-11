@@ -413,7 +413,9 @@
         inputEl.value = '';
         displayedCount = 0;
         lastSearchQuery = '';
-        triggerBtn.focus();
+        const fallbackFocus = document.querySelector('#compareAddPlayer, [data-player-compare-trigger]');
+        const focusTarget = triggerBtn && triggerBtn.getClientRects().length ? triggerBtn : fallbackFocus;
+        if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
     }
 
     function setDbMode(mode) {
