@@ -21,6 +21,7 @@
     let displayedCount = 30;    // Anzahl angezeigter Spieler
     const PAGE_SIZE = 30;       // Spieler pro Lade-Schritt
     let lastSearchQuery = '';   // Letzter Suchbegriff für Pagination
+    let playersLoadPromise = null; // Gemeinsamer Ladevorgang, damit das Overlay keine leere Trefferliste zeigt
 
     let triggerBtn, layer, closeBtn, inputEl, listEl, countEl;
     let loadMoreBtn, dbSwitchContainer;
@@ -387,14 +388,21 @@
         window.location.href = getPlayerUrl(id);
     }
 
-    function openSearch() {
+    async function openSearch() {
         isSearchOpen = true;
         layer.classList.add('is-open');
         inputEl.value = '';
         inputEl.focus();
         lastSearchQuery = '';
         displayedCount = 0;
-        const results = searchPlayers('');
+
+        // Die Spielerdaten werden beim Seitenstart asynchron geladen. Vor dem
+        // ersten Rendern warten, damit ein früher Klick keine leere Suche zeigt.
+        if (playersLoadPromise) await playersLoadPromise;
+        if (!isSearchOpen) return;
+
+        lastSearchQuery = inputEl.value.trim();
+        const results = searchPlayers(lastSearchQuery);
         render(results, false);
     }
 
@@ -436,7 +444,7 @@
             return;
         }
 
-        loadPlayers();
+        playersLoadPromise = loadPlayers();
         window.addEventListener('playercomparechange', updateCompareButtons);
 
         triggerBtn.addEventListener('click', (e) => {
