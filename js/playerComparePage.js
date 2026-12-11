@@ -245,8 +245,9 @@
         }).join('');
     }
 
-    function renderPlayerCards(players) {
-        $('comparePlayerCards').innerHTML = players.map(function (player, index) {
+    function renderPlayerCards(players, targetId) {
+        const target = $(targetId || 'comparePlayerCards');
+        target.innerHTML = players.map(function (player, index) {
             const color = getColor(index);
             const reason = player.injury && player.injury.reason ? '<span class="compare-player-reason">' + escapeHtml(player.injury.reason) + '</span>' : '';
             return '<article class="card compare-player-card" style="--player-color:' + escapeHtml(color) + '">' +
@@ -258,7 +259,7 @@
                 '</div><button type="button" class="compare-remove" data-remove-player="' + escapeHtml(player.id) + '" aria-label="' + escapeHtml(player.name) + ' aus Vergleich entfernen" title="Entfernen">×</button></article>';
         }).join('');
 
-        $('comparePlayerCards').querySelectorAll('[data-remove-player]').forEach(function (button) {
+        target.querySelectorAll('[data-remove-player]').forEach(function (button) {
             button.addEventListener('click', function () {
                 window.PlayerCompare.remove(button.dataset.removePlayer);
             });
@@ -470,9 +471,23 @@
         $('compareEmpty').hidden = false;
         $('compareContent').hidden = true;
         $('compareSelectionCount').textContent = ids.length + ' von 4 Spielern ausgewählt';
-        $('compareEmptyText').textContent = ids.length === 0
-            ? 'Wähle mindestens zwei Spieler aus, um ihre Leistungen gegenüberzustellen.'
-            : 'Du hast bisher einen Spieler ausgewählt. Füge mindestens einen weiteren Spieler hinzu.';
+
+        const singlePlayer = $('compareSinglePlayer');
+        singlePlayer.hidden = true;
+        $('compareSinglePlayerCard').innerHTML = '';
+
+        if (ids.length === 1) {
+            const player = buildPlayer(ids[0]);
+            $('compareEmptyText').textContent = player
+                ? 'Dieser Spieler ist bereits ausgewählt. Füge einen weiteren Spieler hinzu, um den Vergleich zu starten.'
+                : 'Du hast einen Spieler ausgewählt. Seine Spielerdaten sind aktuell nicht verfügbar.';
+            if (player) {
+                singlePlayer.hidden = false;
+                renderPlayerCards([player], 'compareSinglePlayerCard');
+            }
+        } else {
+            $('compareEmptyText').textContent = 'Wähle mindestens zwei Spieler aus, um ihre Leistungen gegenüberzustellen.';
+        }
     }
 
     function renderUnavailable(ids) {
