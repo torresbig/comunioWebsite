@@ -144,7 +144,7 @@
             appearances: appearances,
             pointsPerGame: pointsPerGame,
             form: form,
-            rating: numberValue(stats.notenDurchschnitt),
+            rating: numberValue(data.attribute && data.attribute.ligainsiderRanking && data.attribute.ligainsiderRanking.durchschnittsnote),
             marketValue: numberValue(data.wert),
             realValue: numberValue(data.realWert),
             pointEntries: points
