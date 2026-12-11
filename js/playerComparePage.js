@@ -317,7 +317,10 @@
             { label: 'Aktuelle Form · Ø letzte 5 Einsätze', key: 'form', format: function (v) { return formatNumber(v, 2); }, better: true },
             { label: 'Ø-Note · LigaInsider', key: 'rating', format: function (v) { return formatNumber(v, 2); }, better: false },
             { label: 'Comunio-Marktwert', key: 'marketValue', format: formatMoney, better: null },
-            { label: 'Realer Marktwert', key: 'realValue', format: formatMoney, better: null }
+            { label: 'Realer Marktwert', key: 'realValue', format: formatMoney, better: null },
+            { label: 'Position', key: 'position', format: function (v) { return v || '–'; }, better: null },
+            { label: 'Verein', key: 'clubName', format: function (v) { return v || '–'; }, better: null },
+            { label: 'Status', key: 'statusLabel', format: function (v) { return v || 'Unbekannt'; }, better: null }
         ];
 
         const desktopRows = metrics.map(function (metric) {
