@@ -104,7 +104,20 @@ function initHamburgerMenu() {
     const menuConfig = (typeof HAMBURGER_MENU_CONFIG !== 'undefined')
       ? HAMBURGER_MENU_CONFIG
       : (window.HAMBURGER_MENU_CONFIG || {});
-    const menuItems = menuConfig.items || [];
+    // Community-Menüpunkte nur dann erzeugen, wenn eine gültige Community-ID vorliegt.
+    // So erscheinen sie im öffentlichen Modus zu keinem Zeitpunkt kurz im Dropdown.
+    const communityOnlyPages = new Set([
+      'useruebersicht.html',
+      'transfers.html',
+      'transfermarktComunio.html'
+    ]);
+    const isCommunityMode = Boolean(
+      window.IS_COMMUNITY_MODE ||
+      (window.CommunityContext && window.CommunityContext.enabled)
+    );
+    const menuItems = (menuConfig.items || []).filter(function (item) {
+      return isCommunityMode || !communityOnlyPages.has(item.activePage);
+    });
     const tarnItemConfig = menuConfig.tarnItem || {};
 
     let menuHTML = '';
