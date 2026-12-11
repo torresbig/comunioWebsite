@@ -36,4 +36,30 @@
             </div>
         </nav><div class="side__foot"><div class="side__theme"><span>Dark mode</span><button type="button" class="side__switch" role="switch" aria-checked="false" aria-label="Dark mode"><i></i></button></div><a class="side-project-link" href="projektinfo.html" aria-current="page">Über dieses Projekt</a></div></aside><div class="sidebar-backdrop"></div><div class="main"><header class="top"><div class="top__in"><button class="btn btn--ghost" id="mobileMenuBtn" aria-label="Menü öffnen" aria-expanded="false" aria-controls="sidebar">☰</button><div class="top__hello"><span class="eyebrow">HINTER DEN KULISSEN</span><h1 class="fs-2xl fw-bold">Über dieses Projekt</h1></div></div></header><main class="content"><section class="card project-info-card"><div class="eyebrow">COMUNIO ULTRA</div><h2 class="fs-3xl fw-bold">Ein privates Fußballprojekt – aus Spaß an der Sache.</h2><p>Comunio Ultra ist ein privat entwickeltes Hobbyprojekt. Es wurde aus persönlichem Interesse an Fußball, Daten und Programmierung erstellt und dient ausschließlich privaten, nicht-kommerziellen Zwecken.</p><p>Die Seite ist kein offizielles Angebot von Comunio, der Deutschen Fußball Liga (DFL), der Bundesliga oder einem der dargestellten Vereine. Es besteht keine geschäftliche Verbindung, Partnerschaft oder sonstige offizielle Zusammenarbeit mit diesen Organisationen.</p><p>Genannte Namen, Vereinskennzeichen und sonstige Marken gehören den jeweiligen Rechteinhabern. Sie werden hier ausschließlich zur sachlichen Zuordnung und Darstellung im Fußballkontext verwendet.</p><p>Die angezeigten Daten stammen aus unterschiedlichen öffentlich zugänglichen Quellen und werden automatisiert verarbeitet. Trotz sorgfältiger Aufbereitung kann keine Gewähr für Vollständigkeit, Richtigkeit oder Aktualität übernommen werden.</p><p>Dieses Projekt verfolgt keine Gewinnerzielungsabsicht und erhebt keinen Anspruch auf einen offiziellen oder kommerziellen Charakter.</p><a class="btn btn--ghost" href="index.html">← Zurück zur Übersicht</a></section></main></div>    <script src="js/config.js?v=20261130"></script>
         <script src="js/communityContext.js?v=20261204-linkctx"></script>
-    <script src="js/theme-manager.js"></script><script src="js/hamburgerMenu.js?v=20261205"></script><script src="js/app.js?v=20261136"></script></body></html>
+    <script src="js/theme-manager.js"></script><script src="js/hamburgerMenu.js?v=20261205"></script><script src="js/app.js?v=20261136"></script><script>
+        // Mobile-Sidebar auch auf der eigenständigen Projektinfo-Seite bedienen.
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuButton = document.getElementById('mobileMenuBtn');
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.querySelector('.sidebar-backdrop');
+            if (!menuButton || !sidebar || !backdrop) return;
+            const closeMenu = () => {
+                sidebar.classList.remove('open');
+                backdrop.classList.remove('visible');
+                menuButton.setAttribute('aria-expanded', 'false');
+            };
+            menuButton.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                const opening = !sidebar.classList.contains('open');
+                sidebar.classList.toggle('open', opening);
+                backdrop.classList.toggle('visible', opening);
+                menuButton.setAttribute('aria-expanded', String(opening));
+            });
+            backdrop.addEventListener('click', closeMenu);
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeMenu();
+            });
+            sidebar.querySelectorAll('.snav__item, .side-project-link').forEach(link => link.addEventListener('click', closeMenu));
+        });
+    </script></body></html>
