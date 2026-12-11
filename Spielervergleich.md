@@ -1,8 +1,8 @@
 # Konzept: Spielervergleich
 
-> **Status:** Planung – nicht implementiert  
+> **Status:** Erste Umsetzung auf `feature/spielervergleich` vorhanden – Browserprüfung durch den Nutzer steht noch aus  
 > **Ziel:** Mehrere Comunio-Spieler auf einer eigenen Vergleichsansicht gegenüberstellen.  
-> **Geltungsbereich:** Ausschließlich dieses Konzept. Die Erstellung dieser Datei verändert keine Website-Funktion.
+> **Geltungsbereich:** Dieses Dokument beschreibt Zielbild und Umsetzung. Die Implementierung liegt ausschließlich auf `feature/spielervergleich`; `main` bleibt unverändert.
 
 ## 1. Ziel und Leitplanken
 
@@ -328,12 +328,51 @@ Die Funktion gilt erst dann als fertig, wenn:
 
 ---
 
-## 14. Bewusst nicht Bestandteil dieser Planung
+## 14. Bewusst nicht Bestandteil der ersten Umsetzungsstufe
 
 - Keine automatische Kauf-/Verkaufsempfehlung.
 - Keine Prognose zukünftiger Punkte ohne belastbare Prognosedaten.
 - Keine Änderung an der Java-Datenverarbeitung, solange die benötigten Werte bereits in den vorhandenen JSON-Dateien verfügbar sind.
 - Keine Übernahme des fremden Designs aus den Referenzbildern.
-- Keine Umsetzung im Rahmen dieser Dokumentation.
+- Keine automatische Kauf-/Verkaufsempfehlung.
+- Keine Prognose zukünftiger Punkte ohne belastbare Prognosedaten.
+- Keine zusätzliche Backend- oder Java-Datenverarbeitung.
+- Keine Übernahme des fremden Designs aus den Referenzbildern.
 
-**Wichtig:** Dieses Dokument beschreibt die gewünschte Funktion und die spätere Umsetzung. Es wurden dafür keine Website-Dateien oder bestehenden Funktionen geändert.
+## 15. Umsetzungsstand auf `feature/spielervergleich`
+
+Die erste funktionsfähige Ausbaustufe wurde auf dem separaten Entwicklungs-Branch angelegt. Sie ist nicht nach `main` übernommen.
+
+### Bereits umgesetzt
+- Neuer Einstiegspunkt mit Vergleichssymbol neben der globalen Suche auf den Seiten mit globalem Header.
+- Vergleichssymbol bleibt auf Mobilgeräten sichtbar; die bestehende mobile Header-Struktur wird nicht durch eine zusätzliche Vorschau-Seite ersetzt.
+- Zentrale Spielerauswahl mit maximal vier Spieler-IDs und Speicherung ausschließlich lokal im Browser (`localStorage`).
+- Spieler lassen sich direkt aus der bestehenden globalen Suche hinzufügen und wieder entfernen. Der normale Klick auf einen Suchtreffer öffnet weiterhin das Spielerprofil.
+- Neue Seite `spielervergleich.html` mit Cirrel-Glassmorphism, Theme-Variablen und responsivem Layout.
+- Leistungsprofil als Radar-Diagramm mit Punkte pro Einsatz, Ø-Punkte der letzten fünf Einsätze, Saisonpunkte, Einsätze und LigaInsider-Durchschnittsnote.
+- Radarwerte werden für die Darstellung innerhalb der aktuellen Auswahl auf 0–100 normalisiert. Die Originalwerte bleiben in Tooltips und Tabelle sichtbar. Bei der Durchschnittsnote gilt die niedrigere Note als besser.
+- Kennzahlenvergleich mit Saisonpunkten, Punkte pro Einsatz, Einsätzen, Form, Durchschnittsnote, Comunio-Marktwert, realem Marktwert, Position, Verein und Status.
+- Spieltagsvergleich der letzten zehn verfügbaren Spieltage. Fehlende Einträge werden als „–“ und nicht als 0 dargestellt.
+- Zentrale Statuslogik aus `js/utils.js` wird wiederverwendet.
+
+### Noch nicht Teil dieser ersten Ausbaustufe
+- Historischer Marktwertverlauf bzw. Marktwertveränderung im Vergleich.
+- Erweiterte Form-/Konstanz-Berechnung über die dargestellten Kennzahlen hinaus.
+- Eine automatische Kauf-, Verkaufs- oder Aufstellungsempfehlung.
+
+### Geänderte bzw. neue Dateien
+- Neu: `spielervergleich.html`
+- Neu: `js/playerCompareStore.js`
+- Neu: `js/playerComparePage.js`
+- Geändert: `js/globalSearch.js`
+- Geändert: `cirrel-full.css`
+- Geändert: die HTML-Seiten mit globaler Suche für den Header-Einstieg und die Script-/CSS-Cache-Versionen.
+
+### Lokale Prüfung
+1. Branch `feature/spielervergleich` in VS Code auschecken.
+2. Projekt mit einem lokalen Webserver (z. B. VS Code Live Server) starten; nicht direkt per `file://` öffnen, da die JSON-Daten per `fetch` geladen werden.
+3. `spielervergleich.html` öffnen und mindestens zwei Spieler über „Spieler hinzufügen“ auswählen.
+4. Desktop und Mobile sowie Dark und Light Mode prüfen.
+5. Auswahl entfernen, leeren, vier Spieler auswählen und die Navigation zwischen Seiten testen.
+
+**Prüfstatus:** Die JavaScript-Dateien wurden auf Syntaxfehler geprüft. Eine visuelle Browser-/Playwright-Prüfung wurde hier noch nicht ausgeführt. Vor einem Merge nach `main` ist die lokale Browserprüfung erforderlich.
