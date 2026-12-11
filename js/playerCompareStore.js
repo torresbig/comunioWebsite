@@ -76,10 +76,13 @@
     function compareUrl() {
         const target = new URL('spielervergleich.html', window.location.href);
         const params = new URLSearchParams(window.location.search);
-        ['communityId', 'access'].forEach(function (key) {
-            const value = params.get(key);
-            if (value) target.searchParams.set(key, value);
-        });
+        const communityId = window.COMMUNITY_ID || params.get('communityId');
+        if (communityId && /^\d+$/.test(String(communityId))) {
+            target.searchParams.set('communityId', String(communityId));
+        }
+        if (params.get('access') === (window.ACCESS_KEY || 'torresbig')) {
+            target.searchParams.set('access', window.ACCESS_KEY || 'torresbig');
+        }
         return target.href;
     }
 
@@ -105,10 +108,18 @@
         });
         window.addEventListener('storage', function (event) {
             if (event.key === STORAGE_KEY) {
-                read();
+                if (event.newValue === null) {
+                    memoryIds = [];
+                } else {
+                    try {
+                        memoryIds = normalizeIds(JSON.parse(event.newValue));
+                    } catch (error) {
+                        memoryIds = [];
+                    }
+                }
                 updateHeader();
                 window.dispatchEvent(new CustomEvent('playercomparechange', {
-                    detail: { ids: read(), count: read().length }
+                    detail: { ids: memoryIds.slice(), count: memoryIds.length }
                 }));
             }
         });
