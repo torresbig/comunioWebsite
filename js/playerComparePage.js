@@ -221,7 +221,7 @@
             const reason = player.injury && player.injury.reason ? '<span class="compare-player-reason">' + escapeHtml(player.injury.reason) + '</span>' : '';
             return '<article class="card compare-player-card" style="--player-color:' + escapeHtml(color) + '">' +
                 '<div class="compare-player-accent"></div>' +
-                '<img class="compare-club-logo" src="' + escapeHtml(player.logo) + '" alt="" onerror="this.onerror=null;this.src=\\'logos/unbestimmt.png\\'">' +
+                '<img class="compare-club-logo" src="' + escapeHtml(player.logo) + '" alt="" onerror="this.onerror=null;this.src=&quot;logos/unbestimmt.png&quot;">' +
                 '<div class="compare-player-info"><strong>' + escapeHtml(player.name) + '</strong>' +
                 '<span class="compare-player-meta">' + escapeHtml(player.clubName) + ' · ' + escapeHtml(player.position) + '</span>' +
                 '<span class="compare-player-status compare-player-status--' + player.statusTone + '"><i></i>' + escapeHtml(player.statusLabel) + '</span>' + reason +
