@@ -80,9 +80,62 @@
             return;
         }
         model = { id, player, sources };
+        setupPlayerCompareAction(id, player);
         $('playerLoading').hidden = true;
         $('playerContent').hidden = false;
         render();
+    }
+
+    /**
+     * Fügt das aktuell geöffnete Spielerprofil zum Spielervergleich hinzu.
+     * Bei einer bestehenden Auswahl kann der Nutzer ergänzen oder neu starten.
+     */
+    function setupPlayerCompareAction(id, player) {
+        const button = $('playerAddToCompare');
+        if (!button || !window.PlayerCompare) return;
+
+        button.hidden = false;
+        button.disabled = false;
+        const selectedIds = window.PlayerCompare.getIds();
+        const alreadySelected = selectedIds.includes(String(id));
+        button.querySelector('span').textContent = alreadySelected
+            ? 'Im Spielervergleich öffnen'
+            : 'Diesen Spieler vergleichen';
+        button.title = 'Spieler ' + (player.name || id) + ' zum Spielervergleich hinzufügen';
+
+        button.onclick = function () {
+            const currentIds = window.PlayerCompare.getIds();
+            if (currentIds.includes(String(id))) {
+                window.location.assign(window.PlayerCompare.compareUrl());
+                return;
+            }
+
+            if (currentIds.length > 0) {
+                const addToCurrent = window.confirm(
+                    'Im Spielervergleich sind bereits ' + currentIds.length + ' Spieler ausgewählt.\\n\\n' +
+                    'OK: ' + (player.name || 'Diesen Spieler') + ' zum bestehenden Vergleich hinzufügen.\\n' +
+                    'Abbrechen: Einen neuen Vergleich nur mit diesem Spieler starten.'
+                );
+                if (addToCurrent) {
+                    const result = window.PlayerCompare.add(id);
+                    if (!result.success) {
+                        window.alert('Der Vergleich enthält bereits die maximal ' + window.PlayerCompare.maxPlayers + ' Spieler. Bitte entferne zuerst einen Spieler oder starte einen neuen Vergleich.');
+                        return;
+                    }
+                } else {
+                    window.PlayerCompare.clear();
+                    window.PlayerCompare.add(id);
+                }
+            } else {
+                const result = window.PlayerCompare.add(id);
+                if (!result.success) {
+                    window.alert('Der Spieler konnte nicht hinzugefügt werden.');
+                    return;
+                }
+            }
+
+            window.location.assign(window.PlayerCompare.compareUrl());
+        };
     }
 
     function showError(message) {
