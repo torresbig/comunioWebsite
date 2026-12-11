@@ -178,17 +178,42 @@
         ];
     }
 
+    /**
+     * Einheitliche Referenzskala statt einer dynamischen Skalierung anhand
+     * der gerade ausgewählten Spieler. Dadurch bleiben Radarwerte über
+     * verschiedene Vergleiche hinweg interpretierbar.
+     */
     function normalizedValues(players, metric) {
         const values = players.map(function (player) { return player[metric.key]; });
-        const valid = values.filter(function (value) { return value !== null && value !== undefined; });
-        if (!valid.length) return values.map(function () { return null; });
-        const min = Math.min.apply(null, valid);
-        const max = Math.max.apply(null, valid);
         return values.map(function (value) {
-            if (value === null || value === undefined) return null;
-            if (max === min) return 100;
-            const ratio = (value - min) / (max - min);
-            return Math.round((metric.higherBetter ? ratio : 1 - ratio) * 100);
+            if (value === null || value === undefined || !Number.isFinite(Number(value))) return null;
+            const numeric = Number(value);
+            let score;
+
+            switch (metric.key) {
+                case 'pointsPerGame':
+                case 'form':
+                    // 10 Punkte pro Einsatz bzw. Formwert entsprechen dem Skalenmaximum.
+                    score = numeric / 10 * 100;
+                    break;
+                case 'totalPoints':
+                    // Referenz: 300 Saisonpunkte.
+                    score = numeric / 300 * 100;
+                    break;
+                case 'appearances':
+                    // Referenz: 34 mögliche Ligaspiele.
+                    score = numeric / 34 * 100;
+                    break;
+                case 'rating':
+                    // LigaInsider-Noten: 1,0 ist besser als 6,0.
+                    score = (6 - numeric) / 5 * 100;
+                    break;
+                default:
+                    return null;
+            }
+
+            // Werte außerhalb des Referenzbereichs bleiben sichtbar am Rand.
+            return Math.round(Math.max(0, Math.min(100, score)));
         });
     }
 
@@ -271,7 +296,7 @@
         const hasData = datasets.some(function (dataset) { return dataset.data.some(function (value) { return value !== null; }); });
         canvas.parentElement.hidden = !hasData;
         status.textContent = hasData
-            ? 'Relative Skala von 0 bis 100 innerhalb der ausgewählten Spieler. Originalwerte stehen im Tooltip und in der Tabelle.'
+            ? 'Feste Referenzskala: Ø/Form 0–10 Punkte, Saison 0–300 Punkte, Einsätze 0–34, Note 1,0–6,0 (besser = weiter außen). Originalwerte stehen im Tooltip und in der Tabelle.'
             : 'Für diese Auswahl liegen nicht genügend gemeinsame Leistungsdaten vor.';
         if (!hasData) return;
 
