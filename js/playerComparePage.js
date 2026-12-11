@@ -500,14 +500,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        $('compareAddPlayer').addEventListener('click', function () {
+        const openPlayerSearch = function () {
             if (window.GlobalSearch && typeof window.GlobalSearch.open === 'function') {
                 window.GlobalSearch.open();
             } else {
                 const searchButton = $('globalSearchTrigger');
                 if (searchButton) searchButton.click();
             }
-        });
+        };
+        $('compareAddPlayer').addEventListener('click', openPlayerSearch);
+        $('compareAddPlayerEmpty').addEventListener('click', openPlayerSearch);
         $('compareClear').addEventListener('click', function () {
             if (window.PlayerCompare.getIds().length && window.confirm('Möchtest du die gesamte Vergleichsauswahl wirklich leeren?')) {
                 window.PlayerCompare.clear();
