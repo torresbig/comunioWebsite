@@ -66,6 +66,9 @@
     }
 
     function getStatus(id, injuries, notInLiga) {
+        // Die zentrale Statuslogik aus utils.js hat Vorrang, damit die
+        // Vergleichsansicht dieselben Regeln wie Spielerdatenbank und Profil nutzt.
+        if (typeof window.getPlayerStatus === 'function') return window.getPlayerStatus(id);
         const outside = notInLiga && notInLiga.db && notInLiga.db[playerId(id)];
         if (outside) return 'NICHT_IN_LIGA';
         const entry = injuries && injuries.injuriedAndBannedPlayer
@@ -488,6 +491,14 @@
                 notInLiga: results[3].status === 'fulfilled' ? results[3].value : null,
                 clubs: results[4].status === 'fulfilled' && Array.isArray(results[4].value) ? results[4].value : []
             };
+            // Bestehende zentrale Status-Maps initialisieren, statt Statusregeln
+            // in der Vergleichsansicht ein zweites Mal zu implementieren.
+            if (typeof buildInjuriesMap === 'function') {
+                window.injuriesMap = buildInjuriesMap(sourceData.injuries);
+            }
+            if (typeof buildNotInLigaMap === 'function') {
+                window.notInLigaMap = buildNotInLigaMap(sourceData.notInLiga);
+            }
             $('compareLoading').hidden = true;
             renderFromSelection();
             const failed = results.slice(1).filter(function (result) { return result.status === 'rejected'; }).length;
