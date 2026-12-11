@@ -369,8 +369,10 @@
             ? 'Die Spieltagsdaten konnten nicht geladen werden.'
             : !keys.length || !hasAnyPoints
                 ? 'Für die ausgewählten Spieler liegen keine Spieltagspunkte vor.'
-                : 'Die letzten ' + keys.length + ' verfügbaren Spieltage. Fehlende Einträge werden als „–“ angezeigt.';
-        $('compareMatchdayChart').parentElement.hidden = !keys.length || !hasAnyPoints;
+                : typeof Chart === 'undefined'
+                    ? 'Diagrammbibliothek nicht verfügbar; die Spieltagswerte stehen in der Tabelle.'
+                    : 'Die letzten ' + keys.length + ' verfügbaren Spieltage. Fehlende Einträge werden als „–“ angezeigt.';
+        $('compareMatchdayChart').parentElement.hidden = !keys.length || !hasAnyPoints || typeof Chart === 'undefined';
 
         const rows = keys.slice().reverse().map(function (key) {
             return '<tr><th scope="row">' + key + '. Spieltag</th>' + players.map(function (player) {
@@ -474,7 +476,6 @@
             const results = await Promise.allSettled([
                 fetchJson(DATA_URLS.players, 'Spielerdatenbank'),
                 fetchJson(DATA_URLS.points, 'Points-DB'),
-                fetchJson(DATA_URLS.marktwerte, 'Marktwerte'),
                 fetchJson(DATA_URLS.injuries, 'Injuries-DB'),
                 fetchJson(DATA_URLS.notInLiga, 'NotInLiga-DB'),
                 fetchJson(DATA_URLS.clubs, 'Vereinsdatenbank')
@@ -483,10 +484,9 @@
             sourceData = {
                 players: Array.isArray(results[0].value.playerDB) ? results[0].value.playerDB : [],
                 points: results[1].status === 'fulfilled' ? results[1].value : null,
-                marktwerte: results[2].status === 'fulfilled' ? results[2].value : [],
-                injuries: results[3].status === 'fulfilled' ? results[3].value : null,
-                notInLiga: results[4].status === 'fulfilled' ? results[4].value : null,
-                clubs: results[5].status === 'fulfilled' && Array.isArray(results[5].value) ? results[5].value : []
+                injuries: results[2].status === 'fulfilled' ? results[2].value : null,
+                notInLiga: results[3].status === 'fulfilled' ? results[3].value : null,
+                clubs: results[4].status === 'fulfilled' && Array.isArray(results[4].value) ? results[4].value : []
             };
             $('compareLoading').hidden = true;
             renderFromSelection();
