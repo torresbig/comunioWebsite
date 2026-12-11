@@ -448,6 +448,15 @@ async function initNewsPage() {
     try {
         const response = await fetch(DATA_URLS.news);
         const newsData = await response.json();
+
+        // Zeigt den Zeitstempel aus News.json an, nicht das aktuelle Browserdatum.
+        const lastUpdateElement = document.getElementById('newsLastUpdate');
+        if (lastUpdateElement) {
+            const lastUpdate = String(newsData.lastUpdate || '').trim();
+            lastUpdateElement.textContent = lastUpdate
+                ? 'Letzte Datenaktualisierung: ' + lastUpdate
+                : 'Letzte Datenaktualisierung: unbekannt';
+        }
         allNewsDays = (newsData.newsDB || []).map(day => ({ ...day, news: (day.news || []).filter(item => IS_COMMUNITY_MODE || !['TRANSFER', 'TRANSFER_STORNO', 'OWNERCHANGE', 'USERPOINTS'].includes(item.art)) })).filter(day => day.news.length).sort((a, b) => {
             // DD.MM.YYYY -> YYYYMMDD für Vergleich
             const parse = d => {
