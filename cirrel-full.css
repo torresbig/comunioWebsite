@@ -11273,3 +11273,20 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     margin: 0 0 var(--space-4);
   }
 }
+
+
+/* Einzelne Auswahl: Spielerkachel sichtbar halten, Kennzahlen aber noch ausblenden. */
+.compare-single-player {
+  width: 100%;
+  max-width: 520px;
+  margin-top: var(--space-2);
+}
+.compare-single-player[hidden] { display: none !important; }
+.compare-single-player .compare-player-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.compare-single-player .compare-player-card {
+  width: 100%;
+  text-align: left;
+}
