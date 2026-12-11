@@ -288,7 +288,7 @@
         toRender.forEach(p => {
             const row = document.createElement('div');
             row.className = 'gs-row';
-            row.setAttribute('role', 'option');
+            row.setAttribute('role', 'group');
             row.setAttribute('data-player-id', p.id);
             row.tabIndex = 0;
 
@@ -303,6 +303,10 @@
             const ownerHtml = window.IS_COMMUNITY_MODE
                 ? `<span class="gs-owner">Besitzer: ${escapeHtml(p.owner || 'Computer')}</span>`
                 : '';
+            const compareIds = window.PlayerCompare ? window.PlayerCompare.getIds() : [];
+            const isCompared = compareIds.includes(String(p.id));
+            const compareLimitReached = compareIds.length >= (window.PlayerCompare ? window.PlayerCompare.maxPlayers : 4);
+            const compareAction = `<button type="button" class="gs-compare-toggle${isCompared ? ' is-selected' : ''}" data-player-id="${escapeHtml(p.id)}" aria-pressed="${isCompared}" aria-label="${isCompared ? 'Aus Vergleich entfernen' : 'Zum Vergleich hinzufügen'}: ${escapeHtml(p.name)}" title="${isCompared ? 'Aus Vergleich entfernen' : compareLimitReached ? 'Maximal vier Spieler vergleichbar' : 'Zum Vergleich hinzufügen'}" ${compareLimitReached && !isCompared ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${isCompared ? '<path d="m5 12 4 4L19 6"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg></button>`;
 
             row.innerHTML = `
                 <img class="gs-logo" src="${escapeHtml(p.logo)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%232a2a2a%22/%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2214%22 fill=%22%23444%22/%3E%3C/svg%3E'">
@@ -318,10 +322,31 @@
                         <span class="gs-trend ${trendCls}" aria-label="Marktwert-Trend">${trendChar}</span>
                     </div>
                 </div>
+                ${compareAction}
             `;
 
-            row.addEventListener('click', () => openPlayer(p.id));
-            row.addEventListener('keydown', e => { if (e.key === 'Enter') openPlayer(p.id); });
+            row.addEventListener('click', (event) => {
+                if (event.target.closest('.gs-compare-toggle')) return;
+                openPlayer(p.id);
+            });
+            row.addEventListener('keydown', e => {
+                if (e.target.closest('.gs-compare-toggle')) return;
+                if (e.key === 'Enter') openPlayer(p.id);
+            });
+            const compareButton = row.querySelector('.gs-compare-toggle');
+            if (compareButton) {
+                compareButton.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (!window.PlayerCompare) return;
+                    const result = window.PlayerCompare.toggle(p.id);
+                    if (!result.success && result.reason === 'limit') {
+                        compareButton.title = 'Maximal vier Spieler vergleichbar';
+                        return;
+                    }
+                    updateCompareButtons();
+                });
+            }
             listEl.appendChild(row);
         });
 
@@ -332,6 +357,28 @@
         if (loadMoreBtn) {
             loadMoreBtn.style.display = displayedCount < totalCount ? 'inline-flex' : 'none';
         }
+    }
+
+
+    /**
+     * Aktualisiert ausschließlich die Vergleichsaktionen der bereits gerenderten Treffer.
+     * Die Suchanfrage und der aktuelle Pagination-Stand bleiben dadurch unverändert.
+     */
+    function updateCompareButtons() {
+        if (!window.PlayerCompare || !listEl) return;
+        const ids = window.PlayerCompare.getIds();
+        listEl.querySelectorAll('.gs-compare-toggle').forEach(button => {
+            const selected = ids.includes(String(button.dataset.playerId));
+            const limitReached = ids.length >= window.PlayerCompare.maxPlayers;
+            button.classList.toggle('is-selected', selected);
+            button.disabled = limitReached && !selected;
+            button.setAttribute('aria-pressed', String(selected));
+            button.setAttribute('aria-label', selected ? 'Aus Vergleich entfernen' : 'Zum Vergleich hinzufügen');
+            button.title = selected ? 'Aus Vergleich entfernen' : limitReached ? 'Maximal vier Spieler vergleichbar' : 'Zum Vergleich hinzufügen';
+            button.innerHTML = selected
+                ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
+                : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
+        });
     }
 
     function openPlayer(id) {
@@ -390,6 +437,7 @@
         }
 
         loadPlayers();
+        window.addEventListener('playercomparechange', updateCompareButtons);
 
         triggerBtn.addEventListener('click', (e) => {
             e.stopPropagation();
