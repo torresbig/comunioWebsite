@@ -11254,3 +11254,22 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   .compare-radar-wrap { height: 290px; }
   .compare-mobile-values { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Spielerprofil: aktuellen Spieler direkt in den Mehrspielervergleich übernehmen. */
+.player-add-compare {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.player-add-compare svg { width: 18px; height: 18px; }
+.player-add-compare[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .player-add-compare {
+    width: 100%;
+    margin: 0 0 var(--space-4);
+  }
+}
