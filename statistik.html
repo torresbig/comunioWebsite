@@ -107,6 +107,38 @@
                             <div class="db-goal__list" id="topPerformers"></div>
                         </section>
                     </div>
+                    <section class="card missed-points-statistics" id="missedPointsSection" aria-labelledby="missedPointsHeading" hidden>
+                        <div class="chead"><div class="chead__text"><h2 id="missedPointsHeading">Liegen gelassene Punkte</h2><p>Communityvergleich · sichere Punkte aus nicht aufgestellten Spielern</p></div></div>
+                        <div class="missed-points-kpis">
+                            <div class="missed-points-kpi"><span>Sichere Punkte gesamt</span><strong id="missedPointsSecureTotal">—</strong></div>
+                            <div class="missed-points-kpi missed-points-kpi--uncertain"><span>Unsichere Punkte*</span><strong id="missedPointsUncertainTotal">—</strong></div>
+                            <div class="missed-points-kpi"><span>Manager mit Punkten</span><strong id="missedPointsManagerCount">—</strong></div>
+                        </div>
+                        <p class="muted missed-points-intro">Wähle einen Manager aus der Rangliste, um seinen Verlauf und die betroffenen Spieler je Spieltag zu sehen. Unsichere Punkte fließen nicht in die Rangliste ein.</p>
+                        <div class="missed-points-layout">
+                            <section class="missed-points-ranking-panel" aria-labelledby="missedPointsRankingHeading">
+                                <h3 id="missedPointsRankingHeading">Manager-Rangliste</h3>
+                                <div id="missedPointsRanking" class="missed-points-ranking" aria-live="polite"></div>
+                                <button type="button" class="btn btn--ghost btn--sm" id="missedPointsExpand" hidden>Alle Manager anzeigen</button>
+                            </section>
+                            <section class="missed-points-detail" id="missedPointsDetail" aria-labelledby="missedPointsSelectedName" hidden>
+                                <div class="missed-points-detail-head"><div><h3 id="missedPointsSelectedName">Manager</h3><p class="muted" id="missedPointsSelectedMeta"></p></div></div>
+                                <div class="missed-points-detail-chart"><canvas id="missedPointsChart" role="img" aria-label="Liegen gelassene Punkte je Spieltag"></canvas></div>
+                                <p id="missedPointsChartStatus" class="muted" role="status" hidden></p>
+                                <div class="table-wrap missed-points-table-wrap" tabindex="0" role="region" aria-label="Liegen gelassene Punkte nach Spieltag und Spieler">
+                                    <table class="table"><thead><tr><th>Spieltag</th><th>Spieler</th><th class="text-right">Punkte</th></tr></thead><tbody id="missedPointsDetailRows"></tbody></table>
+                                </div>
+                                <section id="missedPointsUncertainDetails" class="missed-points-uncertain-details" hidden>
+                                    <h4>Nicht sicher zugeordnete Punkte*</h4>
+                                    <div class="table-wrap missed-points-table-wrap" tabindex="0" role="region" aria-label="Unsichere Punkte nach Spieltag und Spieler">
+                                        <table class="table"><thead><tr><th>Spieltag</th><th>Spieler</th><th class="text-right">Punkte</th></tr></thead><tbody id="missedPointsUncertainRows"></tbody></table>
+                                    </div>
+                                    <p class="missed-points-warning"><strong>*</strong> Kaderzugehörigkeit zum ersten Anpfiff nicht sicher feststellbar. Diese Punkte sind nicht in der sicheren Summe enthalten.</p>
+                                </section>
+                                <p id="missedPointsIncompleteNote" class="missed-points-warning" hidden></p>
+                            </section>
+                        </div>
+                    </section>
                     <section class="card" aria-labelledby="teamHistoryHeading">
                         <div class="chead"><div class="chead__text"><h2 id="teamHistoryHeading">Historischer Teamwert</h2></div></div>
                         <p class="muted">Nicht verfügbar: Historische Kader und ihre vollständigen Besitzerwechsel sind nicht verlässlich belegt. Der heutige Kader ist kein historischer Teamwert.</p>
@@ -159,7 +191,7 @@
     <script src="js/globalSearch.js?v=20261211-spielervergleich-2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
     <script src="playerOverlay.js?v=20261205-mobile-nav"></script>
-    <script src="js/statistics.js?v=20261204-linkctx"></script>
+    <script src="js/statistics.js?v=20261218-liegen-gelassene-punkte"></script>
     <script src="js/clubNavigation.js?v=20261205"></script>
 </body>
 </html>
