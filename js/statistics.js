@@ -324,17 +324,24 @@
 
     const deals = [];
     byPlayer.forEach((items, playerId) => {
-      // Fehlt bei einem Transfer das Datum, lässt sich der direkte Nachfolger
-      // nicht sicher bestimmen. Für diesen Spieler wird nichts geschätzt.
+      // Fehlt ein Datum, lässt sich der direkte Nachfolger nicht sicher bestimmen.
       if (incompletePlayers.has(playerId)) return;
+      let ambiguousOrder = false;
+      for (let index = 0; index < items.length; index++) {
+        for (let next = index + 1; next < items.length; next++) {
+          if (items[index].transfer.time !== items[next].transfer.time) break;
+          const firstId = Number(items[index].transfer.eventId);
+          const secondId = Number(items[next].transfer.eventId);
+          if (!Number.isFinite(firstId) || !Number.isFinite(secondId) || firstId === secondId) ambiguousOrder = true;
+        }
+      }
+      // Bei mehreren Transfers am selben Tag muss die News-ID die Reihenfolge
+      // eindeutig festlegen. Andernfalls wird kein Ergebnis geraten.
+      if (ambiguousOrder) return;
       items.sort((a, b) => {
         const dateDifference = a.transfer.time - b.transfer.time;
         if (dateDifference) return dateDifference;
-        const firstId = Number(a.transfer.eventId), secondId = Number(b.transfer.eventId);
-        // Bei gleichem Datum nur anhand numerischer News-IDs ordnen.
-        // Sind sie nicht vorhanden, bleibt die Quelle-Reihenfolge erhalten.
-        if (Number.isFinite(firstId) && Number.isFinite(secondId) && firstId !== secondId) return firstId - secondId;
-        return a.index - b.index;
+        return Number(a.transfer.eventId) - Number(b.transfer.eventId);
       });
       for (let index = 0; index < items.length - 1; index++) {
         const purchase = items[index].transfer;
