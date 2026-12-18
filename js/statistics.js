@@ -22,11 +22,13 @@
     players: { label: 'Spieler', valid: data => Array.isArray(data?.playerDB), required: true },
     news: { label: 'Transfers', valid: data => Array.isArray(data?.newsDB) },
     points: { label: 'Spieltagsdaten', valid: data => data?.pointsMap && typeof data.pointsMap === 'object' && !Array.isArray(data.pointsMap) },
+    lineups: { label: 'Aufstellungen', valid: data => data && typeof data === 'object' && !Array.isArray(data) },
+    matchdayInfo: { label: 'Spieltagstermine', valid: data => data && typeof data === 'object' && !Array.isArray(data) },
     injuries: { label: 'Spielerstatus', valid: data => data?.injuriedAndBannedPlayer && typeof data.injuriedAndBannedPlayer === 'object' },
     clubs: { label: 'Vereine', valid: Array.isArray },
     playerToUser: { label: 'Besitzer', valid: Array.isArray }
   };
-  let state, chart;
+  let state, chart, missedPointsChart;
 
   async function fetchSource(key, definition) {
     if (!DATA_URLS[key] || (!IS_COMMUNITY_MODE && key === 'news')) return definition.valid([]) ? [] : null;
@@ -83,7 +85,13 @@
     if (ownedOption) ownedOption.disabled = !owners;
     if (!owners) $('playerScope').value = 'all';
     document.querySelectorAll('.finance-hidden').forEach(element => element.classList.toggle('show', state.finance));
-    if (IS_COMMUNITY_MODE) renderUsers();
+    if (IS_COMMUNITY_MODE) {
+      renderUsers();
+      renderMissedPointsStatistics();
+    } else {
+      const missedSection = $('missedPointsSection');
+      if (missedSection) missedSection.hidden = true;
+    }
     renderPlayers();
     $('loadingState').hidden = true;
     $('mainArea').hidden = false;
@@ -331,6 +339,283 @@
     dealRanking('Beste Verkaufsdeals', 'seller', -1);
     dealRanking('Schlechteste Verkaufsdeals', 'seller', 1);
   }
+
+
+  /**
+   * Ermittelt liegen gelassene Punkte communityweit als Übergangslösung.
+   * Die Besitzhistorie wird aus dem aktuellen Besitzerstand und späteren Transfers
+   * rückwärts rekonstruiert. Die endgültige fachliche Berechnung soll aus Java kommen.
+   */
+  function renderMissedPointsStatistics() {
+    const section = $('missedPointsSection');
+    const ranking = $('missedPointsRanking');
+    const detail = $('missedPointsDetail');
+    if (!section || !ranking || !detail) return;
+    section.hidden = false;
+
+    const sources = state.sources;
+    if (!sources.lineups || !sources.matchdayInfo || !sources.points || !sources.playerToUser || !state.transfers) {
+      ranking.innerHTML = '<p class="muted">Die benötigten Aufstellungs-, Transfer- oder Spieltagsdaten sind nicht vollständig verfügbar. Die Auswertung kann deshalb nicht zuverlässig erstellt werden.</p>';
+      detail.hidden = true;
+      $('missedPointsSecureTotal').textContent = '—';
+      $('missedPointsUncertainTotal').textContent = '—';
+      $('missedPointsManagerCount').textContent = '—';
+      return;
+    }
+
+    const currentOwners = new Map();
+    sources.playerToUser.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      Object.entries(item).forEach(([playerId, ownerId]) => {
+        if (playerId && ownerId !== null && ownerId !== undefined) currentOwners.set(String(playerId), String(ownerId));
+      });
+    });
+
+    const dateKey = value => {
+      const raw = String(value || '').trim();
+      const german = raw.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+      if (german) return german[3] + '-' + german[2].padStart(2, '0') + '-' + german[1].padStart(2, '0');
+      return /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : '';
+    };
+    const transfersByPlayer = new Map();
+    let invalidTransfer = false;
+    state.transfers.forEach(transfer => {
+      const playerId = id(transfer.playerId);
+      const sellerId = id(transfer.sellerId);
+      const buyerId = id(transfer.buyerId);
+      const day = dateKey(transfer.date);
+      if (!playerId || !sellerId || !buyerId || !day) {
+        invalidTransfer = true;
+        return;
+      }
+      if (!transfersByPlayer.has(playerId)) transfersByPlayer.set(playerId, []);
+      transfersByPlayer.get(playerId).push({ playerId, sellerId, buyerId, day });
+    });
+    if (invalidTransfer) {
+      ranking.innerHTML = '<p class="muted">Mindestens ein Transfer besitzt keine eindeutige Spieler-, Käufer-, Verkäufer- oder Datumsangabe. Die Rangliste wird vorsichtshalber nicht berechnet.</p>';
+      detail.hidden = true;
+      $('missedPointsSecureTotal').textContent = '—';
+      $('missedPointsUncertainTotal').textContent = '—';
+      $('missedPointsManagerCount').textContent = '—';
+      return;
+    }
+
+    const results = new Map(state.managers.map(manager => [id(manager.user.id), {
+      manager, secureTotal: 0, uncertainTotal: 0, affectedMatchdays: 0,
+      secureEntries: [], uncertainEntries: [], incompleteMatchdays: []
+    }]));
+    const matchdays = Object.keys(sources.matchdayInfo).filter(key => /^\d+$/.test(key)).map(Number).sort((a,b) => a-b);
+
+    matchdays.forEach(matchday => {
+      const info = sources.matchdayInfo[String(matchday)];
+      const kickoff = info && info.earliestKickoff;
+      const kickoffDay = dateKey(kickoff);
+      if (!kickoffDay || info.isStarted === false) return;
+
+      // Besitzstand am Spieltagsbeginn: spätere Transfers rückwärts auflösen.
+      const ownersAtKickoff = new Map(currentOwners);
+      const ambiguousPlayers = new Set();
+      const sameDayByPlayer = new Map();
+      transfersByPlayer.forEach((entries, playerId) => {
+        const later = entries.filter(entry => entry.day > kickoffDay);
+        const sameDay = entries.filter(entry => entry.day === kickoffDay);
+        if (sameDay.length) sameDayByPlayer.set(playerId, sameDay);
+        const grouped = new Map();
+        later.forEach(entry => {
+          if (!grouped.has(entry.day)) grouped.set(entry.day, []);
+          grouped.get(entry.day).push(entry);
+        });
+        [...grouped.entries()].sort((a,b) => b[0].localeCompare(a[0])).forEach(([, daily]) => {
+          if (daily.length !== 1) {
+            ambiguousPlayers.add(playerId);
+            return;
+          }
+          const transfer = daily[0];
+          if (ownersAtKickoff.get(playerId) !== transfer.buyerId) {
+            ambiguousPlayers.add(playerId);
+            return;
+          }
+          ownersAtKickoff.set(playerId, transfer.sellerId);
+        });
+      });
+
+      const dayLineups = sources.lineups[String(matchday)] || {};
+      results.forEach((result, managerId) => {
+        const lineup = dayLineups[managerId];
+        if (!lineup) return;
+        const players = Array.isArray(lineup.players) ? lineup.players : [];
+        const starters = new Set(players
+          .filter(player => player && player.substitute !== true && player.id !== null && player.id !== undefined)
+          .map(player => id(player.id)));
+        if (starters.size !== 11) {
+          result.incompleteMatchdays.push(matchday);
+          return;
+        }
+
+        const records = [];
+        ownersAtKickoff.forEach((ownerId, playerId) => {
+          if (ownerId !== managerId || starters.has(playerId)) return;
+          const sameDay = sameDayByPlayer.get(playerId) || [];
+          // Verkauf am Kickoff-Tag bei Nicht-Startern zählt als vor Spieltagsbeginn erfolgt.
+          if (sameDay.some(transfer => transfer.sellerId === managerId)) return;
+
+          const pointsEntry = sources.points.pointsMap && sources.points.pointsMap[playerId]
+            ? sources.points.pointsMap[playerId][String(matchday)] : null;
+          const points = number(pointsEntry && pointsEntry.points);
+          if (points === null || points <= 0) return;
+
+          const uncertain = ambiguousPlayers.has(playerId)
+            || sameDay.length > 1
+            || sameDay.some(transfer => transfer.buyerId === managerId);
+          const player = state.playersById.get(playerId);
+          records.push({
+            playerId,
+            name: player && player.name ? player.name : 'Spieler ' + playerId,
+            matchday, points, uncertain
+          });
+        });
+
+        records.forEach(record => {
+          if (record.uncertain) {
+            result.uncertainEntries.push(record);
+            result.uncertainTotal += record.points;
+          } else {
+            result.secureEntries.push(record);
+            result.secureTotal += record.points;
+          }
+        });
+        if (records.some(record => !record.uncertain)) result.affectedMatchdays += 1;
+      });
+    });
+
+    const ordered = [...results.values()].sort((a,b) =>
+      b.secureTotal - a.secureTotal
+      || b.uncertainTotal - a.uncertainTotal
+      || String(a.manager.user.name || '').localeCompare(String(b.manager.user.name || ''), 'de')
+    );
+    const secureTotal = ordered.reduce((sum,item) => sum + item.secureTotal, 0);
+    const uncertainTotal = ordered.reduce((sum,item) => sum + item.uncertainTotal, 0);
+    const managersWithPoints = ordered.filter(item => item.secureTotal > 0).length;
+    $('missedPointsSecureTotal').textContent = fmt(secureTotal);
+    $('missedPointsUncertainTotal').textContent = fmt(uncertainTotal);
+    $('missedPointsManagerCount').textContent = fmt(managersWithPoints);
+
+    const max = Math.max(0, ...ordered.map(item => item.secureTotal));
+    let showAll = false;
+    const renderRanking = () => {
+      const visible = showAll ? ordered : ordered.slice(0, 10);
+      ranking.innerHTML = visible.map((item,index) => {
+        const managerId = id(item.manager.user.id);
+        const name = item.manager.user.name || item.manager.user.loginName || 'Unbekannt';
+        const uncertainHint = item.uncertainTotal > 0 ? ' · ' + fmt(item.uncertainTotal) + ' unsicher*' : '';
+        return '<button type="button" class="missed-rank-row' + (index === 0 ? ' is-selected' : '') + '" data-manager-id="' + esc(managerId) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '">' +
+          '<span class="missed-rank-number">' + (index + 1) + '</span>' +
+          '<span class="missed-rank-main"><span class="missed-rank-name">' + esc(name) + '</span>' +
+          '<span class="missed-rank-meta">' + fmt(item.affectedMatchdays) + ' Spieltage' + esc(uncertainHint) + '</span>' +
+          '<span class="missed-rank-track"><span style="width:' + (max ? item.secureTotal / max * 100 : 0) + '%"></span></span></span>' +
+          '<strong class="missed-rank-value">' + fmt(item.secureTotal) + ' Pkt.</strong></button>';
+      }).join('') || '<p class="muted">Keine sicher zugeordneten Punkte vorhanden.</p>';
+      const expandButton = $('missedPointsExpand');
+      if (expandButton) {
+        expandButton.hidden = ordered.length <= 10;
+        expandButton.textContent = showAll ? 'Weniger Manager anzeigen' : 'Alle ' + ordered.length + ' Manager anzeigen';
+        expandButton.setAttribute('aria-expanded', String(showAll));
+      }
+      ranking.querySelectorAll('[data-manager-id]').forEach(button => {
+        button.addEventListener('click', () => {
+          ranking.querySelectorAll('[data-manager-id]').forEach(row => {
+            const selected = row === button;
+            row.classList.toggle('is-selected', selected);
+            row.setAttribute('aria-pressed', String(selected));
+          });
+          renderManagerDetail(results.get(button.dataset.managerId));
+        });
+      });
+    };
+
+    const expandButton = $('missedPointsExpand');
+    if (expandButton) {
+      expandButton.onclick = () => {
+        showAll = !showAll;
+        renderRanking();
+      };
+    }
+    renderRanking();
+    if (ordered.length) renderManagerDetail(ordered[0]);
+    else detail.hidden = true;
+  }
+
+  /**
+   * Zeigt Spieltagsverlauf und Spieler-Details eines ausgewählten Managers.
+   * @param {Object} result Berechnetes Ergebnis eines Managers.
+   */
+  function renderManagerDetail(result) {
+    const detail = $('missedPointsDetail');
+    if (!detail || !result) return;
+    detail.hidden = false;
+    const name = result.manager.user.name || result.manager.user.loginName || 'Unbekannt';
+    $('missedPointsSelectedName').textContent = name;
+    $('missedPointsSelectedMeta').textContent =
+      fmt(result.secureTotal) + ' sichere Punkte · ' + fmt(result.affectedMatchdays) + ' betroffene Spieltage';
+
+    const safeByDay = new Map();
+    result.secureEntries.forEach(entry => {
+      if (!safeByDay.has(entry.matchday)) safeByDay.set(entry.matchday, []);
+      safeByDay.get(entry.matchday).push(entry);
+    });
+    const days = [...safeByDay.keys()].sort((a,b) => a-b);
+    const chartStatus = $('missedPointsChartStatus');
+    if (missedPointsChart) {
+      missedPointsChart.destroy();
+      missedPointsChart = null;
+    }
+    if (days.length && typeof Chart !== 'undefined') {
+      chartStatus.hidden = true;
+      missedPointsChart = new Chart($('missedPointsChart'), {
+        type: 'bar',
+        data: {
+          labels: days.map(day => 'ST ' + day),
+          datasets: [{
+            label: 'Liegen gelassene Punkte',
+            data: days.map(day => safeByDay.get(day).reduce((sum,entry) => sum + entry.points, 0)),
+            backgroundColor: 'rgba(38, 153, 214, 0.72)',
+            borderColor: '#2699d6',
+            borderWidth: 1,
+            borderRadius: 5,
+            maxBarThickness: 34
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, locale: 'de-DE',
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => fmt(context.parsed.y) + ' Punkte' } } },
+          scales: {
+            x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } }
+          }
+        }
+      });
+    } else {
+      chartStatus.hidden = false;
+      chartStatus.textContent = days.length ? 'Diagramm nicht verfügbar; die Einzelwerte stehen in der Tabelle.' : 'Keine sicheren Punkte in den verfügbaren Spieltagen.';
+    }
+
+    const rows = result.secureEntries.slice().sort((a,b) => b.matchday - a.matchday || b.points - a.points)
+      .map(entry => '<tr><td>ST ' + entry.matchday + '</td><td>' + esc(entry.name) + '</td><td class="text-right">+' + fmt(entry.points) + '</td></tr>');
+    $('missedPointsDetailRows').innerHTML = rows.join('')
+      || '<tr><td colspan="3" class="muted">Keine sicheren Einträge vorhanden.</td></tr>';
+
+    const uncertain = result.uncertainEntries.slice().sort((a,b) => b.matchday - a.matchday || b.points - a.points);
+    $('missedPointsUncertainDetails').hidden = !uncertain.length;
+    $('missedPointsUncertainRows').innerHTML = uncertain.map(entry =>
+      '<tr><td>ST ' + entry.matchday + '</td><td>' + esc(entry.name) + ' <strong class="missed-points-uncertain-marker" title="Kaderzugehörigkeit nicht sicher">*</strong></td><td class="text-right">+' + fmt(entry.points) + '</td></tr>'
+    ).join('');
+    const incomplete = [...new Set(result.incompleteMatchdays)].sort((a,b) => a-b);
+    $('missedPointsIncompleteNote').hidden = !incomplete.length;
+    $('missedPointsIncompleteNote').textContent = incomplete.length
+      ? 'Nicht ausgewertet: Spieltag' + (incomplete.length === 1 ? '' : 'e') + ' ' + incomplete.join(', ') + ' – keine vollständige Startelf mit genau elf eindeutigen Spielern gespeichert.'
+      : '';
+  }
+
 
   function renderPointsChart() {
     if (chart) { chart.destroy(); chart = null; }
