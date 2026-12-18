@@ -310,17 +310,32 @@
   function getCompletedManagerDeals(transfers) {
     if (!transfers) return null;
     const byPlayer = new Map();
+    const incompletePlayers = new Set();
     transfers.forEach((transfer, index) => {
       const playerId = id(transfer.playerId);
-      const time = transfer.time;
-      if (!playerId || time === null) return;
+      if (!playerId) return;
+      if (transfer.time === null) {
+        incompletePlayers.add(playerId);
+        return;
+      }
       if (!byPlayer.has(playerId)) byPlayer.set(playerId, []);
       byPlayer.get(playerId).push({ transfer, index });
     });
 
     const deals = [];
-    byPlayer.forEach(items => {
-      items.sort((a, b) => a.transfer.time - b.transfer.time || a.index - b.index);
+    byPlayer.forEach((items, playerId) => {
+      // Fehlt bei einem Transfer das Datum, lässt sich der direkte Nachfolger
+      // nicht sicher bestimmen. Für diesen Spieler wird nichts geschätzt.
+      if (incompletePlayers.has(playerId)) return;
+      items.sort((a, b) => {
+        const dateDifference = a.transfer.time - b.transfer.time;
+        if (dateDifference) return dateDifference;
+        const firstId = Number(a.transfer.eventId), secondId = Number(b.transfer.eventId);
+        // Bei gleichem Datum nur anhand numerischer News-IDs ordnen.
+        // Sind sie nicht vorhanden, bleibt die Quelle-Reihenfolge erhalten.
+        if (Number.isFinite(firstId) && Number.isFinite(secondId) && firstId !== secondId) return firstId - secondId;
+        return a.index - b.index;
+      });
       for (let index = 0; index < items.length - 1; index++) {
         const purchase = items[index].transfer;
         const sale = items[index + 1].transfer;
