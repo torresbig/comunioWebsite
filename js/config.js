@@ -30,6 +30,8 @@ const DATA_URLS = {
 
   // Points-DB liegt im Data-Repository (comunioFanApp) — vermeidet 404 auf comunioWebsite
   points: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/PointsDB.json`,
+  // Spieltagszeitraum und erster Anpfiff für die historische Kader-Rekonstruktion.
+  matchdayInfo: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/MatchdayDataList.json`,
   // Spieler, die nicht (mehr) in der Liga-/Spielerdatenbank stehen, aber weiterhin
   // Usern zugeordnet sein koennen (NotInLigaDB.json; enthaelt u.a. data.retired).
   notInLiga: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/NotInLigaDB.json`
