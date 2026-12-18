@@ -794,7 +794,7 @@ function renderMissedPointsStats(userId, pointsDb) {
     const byPlayer = new Map();
     const byMatchday = new Map();
     const matchdays = Object.keys(lineupsData || {})
-        .filter(key => /^\\d+$/.test(key))
+        .filter(key => /^\d+$/.test(key))
         .map(Number)
         .sort((a, b) => b - a);
 
