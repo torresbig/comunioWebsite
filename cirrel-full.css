@@ -11326,3 +11326,51 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
     margin-bottom: 1px;
   }
 }
+
+
+/* Communityweite Auswertung liegen gelassener Punkte – nur auf statistik.html. */
+.statistics-page .missed-points-statistics { min-width: 0; }
+.missed-points-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+.missed-points-kpi { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.missed-points-kpi > span { color: var(--muted); font-size: var(--fs-xs); }
+.missed-points-kpi > strong { color: var(--ink); font-size: var(--fs-xl); font-weight: 750; font-variant-numeric: tabular-nums; }
+.missed-points-kpi--uncertain > strong, .missed-points-warning strong, .missed-points-uncertain-marker { color: #ef5b62; }
+.missed-points-intro { margin: 0 0 var(--space-4); font-size: var(--fs-sm); }
+.missed-points-layout { display: grid; grid-template-columns: minmax(260px, .9fr) minmax(0, 1.5fr); gap: var(--space-4); align-items: start; }
+.missed-points-ranking-panel, .missed-points-detail { min-width: 0; }
+.missed-points-ranking-panel h3, .missed-points-detail h3 { margin: 0 0 var(--space-3); font-size: var(--fs-md); }
+.missed-points-ranking { display: grid; gap: 7px; }
+.missed-rank-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; padding: 9px 10px; color: var(--ink); text-align: left; border: 1px solid transparent; border-radius: 11px; background: transparent; cursor: pointer; }
+.missed-rank-row:hover, .missed-rank-row.is-selected { border-color: var(--line); background: var(--card); }
+.missed-rank-number { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-align: center; }
+.missed-rank-main { display: grid; gap: 4px; min-width: 0; }
+.missed-rank-name { overflow: hidden; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.missed-rank-meta { color: var(--muted); font-size: 11px; }
+.missed-rank-track { display: block; overflow: hidden; height: 6px; border-radius: 99px; background: var(--line); }
+.missed-rank-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #258ed0, #39c3c0); }
+.missed-rank-value { color: var(--ink); font-size: var(--fs-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.missed-points-ranking-panel > .btn { margin-top: var(--space-3); }
+.missed-points-detail { padding: var(--space-3); border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.missed-points-detail-head { display: flex; justify-content: space-between; gap: var(--space-2); }
+.missed-points-detail-head h3 { margin-bottom: 3px; }
+.missed-points-detail-head p { margin: 0 0 var(--space-3); font-size: var(--fs-xs); }
+.missed-points-detail-chart { position: relative; width: 100%; height: 220px; margin-bottom: var(--space-3); }
+.missed-points-table-wrap { max-width: 100%; }
+.missed-points-table-wrap .table { width: 100%; }
+.missed-points-table-wrap td:last-child, .missed-points-table-wrap th:last-child { white-space: nowrap; }
+.missed-points-uncertain-details { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.missed-points-uncertain-details h4 { margin: 0 0 var(--space-2); font-size: var(--fs-sm); }
+.missed-points-warning { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--fs-xs); }
+@media (max-width: 900px) {
+  .missed-points-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .missed-points-kpis { gap: 7px; }
+  .missed-points-kpi { padding: var(--space-2); border-radius: 11px; }
+  .missed-points-kpi > span { font-size: 10px; }
+  .missed-points-kpi > strong { font-size: var(--fs-md); }
+  .missed-points-detail { padding: var(--space-2); }
+  .missed-points-detail-chart { height: 190px; }
+  .missed-rank-row { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px; padding: 8px 6px; }
+  .missed-rank-value { font-size: var(--fs-xs); }
+}
