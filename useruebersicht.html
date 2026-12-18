@@ -6,6 +6,45 @@
     <title>Comunio Ultra - Userübersicht</title>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="cirrel-full.css?v=20261211-spielervergleich">
+    <style>
+        /* Liegen gelassene Punkte – kompakte, einklappbare Statistik */
+        .missed-points-stats { margin: 0 0 1.25rem; }
+        .missed-points-card { overflow: hidden; border: 1px solid var(--border, rgba(148,163,184,.2)); border-radius: 14px; background: var(--glass, rgba(255,255,255,.035)); }
+        .missed-points-summary { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; cursor: pointer; list-style: none; }
+        .missed-points-summary::-webkit-details-marker, .missed-points-player summary::-webkit-details-marker, .missed-points-matchday summary::-webkit-details-marker { display: none; }
+        .missed-points-heading { display: flex; flex: 1 1 180px; flex-direction: column; gap: .2rem; min-width: 0; }
+        .missed-points-heading strong { font-size: 1rem; }
+        .missed-points-heading small, .missed-points-kpis small { color: var(--muted); font-size: .75rem; }
+        .missed-points-kpis { display: flex; gap: 1.25rem; }
+        .missed-points-kpis > span { display: flex; flex-direction: column; gap: .15rem; min-width: 72px; }
+        .missed-points-kpis strong { font-size: 1.35rem; line-height: 1.2; color: var(--text, inherit); font-variant-numeric: tabular-nums; }
+        .missed-points-chevron { color: var(--muted); font-size: 1.25rem; transition: transform .2s ease; }
+        .missed-points-card[open] > .missed-points-summary .missed-points-chevron { transform: rotate(180deg); }
+        .missed-points-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 0 1.1rem 1.1rem; }
+        .missed-points-content section { min-width: 0; }
+        .missed-points-content h3 { margin: .25rem 0 .65rem; font-size: .9rem; font-weight: 700; }
+        .missed-points-player, .missed-points-matchday { border-top: 1px solid var(--border, rgba(148,163,184,.16)); }
+        .missed-points-player summary, .missed-points-matchday summary, .missed-points-entry { display: flex; align-items: center; gap: .65rem; justify-content: space-between; padding: .55rem .25rem; font-size: .85rem; }
+        .missed-points-player summary, .missed-points-matchday summary { cursor: pointer; }
+        .missed-points-player summary strong, .missed-points-matchday summary strong, .missed-points-entry strong { white-space: nowrap; color: var(--success, #22c55e); font-variant-numeric: tabular-nums; }
+        .missed-points-rank { color: var(--muted); width: 1.25rem; flex: 0 0 1.25rem; }
+        .missed-points-player-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .missed-points-entry-list { padding: 0 .4rem .45rem 1.9rem; }
+        .missed-points-entry { padding: .35rem 0; color: var(--muted); font-size: .8rem; }
+        .missed-points-empty, .missed-points-note { color: var(--muted); font-size: .78rem; }
+        .missed-points-note { grid-column: 1 / -1; margin: 0; }
+        @media (max-width: 700px) {
+            .missed-points-summary { align-items: flex-start; gap: .55rem; padding: .85rem; flex-wrap: wrap; }
+            .missed-points-heading { flex-basis: calc(100% - 1.5rem); }
+            .missed-points-kpis { flex: 1; gap: 1.4rem; }
+            .missed-points-kpis > span { min-width: 0; }
+            .missed-points-kpis strong { font-size: 1.2rem; }
+            .missed-points-chevron { margin-left: auto; align-self: center; }
+            .missed-points-content { grid-template-columns: 1fr; gap: 1rem; padding: 0 .85rem .9rem; }
+            .missed-points-note { grid-column: auto; }
+        }
+    </style>
+
 
 </head>
 <body class="app user-overview-page">
@@ -229,6 +268,7 @@
                                     <p id="lineupStatus">Aufstellungen werden geladen…</p>
                                 </div>
                             </div>
+                            <div id="missedPointsStats" class="missed-points-stats"></div>
                             <div id="lineupClubs" class="lineup-matchdays"></div>
                         </div>
                     </div>
@@ -274,7 +314,7 @@
     <script src="playerOverlay.js?v=20261205-mobile-nav"></script>
     <script src="js/lineupPoints.js?v=20261155"></script>
     <script src="js/userInfo.js?v=20261209"></script>
-    <script src="js/useruebersicht.js?v=20261203"></script>
+    <script src="js/useruebersicht.js?v=20261218-liegenlassene-punkte"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             window.themeManager = ThemeManager.init();
