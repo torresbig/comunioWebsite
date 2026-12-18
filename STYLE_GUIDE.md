@@ -1117,3 +1117,13 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Desktop bleibt unverändert: Sortierung erfolgt weiterhin direkt über die vorhandenen Tabellenüberschriften. Es wird dort kein zusätzliches Sortierpanel eingeblendet.
 - Die Umsetzung ist in `playerDb.html`, `js/playerDb.js` und der seitenbezogenen Datei `playerDbFilters.css` gekapselt. Die neuen Styles greifen ausschließlich innerhalb des mobilen Breakpoints.
 - Technische Prüfung: JavaScript-Syntax sowie das Vorhandensein der Panel-/CSS-Einbindung wurden nach dem Commit geprüft. Eine visuelle Browser-/Playwright-Prüfung wurde in dieser Änderung nicht ausgeführt.
+
+
+### 6.7 Liegen gelassene Punkte – Communityvergleich
+- Im User-Reiter der Statistikseite wird im Community-Modus eine eigene Auswertung für liegen gelassene Punkte angezeigt.
+- Die drei KPI-Werte zeigen sichere Gesamtpunkte, separat ausgewiesene unsichere Punkte und die Anzahl der Manager mit sicheren Punkten.
+- Die Manager-Rangliste sortiert ausschließlich nach sicheren Punkten. Unsichere Fälle werden nur als Zusatzhinweis angezeigt und niemals in die Ranglisten- oder sichere Gesamtsumme eingerechnet.
+- Die Auswahl eines Managers zeigt den Verlauf der sicheren Punkte je Spieltag als Balkendiagramm und darunter die Einzelspieler mit Spieltag und Punktzahl. Unsichere Spieler werden in einer separaten Tabelle mit rotem Sternchen und Erklärung dargestellt.
+- Spieltage ohne exakt elf eindeutige Startelfspieler werden für den jeweiligen Manager nicht ausgewertet und im Detailbereich kenntlich gemacht.
+- Die aktuelle Website-Berechnung rekonstruiert den Kaderstand vorläufig aus aktuellem Besitzerstand, Transfers, Aufstellungen und PointsDB. Sie ist eine Übergangslösung; die fachliche Berechnung soll später aus dem Java-Datenexport kommen.
+- Das Layout ist auf Desktop zweispaltig und unter 900 px einspaltig. Die KPI-Kacheln und Ranglisten bleiben auf Mobilgeräten kompakt. Andere Statistikbereiche und der Spieler-Reiter bleiben unverändert.
