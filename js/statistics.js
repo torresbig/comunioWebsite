@@ -297,6 +297,45 @@
     });
   }
 
+  /**
+   * Verknüpft ausschließlich direkt aufeinanderfolgende Transfers desselben Spielers.
+   * Ein Manager-Ergebnis entsteht nur, wenn er einen Spieler kauft und beim
+   * unmittelbar nächsten Transfer wieder verkauft. Der Computer ist dabei nur
+   * Gegenpartei und wird nie als Manager-Ranglisteneintrag geführt.
+   *
+   * Da die Quelldaten teilweise nur ein Datum ohne Uhrzeit enthalten, wird die
+   * Reihenfolge innerhalb eines Tages anhand der ursprünglichen News-Reihenfolge
+   * beibehalten. Die Transferliste wird dafür vorab chronologisch sortiert.
+   */
+  function getCompletedManagerDeals(transfers) {
+    if (!transfers) return null;
+    const byPlayer = new Map();
+    transfers.forEach((transfer, index) => {
+      const playerId = id(transfer.playerId);
+      const time = transfer.time;
+      if (!playerId || time === null) return;
+      if (!byPlayer.has(playerId)) byPlayer.set(playerId, []);
+      byPlayer.get(playerId).push({ transfer, index });
+    });
+
+    const deals = [];
+    byPlayer.forEach(items => {
+      items.sort((a, b) => a.transfer.time - b.transfer.time || a.index - b.index);
+      for (let index = 0; index < items.length - 1; index++) {
+        const purchase = items[index].transfer;
+        const sale = items[index + 1].transfer;
+        const managerId = id(purchase.buyerId);
+        // Nur ein tatsächlicher Besitzzeitraum desselben Managers zählt.
+        if (!state.managersById.has(managerId) || managerId !== id(sale.sellerId)) continue;
+        const buyPrice = number(purchase.price);
+        const sellPrice = number(sale.price);
+        if (buyPrice === null || buyPrice < 0 || sellPrice === null || sellPrice < 0) continue;
+        deals.push({ managerId, purchase, sale, buyPrice, sellPrice, profit: sellPrice - buyPrice });
+      }
+    });
+    return deals;
+  }
+
   function renderUserLeaderboards(counts, transfers) {
     const container = $('leaderboardGrid');
     container.replaceChildren();
@@ -311,35 +350,58 @@
     managerRanking('Höchster Teamwert', user => number(user.teamValue), money, 'Aktueller Kaderwert');
     if (counts) managerRanking('Meiste Transfers', user => counts.get(id(user.user.id)) || 0, value => `${fmt(value)} Transfers`, 'Käufe und Verkäufe · ohne Stornos');
     if (!transfers) return;
-    const transferRanking = (title, filter, description) => {
-      const entries = transfers.filter(filter).flatMap(transfer => {
+
+    const transferRanking = (title, deals, getTransfer, description) => {
+      const entries = deals.flatMap(deal => {
+        const transfer = getTransfer(deal);
         const value = number(transfer.price);
         if (value === null || value < 0) return [];
         const name = state.playersById.get(id(transfer.playerId))?.name || transfer.playerName || 'Unbekannter Spieler';
-        return [{ raw: value, value: money(value), name: playerLink(transfer.playerId, name), meta: `${transfer.seller || '?'} → ${transfer.buyer || '?'} · ${transfer.date || 'Datum unbekannt'}`, sortName: name, sortId: transfer.eventId }];
+        return [{
+          raw: value,
+          value: money(value),
+          name: playerLink(transfer.playerId, name),
+          meta: `${transfer.seller || '?'} → ${transfer.buyer || '?'} · ${transfer.date || 'Datum unbekannt'}`,
+          sortName: name,
+          sortId: transfer.eventId
+        }];
       });
       makeLeaderboard(container, title, description, sortEntries(entries));
     };
-    transferRanking('Teuerste Käufe', transfer => state.managersById.has(id(transfer.buyerId)), 'Käufe von Ligamanagern · ohne Stornos');
-    transferRanking('Teuerste Verkäufe', transfer => state.managersById.has(id(transfer.sellerId)), 'Verkäufe von Ligamanagern · ohne Stornos');
+
+    const completedDeals = getCompletedManagerDeals(transfers);
+    // Ein Kauf/Verkauf erscheint erst, wenn derselbe Manager den Spieler beim
+    // unmittelbar folgenden Transfer wieder abgibt. Computer bleibt Gegenpartei.
+    transferRanking('Teuerste Käufe', completedDeals, deal => deal.purchase,
+      'Abgeschlossene Besitzzeiträume von Ligamanagern · nur bis zum nächsten Transfer');
+    transferRanking('Teuerste Verkäufe', completedDeals, deal => deal.sale,
+      'Abgeschlossene Besitzzeiträume von Ligamanagern · nur bis zum nächsten Transfer');
+
     const dealRanking = (title, side, direction) => {
-      const entries = transfers.flatMap(transfer => {
-        const price = number(transfer.price), market = number(transfer.playerValue);
-        const managerId = side === 'buyer' ? transfer.buyerId : transfer.sellerId;
-        if (!state.managersById.has(id(managerId)) || price === null || price < 0 || market === null || market <= 0) return [];
-        const delta = side === 'buyer' ? market - price : price - market;
+      const entries = completedDeals.flatMap(deal => {
+        const delta = deal.profit;
         if (direction === -1 ? delta <= 0 : delta >= 0) return [];
+        const transfer = side === 'buyer' ? deal.purchase : deal.sale;
         const name = state.playersById.get(id(transfer.playerId))?.name || transfer.playerName || 'Unbekannter Spieler';
-        return [{ raw: delta, value: signedMoney(delta), name: playerLink(transfer.playerId, name), meta: `${side === 'buyer' ? transfer.buyer : transfer.seller} · ${transfer.date || 'Datum unbekannt'}`, sortName: name, sortId: transfer.eventId, tone: delta > 0 ? 'good' : 'bad' }];
+        return [{
+          raw: delta,
+          value: signedMoney(delta),
+          name: playerLink(transfer.playerId, name),
+          meta: `${state.managersById.get(deal.managerId)?.user?.name || 'Manager'} · ${deal.purchase.date || 'Datum unbekannt'} → ${deal.sale.date || 'Datum unbekannt'}`,
+          sortName: name,
+          sortId: transfer.eventId,
+          tone: delta > 0 ? 'good' : 'bad'
+        }];
       });
-      makeLeaderboard(container, title, side === 'buyer' ? 'Marktwert beim Transfer minus Kaufpreis' : 'Verkaufspreis minus Marktwert beim Transfer', sortEntries(entries, direction), { hideEmpty: true });
+      makeLeaderboard(container, title,
+        'Verkaufspreis beim unmittelbar nächsten Transfer minus ursprünglicher Kaufpreis',
+        sortEntries(entries, direction), { hideEmpty: true });
     };
     dealRanking('Beste Kaufdeals', 'buyer', -1);
     dealRanking('Schlechteste Kaufdeals', 'buyer', 1);
     dealRanking('Beste Verkaufsdeals', 'seller', -1);
     dealRanking('Schlechteste Verkaufsdeals', 'seller', 1);
   }
-
 
   /**
    * Ermittelt liegen gelassene Punkte communityweit als Übergangslösung.
