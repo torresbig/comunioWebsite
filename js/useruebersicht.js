@@ -854,9 +854,12 @@ function renderMissedPointsStats(userId, pointsDb) {
                 const playerId = String(transfer.playerId || entry.playerId || '');
                 const sellerId = transfer.sellerId === undefined ? '' : String(transfer.sellerId);
                 const buyerId = transfer.buyerId === undefined ? '' : String(transfer.buyerId);
-                const date = parseGermanDate(entry.date);
-                if (!playerId || !sellerId || !buyerId || date === null) return;
-                const dateKey = new Date(date).toISOString().slice(0, 10);
+                const rawDate = String(entry.date || '').trim();
+                const germanDate = rawDate.match(/^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})$/);
+                const dateKey = germanDate
+                    ? germanDate[3] + '-' + germanDate[2].padStart(2, '0') + '-' + germanDate[1].padStart(2, '0')
+                    : (/^\\d{4}-\\d{2}-\\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '');
+                if (!playerId || !sellerId || !buyerId || !dateKey) return;
                 transferEntries.push({
                     playerId,
                     sellerId,
