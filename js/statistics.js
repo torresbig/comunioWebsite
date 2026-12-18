@@ -502,13 +502,15 @@
 
     const max = Math.max(0, ...ordered.map(item => item.secureTotal));
     let showAll = false;
+    let selectedManagerId = ordered.length ? id(ordered[0].manager.user.id) : '';
     const renderRanking = () => {
       const visible = showAll ? ordered : ordered.slice(0, 10);
       ranking.innerHTML = visible.map((item,index) => {
         const managerId = id(item.manager.user.id);
+        const selected = managerId === selectedManagerId;
         const name = item.manager.user.name || item.manager.user.loginName || 'Unbekannt';
         const uncertainHint = item.uncertainTotal > 0 ? ' · ' + fmt(item.uncertainTotal) + ' unsicher*' : '';
-        return '<button type="button" class="missed-rank-row' + (index === 0 ? ' is-selected' : '') + '" data-manager-id="' + esc(managerId) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '">' +
+        return '<button type="button" class="missed-rank-row' + (selected ? ' is-selected' : '') + '" data-manager-id="' + esc(managerId) + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
           '<span class="missed-rank-number">' + (index + 1) + '</span>' +
           '<span class="missed-rank-main"><span class="missed-rank-name">' + esc(name) + '</span>' +
           '<span class="missed-rank-meta">' + fmt(item.affectedMatchdays) + ' Spieltage' + esc(uncertainHint) + '</span>' +
@@ -523,6 +525,7 @@
       }
       ranking.querySelectorAll('[data-manager-id]').forEach(button => {
         button.addEventListener('click', () => {
+          selectedManagerId = button.dataset.managerId;
           ranking.querySelectorAll('[data-manager-id]').forEach(row => {
             const selected = row === button;
             row.classList.toggle('is-selected', selected);
