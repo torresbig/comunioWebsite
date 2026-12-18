@@ -2,7 +2,7 @@
 // USERUEBERSICHT — Hauptmodul (Cirrel Design System)
 // ============================================================================
 
-let newsData, playersData, p2uData, usersData, clubsData, lineupsData, possibleLineupsData, marktwerteData;
+let newsData, playersData, p2uData, usersData, clubsData, lineupsData, possibleLineupsData, marktwerteData, matchdayInfoData;
 const clubsMap = new Map();
 const ownersMap = new Map();
 const marketValueSeries = new Map(); // playerId -> [{ts, wert}] sortiert aufsteigend
@@ -44,7 +44,7 @@ function processUrlParams(params) {
 
 async function loadData() {
     try {
-        [clubsData, playersData, usersData, p2uData, newsData, lineupsData, possibleLineupsData, marktwerteData] = await Promise.all([
+        [clubsData, playersData, usersData, p2uData, newsData, lineupsData, possibleLineupsData, marktwerteData, matchdayInfoData] = await Promise.all([
             fetchJSON(DATA_URLS.clubs),
             fetchJSON(DATA_URLS.players),
             fetchJSON(DATA_URLS.users),
@@ -53,6 +53,7 @@ async function loadData() {
             fetchJSON(DATA_URLS.lineups),
             loadPossibleLineups(),
             loadMarktwerte(),
+            fetchJSON(DATA_URLS.matchdayInfo),
             loadNotInLigaMap(),
             loadInjuriesMap()
         ]);
@@ -787,31 +788,180 @@ window.toggleLineupDetail = toggleLineupDetail;
  * @param {string|number} userId Comunio-User-ID
  * @param {Object} pointsDb Historische Spielerdaten
  */
+/**
+ * Rekonstruiert den Kader zum ersten Anpfiff eines Spieltags.
+ *
+ * Ausgangspunkt ist die aktuelle PlayerToUserMap. Transfers nach dem Anpfiff
+ * werden rückwärts aufgelöst, damit ein Verkauf am Samstag den Kader vom
+ * Freitagabend nicht nachträglich verändert. Da News-Transfers nur ein Datum
+ * ohne Uhrzeit enthalten, werden Transfers am Anpfiff-Kalendertag als
+ * mehrdeutig ausgeschlossen.
+ *
+ * Die gespeicherte UserLineups-Aufstellung enthält die Startelf (normalerweise
+ * 11 Spieler). Alle weiteren Spieler des rekonstruierten Kaders gelten als
+ * nicht aufgestellt. Explizit als Ersatz markierte Spieler bleiben ebenfalls
+ * Bankspieler.
+ *
+ * @param {string|number} userId Comunio-User-ID
+ * @param {Object} pointsDb Historische Spielerdaten
+ * @returns {void}
+ */
 function renderMissedPointsStats(userId, pointsDb) {
     const container = document.getElementById('missedPointsStats');
     if (!container) return;
 
+    const uid = String(userId);
+    const pointsMap = pointsDb?.pointsMap || pointsDb || {};
     const byPlayer = new Map();
     const byMatchday = new Map();
-    const matchdays = Object.keys(lineupsData || {})
+    const ambiguousPlayers = new Set();
+
+    // Aktuelle Besitzerzuordnung: Array aus { Spieler-ID: User-ID }.
+    const currentOwners = new Map();
+    (Array.isArray(p2uData) ? p2uData : []).forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        Object.entries(item).forEach(([playerId, ownerId]) => {
+            if (playerId && ownerId !== null && ownerId !== undefined) {
+                currentOwners.set(String(playerId), String(ownerId));
+            }
+        });
+    });
+
+    // Transfer-Stornos zuerst sammeln, damit stornierte Transfers nicht
+    // rückwärts auf die Besitzhistorie angewendet werden.
+    const transferEntries = [];
+    const cancelledTransferIds = new Set();
+    (newsData?.newsDB || []).forEach(day => {
+        (day.news || []).forEach(entry => {
+            if (entry?.art !== 'TRANSFER_STORNO') return;
+            try {
+                const storno = JSON.parse(entry.text || '{}');
+                if (storno.origTransferId !== undefined && storno.origTransferId !== null) {
+                    cancelledTransferIds.add(String(storno.origTransferId));
+                }
+            } catch (error) {
+                console.warn('Transfer-Storno konnte nicht gelesen werden:', error);
+            }
+        });
+    });
+
+    // Nur vollständige Transferereignisse mit beiden User-IDs verwenden.
+    (newsData?.newsDB || []).forEach(day => {
+        (day.news || []).forEach(entry => {
+            if (entry?.art !== 'TRANSFER' || cancelledTransferIds.has(String(entry.id))) return;
+            try {
+                const transfer = JSON.parse(entry.text || '{}');
+                const playerId = String(transfer.playerId || entry.playerId || '');
+                const sellerId = transfer.sellerId === undefined ? '' : String(transfer.sellerId);
+                const buyerId = transfer.buyerId === undefined ? '' : String(transfer.buyerId);
+                const date = parseGermanDate(entry.date);
+                if (!playerId || !sellerId || !buyerId || date === null) return;
+                const dateKey = new Date(date).toISOString().slice(0, 10);
+                transferEntries.push({
+                    playerId,
+                    sellerId,
+                    buyerId,
+                    dateKey,
+                    name: transfer.playerName || ''
+                });
+            } catch (error) {
+                console.warn('Transfer konnte nicht gelesen werden:', error);
+            }
+        });
+    });
+
+    // Transfers pro Spieler und Kalendertag gruppieren. Mehrere Bewegungen
+    // desselben Spielers am selben Tag sind ohne Uhrzeit nicht sortierbar.
+    const transfersByPlayer = new Map();
+    transferEntries.forEach(transfer => {
+        if (!transfersByPlayer.has(transfer.playerId)) transfersByPlayer.set(transfer.playerId, []);
+        transfersByPlayer.get(transfer.playerId).push(transfer);
+    });
+    transfersByPlayer.forEach(entries => {
+        entries.sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+    });
+
+    const matchdays = Object.keys(matchdayInfoData || {})
         .filter(key => /^\d+$/.test(key))
         .map(Number)
         .sort((a, b) => b - a);
 
     matchdays.forEach(matchday => {
-        const lineup = lineupsData?.[String(matchday)]?.[String(userId)];
-        const players = Array.isArray(lineup?.players) ? lineup.players : [];
-        players.filter(player => player?.substitute === true).forEach(player => {
-            const playerId = String(player.id);
-            const entry = getPointsEntriesForPlayer(pointsDb, playerId)
-                .find(item => String(item.key) === String(matchday));
-            const points = entry ? toLineupNumber(entry.points) : null;
+        const matchdayInfo = matchdayInfoData?.[String(matchday)];
+        const kickoff = matchdayInfo?.earliestKickoff;
+        const kickoffDateKey = kickoff ? String(kickoff).slice(0, 10) : '';
+        const lineup = lineupsData?.[String(matchday)]?.[uid];
+        const lineupPlayers = Array.isArray(lineup?.players) ? lineup.players : [];
 
-            // Nur positive Punkte sind tatsächlich zusätzlich erzielbare Punkte.
+        // Ohne gespeicherte Startelf lässt sich nicht entscheiden, wer nicht
+        // aufgestellt war. Künftige Spieltage werden ebenfalls ausgelassen.
+        if (!kickoffDateKey || !lineup || !lineupPlayers.length || matchdayInfo?.isStarted === false) return;
+
+        const ownersAtKickoff = new Map(currentOwners);
+        const ambiguousForMatchday = new Set();
+
+        transfersByPlayer.forEach((entries, playerId) => {
+            const laterTransfers = entries.filter(entry => entry.dateKey > kickoffDateKey);
+            const sameDayTransfers = entries.filter(entry => entry.dateKey === kickoffDateKey);
+
+            // Datum vorhanden, Uhrzeit fehlt: Anpfiffstag kann vor oder nach
+            // dem Transfer liegen. Diesen Spieler nicht falsch zuordnen.
+            if (sameDayTransfers.length) ambiguousForMatchday.add(playerId);
+
+            // Rückwärts vom aktuellen Besitzer zum Besitzer beim Anpfiff.
+            const laterByDate = new Map();
+            laterTransfers.forEach(entry => {
+                if (!laterByDate.has(entry.dateKey)) laterByDate.set(entry.dateKey, []);
+                laterByDate.get(entry.dateKey).push(entry);
+            });
+
+            for (const [dateKey, dailyTransfers] of [...laterByDate.entries()].sort((a, b) => b[0].localeCompare(a[0]))) {
+                if (dailyTransfers.length !== 1) {
+                    ambiguousForMatchday.add(playerId);
+                    break;
+                }
+                const transfer = dailyTransfers[0];
+                const currentOwner = ownersAtKickoff.get(playerId);
+                if (currentOwner !== transfer.buyerId) {
+                    // Die Transferkette passt nicht zur aktuellen Besitzerkarte.
+                    ambiguousForMatchday.add(playerId);
+                    break;
+                }
+                ownersAtKickoff.set(playerId, transfer.sellerId);
+            }
+        });
+
+        ambiguousForMatchday.forEach(playerId => {
+            const involved = (transfersByPlayer.get(playerId) || [])
+                .some(entry => entry.sellerId === uid || entry.buyerId === uid);
+            if (involved) ambiguousPlayers.add(playerId);
+        });
+
+        const starters = new Set();
+        const explicitBench = new Set();
+        lineupPlayers.forEach(player => {
+            const playerId = String(player?.id || '');
+            if (!playerId) return;
+            if (player.substitute === true) explicitBench.add(playerId);
+            else starters.add(playerId);
+        });
+
+        // Alle zum Anpfiff gehörenden Kaderspieler außerhalb der Startelf sind
+        // Bankspieler – auch wenn sie in UserLineups gar nicht einzeln stehen.
+        ownersAtKickoff.forEach((ownerId, playerId) => {
+            if (ownerId !== uid || ambiguousForMatchday.has(playerId)) return;
+            if (starters.has(playerId) && !explicitBench.has(playerId)) return;
+
+            const playerPoints = getPointsEntriesForPlayer(pointsDb, playerId)
+                .find(item => String(item.key) === String(matchday));
+            const points = playerPoints ? toLineupNumber(playerPoints.points) : null;
+
+            // Nur positive Punkte sind zusätzlich erzielbare Punkte.
             if (points === null || points <= 0) return;
 
             const master = findPlayerById(playerId);
-            const name = player.name || master?.name || ('Spieler ' + playerId);
+            const lineupPlayer = lineupPlayers.find(player => String(player?.id) === playerId);
+            const name = lineupPlayer?.name || master?.name || 'Spieler ' + playerId;
             const record = { playerId, name, matchday, points };
             if (!byPlayer.has(playerId)) byPlayer.set(playerId, { playerId, name, total: 0, entries: [] });
             const playerStats = byPlayer.get(playerId);
@@ -837,7 +987,7 @@ function renderMissedPointsStats(userId, pointsDb) {
                 entries.map(item => '<div class="missed-points-entry"><span>Spieltag ' + item.matchday + '</span><strong>+' + pointsText(item.points) + ' Pkt.</strong></div>').join('') +
                 '</div></details>';
         }).join('')
-        : '<p class="muted missed-points-empty">Bisher wurden keine positiven Punkte auf der Ersatzbank liegen gelassen.</p>';
+        : '<p class="muted missed-points-empty">Bisher wurden keine positiven Punkte auf der Bank liegen gelassen.</p>';
 
     const matchdayHtml = [...byMatchday.entries()]
         .sort((a, b) => b[0] - a[0])
@@ -848,17 +998,22 @@ function renderMissedPointsStats(userId, pointsDb) {
                 '</div></details>';
         }).join('');
 
+    const ambiguityNote = ambiguousPlayers.size
+        ? '<p class="missed-points-note">Hinweis: ' + ambiguousPlayers.size + ' Spieler konnten wegen eines Transfers am Anpfiffstag oder einer nicht eindeutig auflösbaren Transferkette nicht sicher zugeordnet werden. Diese Fälle sind nicht eingerechnet, weil die Transfer-News keine Uhrzeit enthalten.</p>'
+        : '';
+
     container.innerHTML =
         '<details class="missed-points-card">' +
             '<summary class="missed-points-summary">' +
-                '<span class="missed-points-heading"><strong>Liegen gelassene Punkte</strong><small>Positive Punkte von nicht aufgestellten Ersatzspielern</small></span>' +
+                '<span class="missed-points-heading"><strong>Liegen gelassene Punkte</strong><small>Kaderstand zum ersten Anpfiff des Spieltags</small></span>' +
                 '<span class="missed-points-kpis"><span><small>Punkte gesamt</small><strong>' + pointsText(totalPoints) + '</strong></span><span><small>Betroffene Spieltage</small><strong>' + affectedMatchdays + '</strong></span></span>' +
                 '<span class="missed-points-chevron" aria-hidden="true">⌄</span>' +
             '</summary>' +
             '<div class="missed-points-content">' +
                 '<section><h3>Top 10 – liegen gelassene Punkte</h3>' + topHtml + '</section>' +
                 '<section><h3>Aufschlüsselung nach Spieltag</h3>' + (matchdayHtml || '<p class="muted missed-points-empty">Keine Einträge vorhanden.</p>') + '</section>' +
-                '<p class="missed-points-note">Es zählen nur positive Punkte von Spielern, die in der gespeicherten Aufstellung als Ersatzbank markiert sind. Negative Bankpunkte werden nicht als Verlust gewertet.</p>' +
+                '<p class="missed-points-note">Gezählt werden positive Punkte aller Spieler, die zum ersten Anpfiff im Kader waren, aber nicht in der gespeicherten Startelf standen. Verkäufe nach dem Anpfiff ändern den Kaderstand für diesen Spieltag nicht. Negative Punkte werden nicht als liegen gelassen gewertet.</p>' +
+                ambiguityNote +
             '</div>' +
         '</details>';
 }
