@@ -779,6 +779,90 @@ function toggleLineupDetail(detailId) {
 }
 window.toggleLineupDetail = toggleLineupDetail;
 
+/**
+ * Wertet positive Punkte von gespeicherten Ersatzbank-Spielern je Spieltag aus.
+ * Die Auswertung nutzt ausschließlich Spieler, die in der historischen Aufstellung
+ * als Ersatzspieler gespeichert sind; nicht gespeicherte Kader-Spieler sind nicht
+ * zuverlässig rückwirkend rekonstruierbar.
+ * @param {string|number} userId Comunio-User-ID
+ * @param {Object} pointsDb Historische Spielerdaten
+ */
+function renderMissedPointsStats(userId, pointsDb) {
+    const container = document.getElementById('missedPointsStats');
+    if (!container) return;
+
+    const byPlayer = new Map();
+    const byMatchday = new Map();
+    const matchdays = Object.keys(lineupsData || {})
+        .filter(key => /^\\d+$/.test(key))
+        .map(Number)
+        .sort((a, b) => b - a);
+
+    matchdays.forEach(matchday => {
+        const lineup = lineupsData?.[String(matchday)]?.[String(userId)];
+        const players = Array.isArray(lineup?.players) ? lineup.players : [];
+        players.filter(player => player?.substitute === true).forEach(player => {
+            const playerId = String(player.id);
+            const entry = getPointsEntriesForPlayer(pointsDb, playerId)
+                .find(item => String(item.key) === String(matchday));
+            const points = entry ? toLineupNumber(entry.points) : null;
+
+            // Nur positive Punkte sind tatsächlich zusätzlich erzielbare Punkte.
+            if (points === null || points <= 0) return;
+
+            const master = findPlayerById(playerId);
+            const name = player.name || master?.name || ('Spieler ' + playerId);
+            const record = { playerId, name, matchday, points };
+            if (!byPlayer.has(playerId)) byPlayer.set(playerId, { playerId, name, total: 0, entries: [] });
+            const playerStats = byPlayer.get(playerId);
+            playerStats.total += points;
+            playerStats.entries.push(record);
+            if (!byMatchday.has(matchday)) byMatchday.set(matchday, []);
+            byMatchday.get(matchday).push(record);
+        });
+    });
+
+    const allEntries = [...byMatchday.values()].flat();
+    const totalPoints = allEntries.reduce((sum, item) => sum + item.points, 0);
+    const affectedMatchdays = byMatchday.size;
+    const topPlayers = [...byPlayer.values()]
+        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'de'))
+        .slice(0, 10);
+
+    const pointsText = value => Number(value).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    const topHtml = topPlayers.length
+        ? topPlayers.map((player, index) => {
+            const entries = player.entries.slice().sort((a, b) => b.matchday - a.matchday);
+            return '<details class="missed-points-player"><summary><span class="missed-points-rank">' + (index + 1) + '.</span><span class="missed-points-player-name">' + escapeHtml(player.name) + '</span><strong>+' + pointsText(player.total) + ' Pkt.</strong></summary><div class="missed-points-entry-list">' +
+                entries.map(item => '<div class="missed-points-entry"><span>Spieltag ' + item.matchday + '</span><strong>+' + pointsText(item.points) + ' Pkt.</strong></div>').join('') +
+                '</div></details>';
+        }).join('')
+        : '<p class="muted missed-points-empty">Bisher wurden keine positiven Punkte auf der Ersatzbank liegen gelassen.</p>';
+
+    const matchdayHtml = [...byMatchday.entries()]
+        .sort((a, b) => b[0] - a[0])
+        .map(([matchday, entries]) => {
+            const sum = entries.reduce((value, item) => value + item.points, 0);
+            return '<details class="missed-points-matchday"><summary><span>Spieltag ' + matchday + '</span><strong>+' + pointsText(sum) + ' Pkt.</strong></summary><div class="missed-points-entry-list">' +
+                entries.slice().sort((a, b) => b.points - a.points).map(item => '<div class="missed-points-entry"><span>' + escapeHtml(item.name) + '</span><strong>+' + pointsText(item.points) + ' Pkt.</strong></div>').join('') +
+                '</div></details>';
+        }).join('');
+
+    container.innerHTML =
+        '<details class="missed-points-card">' +
+            '<summary class="missed-points-summary">' +
+                '<span class="missed-points-heading"><strong>Liegen gelassene Punkte</strong><small>Positive Punkte von nicht aufgestellten Ersatzspielern</small></span>' +
+                '<span class="missed-points-kpis"><span><small>Punkte gesamt</small><strong>' + pointsText(totalPoints) + '</strong></span><span><small>Betroffene Spieltage</small><strong>' + affectedMatchdays + '</strong></span></span>' +
+                '<span class="missed-points-chevron" aria-hidden="true">⌄</span>' +
+            '</summary>' +
+            '<div class="missed-points-content">' +
+                '<section><h3>Top 10 – liegen gelassene Punkte</h3>' + topHtml + '</section>' +
+                '<section><h3>Aufschlüsselung nach Spieltag</h3>' + (matchdayHtml || '<p class="muted missed-points-empty">Keine Einträge vorhanden.</p>') + '</section>' +
+                '<p class="missed-points-note">Es zählen nur positive Punkte von Spielern, die in der gespeicherten Aufstellung als Ersatzbank markiert sind. Negative Bankpunkte werden nicht als Verlust gewertet.</p>' +
+            '</div>' +
+        '</details>';
+}
+
 async function renderLineups(userId) {
     const container = document.getElementById('lineupClubs');
     const statusEl = document.getElementById('lineupStatus');
@@ -797,6 +881,7 @@ async function renderLineups(userId) {
         if (statusEl) statusEl.textContent = 'Keine Aufstellungen';
         return;
     }
+    renderMissedPointsStats(userId, pointsDb);
     if (statusEl) statusEl.textContent = rawMatchdays.length + (rawMatchdays.length === 1 ? ' Spieltag' : ' Spieltage') + ' gefunden';
     let html = '';
     rawMatchdays.forEach(matchday => {
