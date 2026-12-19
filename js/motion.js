@@ -17,7 +17,15 @@
     '.content .stat-grid > .stat-card',
     '.content .news-card',
     '.content .news-item',
-    '.content .news-card-collapsible'
+    '.content .news-card-collapsible',
+    '.content .em-item',
+    '.content .mobile-news-day',
+    '.content .news-art-card',
+    '.content .elfdestages-group',
+    '.content .userpoints-list-item',
+    '.content .statistics-bars > *',
+    '.content .leaderboard-list > .lb-item',
+    '.content .db-top__list > *'
   ].join(',');
 
   const counterSelector = [
