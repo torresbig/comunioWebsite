@@ -82,6 +82,12 @@ html.motion-enabled .motion-bar-reveal.is-motion-bar-visible {
   html.motion-enabled .motion-reveal,
   html.motion-enabled .motion-reveal.is-motion-visible,
   html.motion-enabled [data-motion-bar],
+  html.motion-enabled .motion-bar-reveal,
+  html.motion-enabled .motion-bar-reveal.is-motion-bar-visible {
+    width: var(--motion-target-width) !important;
+    transition: none;
+  }
+
   html.motion-enabled [data-motion-bar].is-motion-visible {
     opacity: 1;
     transform: none;
