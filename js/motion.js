@@ -37,6 +37,7 @@
   ].join(',');
 
   let observer = null;
+  let barObserver = null;
   let mutationObserver = null;
   let revealSequence = 0;
 
@@ -130,10 +131,36 @@
     }
   }
 
+  /**
+   * Bereitet horizontale Statistikbalken vor und animiert sie beim Sichtbarwerden.
+   * Der ursprüngliche Inline-Zielwert bleibt als CSS-Variable erhalten.
+   */
+  function prepareBars(root) {
+    if (!root || reducedMotion) return;
+    const selector = '.statistics-bar__fill, .missed-rank-track > span';
+    const bars = [];
+    if (root.nodeType === 1 && root.matches && root.matches(selector)) bars.push(root);
+    if (root.querySelectorAll) bars.push(...root.querySelectorAll(selector));
+
+    bars.forEach(bar => {
+      if (bar.dataset.motionBarReady === 'true') return;
+      const targetWidth = bar.style.width;
+      if (!targetWidth) return;
+      bar.dataset.motionBarReady = 'true';
+      bar.style.setProperty('--motion-target-width', targetWidth);
+      bar.classList.add('motion-bar-reveal');
+      bar.style.width = '0%';
+      const target = bar.parentElement;
+      if (barObserver && target) barObserver.observe(target);
+      else bar.classList.add('is-motion-bar-visible');
+    });
+  }
+
   /** Öffentliche Schnittstelle für Seitenmodule mit dynamischen Render-Vorgängen. */
   function refresh(root = document) {
     prepareReveal(root);
     prepareCounters(root);
+    prepareBars(root);
   }
 
   function init() {
@@ -142,6 +169,14 @@
     document.documentElement.classList.add('motion-enabled');
 
     if ('IntersectionObserver' in window) {
+      barObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.querySelectorAll('.motion-bar-reveal').forEach(bar => bar.classList.add('is-motion-bar-visible'));
+          barObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.05 });
+
       observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
