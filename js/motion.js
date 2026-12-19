@@ -149,6 +149,7 @@
       records.forEach(record => {
         record.addedNodes.forEach(node => {
           if (node.nodeType === 1) refresh(node);
+          else if (node.nodeType === 3 && node.parentElement) prepareCounters(node.parentElement);
         });
         if (record.type === 'characterData' && record.target.parentElement) {
           prepareCounters(record.target.parentElement);
