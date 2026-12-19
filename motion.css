@@ -1,0 +1,92 @@
+/**
+ * Cirrel Motion Design
+ * Dezente, einmalige Einblendungen und Interaktionsfeedback.
+ * Layout, Farben und Abmessungen der bestehenden Komponenten bleiben unverändert.
+ */
+
+html.motion-enabled .motion-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 460ms cubic-bezier(.2, .7, .2, 1),
+    transform 460ms cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--motion-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+html.motion-enabled .motion-reveal.is-motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+html.motion-enabled .motion-counter {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.motion-enabled .content .card,
+  html.motion-enabled .content .stat-card,
+  html.motion-enabled .content .kpi,
+  html.motion-enabled .content .db-fig {
+    transition:
+      transform 220ms cubic-bezier(.2, .7, .2, 1),
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+  }
+
+  html.motion-enabled .content .card:hover,
+  html.motion-enabled .content .stat-card:hover,
+  html.motion-enabled .content .kpi:hover,
+  html.motion-enabled .content .db-fig:hover {
+    transform: translateY(-2px);
+  }
+
+  html.motion-enabled .content button,
+  html.motion-enabled .content .tab-button,
+  html.motion-enabled .content a.news-link {
+    transition:
+      transform 160ms ease,
+      filter 160ms ease,
+      background-color 160ms ease;
+  }
+
+  html.motion-enabled .content button:active,
+  html.motion-enabled .content .tab-button:active {
+    transform: scale(.985);
+  }
+}
+
+/* Animierte Balken nur für explizit markierte CSS-Balken. */
+html.motion-enabled [data-motion-bar] {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 850ms cubic-bezier(.2, .7, .2, 1);
+}
+
+html.motion-enabled [data-motion-bar].is-motion-visible {
+  transform: scaleX(var(--motion-bar-scale, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion-enabled .motion-reveal,
+  html.motion-enabled .motion-reveal.is-motion-visible,
+  html.motion-enabled [data-motion-bar],
+  html.motion-enabled [data-motion-bar].is-motion-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+    will-change: auto;
+  }
+
+  html.motion-enabled .content .card,
+  html.motion-enabled .content .stat-card,
+  html.motion-enabled .content .kpi,
+  html.motion-enabled .content .db-fig,
+  html.motion-enabled .content button,
+  html.motion-enabled .content .tab-button,
+  html.motion-enabled .content a.news-link {
+    transition: none;
+  }
+}
