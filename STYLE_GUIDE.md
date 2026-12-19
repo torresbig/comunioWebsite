@@ -1136,7 +1136,7 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - **Einbindung:** Alle HTML-Hauptseiten laden `motion.css` im Head und `js/motion.js` am Ende des Body.
 - **Once-Verhalten:** Einblendungen werden pro Element nur einmal abgespielt. Bereits sichtbare Elemente werden beim Scrollen nicht erneut animiert. Dynamisch neu erzeugte Elemente dürfen einmalig erscheinen.
 - **Zahlen:** Nur definierte KPI-Selektoren und Elemente mit `data-motion-counter` werden hochgezählt. Deutsche Zahlenformate, Vorzeichen, Nachkommastellen und Suffixe bleiben erhalten.
-- **Diagramme:** Chart.js-Animationen werden in den Statistikdiagrammen mit 950 ms und `easeOutQuart` ausgeführt. Datenwerte und Berechnungen bleiben unverändert.
+- **Diagramme und Balken:** Chart.js-Animationen werden in den Statistikdiagrammen mit 950 ms und `easeOutQuart` ausgeführt. Horizontale Statistikbalken wachsen beim ersten Sichtbarwerden auf ihre vorhandene Zielbreite. Datenwerte und Berechnungen bleiben unverändert.
 - **Interaktion:** Dezente Hover-/Active-Rückmeldungen sind auf Geräten mit Mauszeiger beschränkt, soweit Hover betroffen ist.
 - **Barrierefreiheit:** `prefers-reduced-motion: reduce` deaktiviert die Bewegungsanimationen. Inhalte bleiben vollständig sichtbar.
 - **Performance:** Animationen nutzen bevorzugt Opacity und Transform/Translate; Beobachtung erfolgt über `IntersectionObserver`. Dynamische Inhalte werden über einen begrenzten `MutationObserver` erkannt.
