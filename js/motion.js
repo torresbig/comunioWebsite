@@ -37,10 +37,10 @@
    * Präfix, Suffix und Nachkommastellen bleiben für die Ausgabe erhalten.
    */
   function parseFormattedNumber(text) {
-    const match = String(text || '').trim().match(/^([^0-9+\\-]*)([+\\-]?\\d[\\d.\\s]*(?:,\\d+)?)(.*)$/);
+    const match = String(text || '').trim().match(/^([^0-9+\-]*)([+\-]?\d[\d.\s]*(?:,\d+)?)(.*)$/);
     if (!match) return null;
 
-    const raw = match[2].replace(/\\s/g, '').replace(/\\./g, '').replace(',', '.');
+    const raw = match[2].replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
     const value = Number(raw);
     if (!Number.isFinite(value)) return null;
 
