@@ -68,6 +68,16 @@ html.motion-enabled [data-motion-bar].is-motion-visible {
   transform: scaleX(var(--motion-bar-scale, 1));
 }
 
+/* Horizontale Statistikbalken wachsen von links auf ihren Datenwert. */
+html.motion-enabled .motion-bar-reveal {
+  width: 0 !important;
+  transition: width 850ms cubic-bezier(.2, .7, .2, 1);
+}
+
+html.motion-enabled .motion-bar-reveal.is-motion-bar-visible {
+  width: var(--motion-target-width) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.motion-enabled .motion-reveal,
   html.motion-enabled .motion-reveal.is-motion-visible,
