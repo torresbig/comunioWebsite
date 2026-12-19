@@ -1127,3 +1127,17 @@ Diese Regeln gelten seitenübergreifend für Desktop und Mobile. Spezifische Sei
 - Spieltage ohne exakt elf eindeutige Startelfspieler werden für den jeweiligen Manager nicht ausgewertet und im Detailbereich kenntlich gemacht.
 - Die aktuelle Website-Berechnung rekonstruiert den Kaderstand vorläufig aus aktuellem Besitzerstand, Transfers, Aufstellungen und PointsDB. Sie ist eine Übergangslösung; die fachliche Berechnung soll später aus dem Java-Datenexport kommen.
 - Das Layout ist auf Desktop zweispaltig und unter 900 px einspaltig. Die KPI-Kacheln und Ranglisten bleiben auf Mobilgeräten kompakt. Andere Statistikbereiche und der Spieler-Reiter bleiben unverändert.
+
+
+## 13. Cirrel Motion Design (19.12.2026)
+
+- **Ziel:** Dezente, einmalige Einblendungen im Balanced-Stil. Bestehendes Glassmorphism, Farben, Abstände und Layouts bleiben unverändert.
+- **Zentrale Dateien:** `motion.css` enthält die visuellen Übergänge; `js/motion.js` steuert Einblendungen, Zahlenanimationen und dynamisch gerenderte Inhalte.
+- **Einbindung:** Alle HTML-Hauptseiten laden `motion.css` im Head und `js/motion.js` am Ende des Body.
+- **Once-Verhalten:** Einblendungen werden pro Element nur einmal abgespielt. Bereits sichtbare Elemente werden beim Scrollen nicht erneut animiert. Dynamisch neu erzeugte Elemente dürfen einmalig erscheinen.
+- **Zahlen:** Nur definierte KPI-Selektoren und Elemente mit `data-motion-counter` werden hochgezählt. Deutsche Zahlenformate, Vorzeichen, Nachkommastellen und Suffixe bleiben erhalten.
+- **Diagramme:** Chart.js-Animationen werden in den Statistikdiagrammen mit 950 ms und `easeOutQuart` ausgeführt. Datenwerte und Berechnungen bleiben unverändert.
+- **Interaktion:** Dezente Hover-/Active-Rückmeldungen sind auf Geräten mit Mauszeiger beschränkt, soweit Hover betroffen ist.
+- **Barrierefreiheit:** `prefers-reduced-motion: reduce` deaktiviert die Bewegungsanimationen. Inhalte bleiben vollständig sichtbar.
+- **Performance:** Animationen nutzen bevorzugt Opacity und Transform/Translate; Beobachtung erfolgt über `IntersectionObserver`. Dynamische Inhalte werden über einen begrenzten `MutationObserver` erkannt.
+- **Regel:** Keine Layoutänderungen, künstlichen Ladeverzögerungen, zusätzlichen Animationsbibliotheken oder dauerhaften Effekte. Desktop und Mobile sind getrennt zu prüfen.
