@@ -674,6 +674,7 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false, locale: 'de-DE',
+          animation: { duration: 950, easing: 'easeOutQuart' },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => fmt(context.parsed.y) + ' Punkte' } } },
           scales: {
             x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } },
@@ -733,7 +734,7 @@
       chart = new Chart($('pointsChart'), {
         type: 'line',
         data: { labels: days.map(day => `ST ${day}`), datasets: users.map((user, index) => ({ label: user.user.name || 'Unbekannt', data: days.map(day => number(user.punkteHistorie[day])), borderColor: colors[index % colors.length], backgroundColor: colors[index % colors.length], tension: 0.2, pointRadius: 2, spanGaps: false })) },
-        options: { responsive: true, maintainAspectRatio: false, locale: 'de-DE', interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), boxWidth: 10 } } }, scales: { x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), maxTicksLimit: 10 } }, y: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } } } }
+        options: { responsive: true, maintainAspectRatio: false, locale: 'de-DE', animation: { duration: 950, easing: 'easeOutQuart' }, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), boxWidth: 10 } } }, scales: { x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), maxTicksLimit: 10 } }, y: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } } } }
       });
     } catch (error) {
       console.warn('[Statistik] Punktediagramm konnte nicht erstellt werden:', error);
