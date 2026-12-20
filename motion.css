@@ -68,7 +68,19 @@ html.motion-enabled [data-motion-bar].is-motion-visible {
   transform: scaleX(var(--motion-bar-scale, 1));
 }
 
-/* Horizontale Statistikbalken wachsen von links auf ihren Datenwert. */
+/* Vertikale Trendbalken in Spielertabellen wachsen von unten nach oben. */
+html.motion-enabled .table-trend-chart .table-trend-bar {
+  transform: scaleY(0);
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 720ms cubic-bezier(.2, .7, .2, 1);
+}
+
+html.motion-enabled .table-trend-chart.is-motion-bar-visible .table-trend-bar {
+  transform: scaleY(1);
+}
+
+/* Horizontale Statistik-, Aufstellungs- und Struktur-Balken wachsen von links. */
 html.motion-enabled .motion-bar-reveal {
   width: 0 !important;
   transition: width 850ms cubic-bezier(.2, .7, .2, 1);
@@ -85,6 +97,11 @@ html.motion-enabled .motion-bar-reveal.is-motion-bar-visible {
   html.motion-enabled .motion-bar-reveal,
   html.motion-enabled .motion-bar-reveal.is-motion-bar-visible {
     width: var(--motion-target-width) !important;
+    transition: none;
+  }
+
+  html.motion-enabled .table-trend-chart .table-trend-bar {
+    transform: none;
     transition: none;
   }
 
