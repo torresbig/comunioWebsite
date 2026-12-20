@@ -11374,3 +11374,22 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   .missed-rank-row { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px; padding: 8px 6px; }
   .missed-rank-value { font-size: var(--fs-xs); }
 }
+
+
+/* Mobile Vereinsdetail: kompaktes Suchfeld für die Spielersuche im Kader. */
+@media (max-width:760px){
+  .clubs-page .club-roster-controls-card .clubs-search{
+    min-height:40px;
+    height:40px;
+    padding:0 12px;
+  }
+  .clubs-page .club-roster-controls-card .clubs-search input{
+    height:38px;
+    min-height:0;
+    padding:0;
+    line-height:1.2;
+    font-size:14px;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+}
