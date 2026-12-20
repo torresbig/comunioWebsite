@@ -137,10 +137,26 @@
    */
   function prepareBars(root) {
     if (!root || reducedMotion) return;
-    const selector = '.statistics-bar__fill, .missed-rank-track > span';
+    const selector = '.statistics-bar__fill, .missed-rank-track > span, .owner-stat-bar-fill, .owner-player-bar-fill, .club-position-track > i';
+    const verticalSelector = '.table-trend-chart';
     const bars = [];
-    if (root.nodeType === 1 && root.matches && root.matches(selector)) bars.push(root);
-    if (root.querySelectorAll) bars.push(...root.querySelectorAll(selector));
+    const trendCharts = [];
+    if (root.nodeType === 1 && root.matches) {
+      if (root.matches(selector)) bars.push(root);
+      if (root.matches(verticalSelector)) trendCharts.push(root);
+    }
+    if (root.querySelectorAll) {
+      bars.push(...root.querySelectorAll(selector));
+      trendCharts.push(...root.querySelectorAll(verticalSelector));
+    }
+
+    trendCharts.forEach(chart => {
+      if (chart.dataset.motionBarReady === 'true') return;
+      chart.dataset.motionBarReady = 'true';
+      chart.classList.add('motion-trend-reveal');
+      if (barObserver) barObserver.observe(chart);
+      else chart.classList.add('is-motion-bar-visible');
+    });
 
     bars.forEach(bar => {
       if (bar.dataset.motionBarReady === 'true') return;
@@ -172,6 +188,7 @@
       barObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-motion-bar-visible');
           entry.target.querySelectorAll('.motion-bar-reveal').forEach(bar => bar.classList.add('is-motion-bar-visible'));
           barObserver.unobserve(entry.target);
         });
