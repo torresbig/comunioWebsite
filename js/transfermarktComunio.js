@@ -308,6 +308,7 @@ async function renderTableSparklines(players) {
             const availableWidth = 140;
             const barWidth = Math.max(8, Math.floor((availableWidth - (barCount - 1) * barGap) / barCount));
             const totalWidth = barCount * barWidth + (barCount - 1) * barGap;
+            const gradientId = 'transferTrendGradient-' + String(playerId).replace(/[^a-zA-Z0-9_-]/g, '');
             const barsHtml = values.map((v, i) => {
                 const h = Math.max(4, (v - minV) / range * 24);
                 const x = i * (barWidth + barGap);
@@ -318,7 +319,6 @@ async function renderTableSparklines(players) {
                 const x = i * (barWidth + barGap) + barWidth / 2;
                 return `<text x="${x}" y="40" text-anchor="middle" font-size="8px" fill="var(--muted)" font-family="Urbanist, sans-serif">${Number(e.points) || 0}</text>`;
             }).join('');
-            const gradientId = 'transferTrendGradient-' + String(playerId).replace(/[^a-zA-Z0-9_-]/g, '');
             cell.innerHTML = `<svg class="table-trend-chart" width="${totalWidth}" height="42" viewBox="0 0 ${totalWidth} 42" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${gradientId}" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="var(--chart-bar-start, #258ed0)"/><stop offset="100%" stop-color="var(--chart-bar-end, #39c3c0)"/></linearGradient></defs>${barsHtml}${labelsHtml}</svg>`;
             // Auch nach asynchronem Nachladen die gemeinsame Balkenanimation initialisieren.
             window.CirrelMotion?.refresh(cell);
