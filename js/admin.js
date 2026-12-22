@@ -148,8 +148,21 @@
   }
 
   /**
-   * Ordnet bestehende ErrorType-Werte fachlichen Bereichen zu.
-   * Unbekannte oder künftig ergänzte Typen landen bewusst in "Sonstiges".
+   * Ordnet einen Error-DB-Eintrag anhand seines ErrorType einer fachlichen
+   * Gruppe im Admin Panel zu.
+   *
+   * <p>Die Reihenfolge wird über {@code order} festgelegt. Bekannte
+   * Quellbereiche (z. B. LigaInsider, ESPN und Transfermarkt), Datenqualität,
+   * GitHub sowie Programmfehler erhalten eigene Gruppen. Unbekannte Typen
+   * werden bewusst einer neutralen Auffanggruppe zugeordnet.</p>
+   *
+   * <p><b>Änderungsvermerk – ChatGPT, 22.12.2026:</b> Diese Funktion wurde
+   * ergänzt, um die zuvor ungegliederte Fehlerliste nach fachlichen Bereichen
+   * zu sortieren.</p>
+   *
+   * @param {Object} error einzelner Fehlerdatensatz aus der Error DB
+   * @returns {{id: string, label: string, order: number}} Gruppen-ID,
+   *          sichtbare Bezeichnung und Sortierreihenfolge
    */
   function getErrorCategory(error) {
     const type = String(error.errorType || 'UNBEKANNT').toUpperCase();
@@ -172,6 +185,20 @@
     return { id: 'program', label: 'Programm- und Verarbeitungsfehler', order: 6 };
   }
 
+  /**
+   * Rendert die aktuell gefilterten Fehler gruppiert im Admin Panel.
+   *
+   * <p>Die Funktion berücksichtigt die bereits angewendeten Such-, Typ- und
+   * Datumsfilter sowie die Begrenzung der sichtbaren Einträge. Anschließend
+   * werden die Treffer über {@link getErrorCategory} gruppiert und innerhalb
+   * der Gruppen als aufklappbare Detailkarten ausgegeben. Die vorhandenen
+   * Angaben zu Datum, Zeitstempel, Methode, Aufruf und URL bleiben erhalten.</p>
+   *
+   * <p><b>Änderungsvermerk – ChatGPT, 22.12.2026:</b> Die bisher flache Liste
+   * wurde durch gruppierte Abschnitte mit Trefferanzahl ersetzt. Filterung,
+   * Pagination und Detailfelder wurden dabei beibehalten; die Gruppen-
+   * bezeichnung wird zusätzlich in den Fehlerdetails angezeigt.</p>
+   */
   function renderErrorList() {
     const container = $('adminErrorList');
     if (!container) return;
