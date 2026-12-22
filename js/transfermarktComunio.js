@@ -312,13 +312,16 @@ async function renderTableSparklines(players) {
                 const h = Math.max(4, (v - minV) / range * 24);
                 const x = i * (barWidth + barGap);
                 const tip = `${last5[i].key}. Spieltag - ${v} Punkte`;
-                return `<rect x="${x}" y="${30 - h}" width="${barWidth}" height="${h}" fill="var(--accent)" rx="2"><title>${tip}</title></rect>`;
+                return `<rect class="table-trend-bar" x="${x}" y="${30 - h}" width="${barWidth}" height="${h}" fill="url(#${gradientId})" rx="2"><title>${tip}</title></rect>`;
             }).join('');
             const labelsHtml = last5.map((e, i) => {
                 const x = i * (barWidth + barGap) + barWidth / 2;
                 return `<text x="${x}" y="40" text-anchor="middle" font-size="8px" fill="var(--muted)" font-family="Urbanist, sans-serif">${Number(e.points) || 0}</text>`;
             }).join('');
-            cell.innerHTML = `<svg width="${totalWidth}" height="42" viewBox="0 0 ${totalWidth} 42" xmlns="http://www.w3.org/2000/svg">${barsHtml}${labelsHtml}</svg>`;
+            const gradientId = 'transferTrendGradient-' + String(playerId).replace(/[^a-zA-Z0-9_-]/g, '');
+            cell.innerHTML = `<svg class="table-trend-chart" width="${totalWidth}" height="42" viewBox="0 0 ${totalWidth} 42" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${gradientId}" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="var(--chart-bar-start, #258ed0)"/><stop offset="100%" stop-color="var(--chart-bar-end, #39c3c0)"/></linearGradient></defs>${barsHtml}${labelsHtml}</svg>`;
+            // Auch nach asynchronem Nachladen die gemeinsame Balkenanimation initialisieren.
+            window.CirrelMotion?.refresh(cell);
         });
     } catch (e) {
         addDebug('Sparkline-Fehler: ' + e.message);
