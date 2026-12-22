@@ -11482,3 +11482,61 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
   .admin-refresh.is-loading > span, .admin-spinner { animation: none; }
   .admin-chart-bar, .admin-error-chevron { transition: none; }
 }
+
+/* =========================================================
+   Admin Panel – NAS-Laufhistorie
+   ========================================================= */
+.admin-run-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-3); }
+.admin-run-kpi { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card-2); }
+.admin-run-kpi > span { color: var(--muted); font-size: var(--fs-xs); }
+.admin-run-kpi > strong { color: var(--ink-2); font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.admin-run-kpi > small { color: var(--muted); font-size: 10px; }
+.admin-run-list { display: flex; flex-direction: column; gap: 8px; }
+.admin-run-entry { border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); overflow: hidden; }
+.admin-run-entry[open] { background: var(--card); border-color: var(--line-2); }
+.admin-run-entry > summary { display: grid; grid-template-columns: 9px minmax(0, 1fr) 18px; align-items: center; gap: 11px; padding: 12px 13px; cursor: pointer; list-style: none; }
+.admin-run-entry > summary::-webkit-details-marker { display: none; }
+.admin-run-status-dot, .admin-run-step-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.admin-run-status-dot.is-success, .admin-run-step-dot.is-success { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+.admin-run-status-dot.is-running, .admin-run-step-dot.is-running { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.admin-run-status-dot.is-failed, .admin-run-step-dot.is-failed { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+.admin-run-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.admin-run-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.admin-run-title-row strong { color: var(--ink-2); font-size: var(--fs-sm); }
+.admin-run-title-row time, .admin-run-meta { color: var(--muted); font-size: var(--fs-xs); }
+.admin-run-meta { overflow-wrap: anywhere; }
+.admin-run-chevron { color: var(--muted); font-size: 18px; text-align: center; transition: transform .18s ease; }
+.admin-run-entry[open] .admin-run-chevron { transform: rotate(180deg); }
+.admin-run-details { padding: 0 13px 13px 33px; }
+.admin-run-times { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+.admin-run-details h4 { margin: 12px 0 6px; color: var(--ink-2); font-size: var(--fs-xs); font-weight: 700; }
+.admin-run-step { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.admin-run-step-name { color: var(--ink-2); font-size: var(--fs-xs); }
+.admin-run-step-duration, .admin-run-step-status { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.admin-run-step-status.is-success { color: var(--good); }
+.admin-run-step-status.is-failed { color: var(--bad); }
+.admin-run-step-status.is-running { color: var(--accent-text); }
+.admin-run-step-message { grid-column: 2 / -1; color: var(--bad); font-size: 10px; overflow-wrap: anywhere; }
+.admin-run-errors { display: flex; flex-direction: column; gap: 7px; padding-top: 8px; border-top: 1px solid var(--line); }
+.admin-run-errors > strong { color: var(--warn); font-size: var(--fs-xs); }
+.admin-run-error { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 3px 10px; padding: 8px 9px; border-radius: 8px; background: var(--card-2); }
+.admin-run-error > span { color: var(--bad); font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
+.admin-run-error > small { color: var(--muted); font-size: 10px; }
+.admin-run-error > p { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.admin-run-no-errors { padding: 8px 0; color: var(--muted); font-size: var(--fs-xs); }
+.admin-run-failure { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.admin-run-note { margin-top: 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .admin-run-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-run-kpi:first-child { grid-column: 1 / -1; }
+  .admin-run-entry > summary { padding: 10px; gap: 8px; }
+  .admin-run-details { padding-left: 27px; }
+  .admin-run-step { grid-template-columns: 8px minmax(0, 1fr) auto; gap: 7px; }
+  .admin-run-step-status { grid-column: 2 / -1; justify-self: start; }
+  .admin-run-step-message { grid-column: 2 / -1; }
+  .admin-run-error { grid-template-columns: minmax(0, 1fr); }
+  .admin-run-error > small { grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-run-chevron { transition: none; }
+}

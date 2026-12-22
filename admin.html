@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Admin – Comunio Ultra</title>
   <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="cirrel-full.css?v=20261222-admin">
+  <link rel="stylesheet" href="cirrel-full.css?v=20261222-nas-runs">
 </head>
 <body class="app admin-page">
   <div class="bg"><i></i><i></i><i></i><i></i></div>
@@ -112,6 +112,18 @@
           <div class="admin-list-footer"><span class="muted" id="adminListSummary"></span><button type="button" class="btn btn--ghost btn--sm" id="adminLoadMore" hidden>Weitere Einträge laden</button></div>
         </section>
 
+        <section class="card admin-section admin-runs-section">
+          <div class="admin-section-head">
+            <div><h3>NAS-Läufe</h3><p class="muted">Tatsächliche Programmstarts, Laufzeiten und Verarbeitungsschritte</p></div>
+            <span class="admin-section-meta" id="adminRunCount">—</span>
+          </div>
+          <div class="admin-run-summary" id="adminRunSummary">
+            <div class="admin-loading">NAS-Laufhistorie wird geladen …</div>
+          </div>
+          <div class="admin-run-list" id="adminRunList"></div>
+          <p class="admin-run-note">Fehler werden anhand ihrer Zeitstempel den jeweiligen NAS-Läufen zugeordnet. Ein erfolgreicher Lauf kann daher trotzdem protokollierte Einzelprobleme enthalten.</p>
+        </section>
+
         <section class="card admin-section">
           <div class="admin-section-head"><div><h3>Letzte Datenaktualisierungen</h3><p class="muted">Zeitstempel aus LastUpdatesList.json</p></div><span class="admin-section-meta" id="adminUpdateCount">—</span></div>
           <div class="admin-updates-grid" id="adminUpdatesList"><div class="admin-loading">Datenstatus wird geladen …</div></div>
@@ -120,10 +132,10 @@
       </div>
     </main>
   </div>
-  <script src="js/config.js?v=20261222-admin"></script>
+  <script src="js/config.js?v=20261222-nas-runs"></script>
   <script src="js/utils.js?v=20261222-admin"></script>
   <script src="js/hamburgerMenu.js?v=20261222-admin"></script>
   <script src="js/theme-manager.js"></script>
-  <script src="js/admin.js?v=20261222-1"></script>
+  <script src="js/admin.js?v=20261222-nas-runs"></script>
 </body>
 </html>
