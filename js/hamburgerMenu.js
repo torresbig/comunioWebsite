@@ -65,6 +65,24 @@ function appendAccessParam(url) {
     }
 
     function initFinanceNavigation() {
+        // Der Admin-Menüpunkt erscheint ausschließlich im bereits freigeschalteten
+        // Finanzbereich. Das ist eine UI-Sichtbarkeit, keine serverseitige Authentifizierung.
+        if (typeof window.hasFinanceAccess === 'function' && window.hasFinanceAccess()) {
+            const navGroup = document.querySelector('.snav__group');
+            if (navGroup && !navGroup.querySelector('[data-admin-navigation]')) {
+                const adminLink = document.createElement('a');
+                adminLink.href = appendAccessParam('admin.html');
+                adminLink.className = 'snav__item';
+                adminLink.dataset.adminNavigation = 'true';
+                adminLink.innerHTML = '<span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 5 3.2 8.2 7.5 10 4.3-1.8 7.5-5 7.5-10V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="snav__label">Admin</span>';
+                if (location.pathname.endsWith('/admin.html') || location.pathname === '/admin.html') {
+                    adminLink.classList.add('active');
+                    adminLink.setAttribute('aria-current', 'page');
+                }
+                navGroup.appendChild(adminLink);
+            }
+        }
+
         const logo = document.querySelector('.side__head .mark');
         let clicks = 0;
         let timeout;
