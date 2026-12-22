@@ -147,6 +147,31 @@
     renderErrorList();
   }
 
+  /**
+   * Ordnet bestehende ErrorType-Werte fachlichen Bereichen zu.
+   * Unbekannte oder künftig ergänzte Typen landen bewusst in "Sonstiges".
+   */
+  function getErrorCategory(error) {
+    const type = String(error.errorType || 'UNBEKANNT').toUpperCase();
+    if (type.startsWith('LIGAINSIDER')) {
+      return { id: 'ligainsider', label: 'LigaInsider · Status & Spielerzuordnung', order: 1 };
+    }
+    if (type.startsWith('ESPN_') || type.startsWith('COMANALYSTICS') ||
+        type.startsWith('TRANSERMARKT') || type.startsWith('TRANSFERMARKT')) {
+      return { id: 'sources', label: 'Externe Datenquellen', order: 2 };
+    }
+    if (['NICHTINLIGA', 'DELETE_ATTRIBUT_ARRAY_NOT_EMPTY'].includes(type)) {
+      return { id: 'data', label: 'Datenqualität & Spielerzuordnung', order: 3 };
+    }
+    if (type.startsWith('GITHUB_')) {
+      return { id: 'github', label: 'GitHub & Datenabruf', order: 4 };
+    }
+    if (type === 'NONE' || type === 'UNBEKANNT') {
+      return { id: 'other', label: 'Sonstige / nicht klassifizierte Einträge', order: 5 };
+    }
+    return { id: 'program', label: 'Programm- und Verarbeitungsfehler', order: 6 };
+  }
+
   function renderErrorList() {
     const container = $('adminErrorList');
     if (!container) return;
@@ -160,31 +185,50 @@
       return;
     }
 
-    container.innerHTML = shown.map(error => {
-      const type = error.errorType || 'UNBEKANNT';
-      const timestamp = formatDateTime(error.timestamp || error.date);
-      const message = error.message || 'Keine Fehlermeldung hinterlegt.';
-      const details = [
-        ['Methode', error.methode],
-        ['Aufruf', error.acception],
-        ['URL', error.url]
-      ].filter(([, value]) => value);
-      return `<details class="admin-error-entry">
-        <summary>
-          <span class="admin-error-marker" aria-hidden="true"></span>
-          <span class="admin-error-main">
-            <span class="admin-error-meta"><strong class="admin-error-type">${escapeHtml(type)}</strong><time>${escapeHtml(timestamp)}</time></span>
-            <span class="admin-error-message">${escapeHtml(message)}</span>
-          </span>
-          <span class="admin-error-chevron" aria-hidden="true">⌄</span>
-        </summary>
-        <div class="admin-error-details">
-          <div class="admin-detail-row"><span>Datum</span><strong>${escapeHtml(error.date || '—')}</strong></div>
-          <div class="admin-detail-row"><span>Zeitstempel</span><strong>${escapeHtml(error.timestamp || '—')}</strong></div>
-          ${details.map(([label, value]) => `<div class="admin-detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}
-        </div>
-      </details>`;
-    }).join('');
+    const groups = new Map();
+    shown.forEach(error => {
+      const category = getErrorCategory(error);
+      if (!groups.has(category.id)) groups.set(category.id, { ...category, errors: [] });
+      groups.get(category.id).errors.push(error);
+    });
+
+    container.innerHTML = [...groups.values()]
+      .sort((a, b) => a.order - b.order)
+      .map(group => {
+        const entries = group.errors.map(error => {
+          const type = error.errorType || 'UNBEKANNT';
+          const timestamp = formatDateTime(error.timestamp || error.date);
+          const message = error.message || 'Keine Fehlermeldung hinterlegt.';
+          const details = [
+            ['Methode', error.methode],
+            ['Aufruf', error.acception],
+            ['URL', error.url]
+          ].filter(([, value]) => value);
+          return `<details class="admin-error-entry">
+            <summary>
+              <span class="admin-error-marker" aria-hidden="true"></span>
+              <span class="admin-error-main">
+                <span class="admin-error-meta"><strong class="admin-error-type">${escapeHtml(type)}</strong><time>${escapeHtml(timestamp)}</time></span>
+                <span class="admin-error-message">${escapeHtml(message)}</span>
+              </span>
+              <span class="admin-error-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="admin-error-details">
+              <div class="admin-detail-row"><span>Bereich</span><strong>${escapeHtml(group.label)}</strong></div>
+              <div class="admin-detail-row"><span>Datum</span><strong>${escapeHtml(error.date || '—')}</strong></div>
+              <div class="admin-detail-row"><span>Zeitstempel</span><strong>${escapeHtml(error.timestamp || '—')}</strong></div>
+              ${details.map(([label, value]) => `<div class="admin-detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}
+            </div>
+          </details>`;
+        }).join('');
+        return `<section class="admin-error-group">
+          <div class="admin-error-group-head">
+            <strong>${escapeHtml(group.label)}</strong>
+            <span>${group.errors.length.toLocaleString('de-DE')}</span>
+          </div>
+          <div class="admin-error-group-list">${entries}</div>
+        </section>`;
+      }).join('');
   }
 
   function renderUpdates(data) {

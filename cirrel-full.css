@@ -11540,3 +11540,29 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
 @media (prefers-reduced-motion: reduce) {
   .admin-run-chevron { transition: none; }
 }
+
+
+/* Admin Error DB: fachliche Gruppierung */
+.admin-error-list { gap: 16px; }
+.admin-error-group { min-width: 0; }
+.admin-error-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 8px;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.admin-error-group-head span {
+  flex: 0 0 auto;
+  min-width: 25px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.admin-error-group-list { display: flex; flex-direction: column; gap: 7px; }
