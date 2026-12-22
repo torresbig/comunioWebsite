@@ -9123,7 +9123,7 @@ body:has(#lineupList) #nonStarterSection > .card {
     color: var(--ink-2); font-size: 9px; font-weight: 500;
   }
   .transfer-market-page #transferTable .sparkline-cell svg {
-    display: block; width: min(100%, 210px); height: 24px; overflow: visible;
+    display: block; width: min(100%, 210px); height: auto; max-height: none; overflow: visible;
   }
 }
 
