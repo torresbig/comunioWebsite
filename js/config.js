@@ -37,7 +37,8 @@ const DATA_URLS = {
   notInLiga: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/NotInLigaDB.json`,
   // Interne Systemprotokolle für das Admin Panel.
   errorDb: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/ErrorDb.json`,
-  lastUpdates: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/LastUpdatesList.json`
+  lastUpdates: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/LastUpdatesList.json`,
+  nasRunHistory: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/NasRunHistory.json`
 };
 
 const WEBSITE_URLS = {
