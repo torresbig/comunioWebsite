@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin – Comunio Ultra</title>
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="cirrel-full.css?v=20261222-admin">
+</head>
+<body class="app admin-page">
+  <div class="bg"><i></i><i></i><i></i><i></i></div>
+  <aside class="side" id="sidebar">
+    <div class="side__head">
+      <div class="brand">
+        <button type="button" class="mark" aria-label="Comunio">C</button>
+        <div class="brand__text"><b>Comunio</b><span>Ultra</span></div>
+      </div>
+    </div>
+    <nav class="snav">
+      <div class="snav__pill"></div>
+      <div class="snav__group">
+        <div class="side__group">Navigation</div>
+        <a href="index.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></span><span class="snav__label">News</span></a>
+        <a href="useruebersicht.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="snav__label">Userübersicht</span></a>
+        <a href="vereine.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span><span class="snav__label">Vereine</span></a>
+        <a href="playerDb.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span class="snav__label">Spielerdatenbank</span></a>
+        <a href="statistik.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></span><span class="snav__label">Statistik</span></a>
+        <a href="voraussichtlicheAufstellung.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span class="snav__label">Aufstellungen</span></a>
+        <a href="transfermarktComunio.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><span class="snav__label">Transfermarkt (Comunio)</span></a>
+        <a href="transfers.html" class="snav__item"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12H3M18 6l3 6-3 6M6 6l-3 6 3 6"/></svg></span><span class="snav__label">Transferübersicht</span></a>
+      </div>
+    </nav>
+    <div class="side__foot">
+      <div class="side__theme" data-tip="Dark mode" aria-label="Dark mode">
+        <svg class="ico ico--sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/></svg>
+        <svg class="ico ico--moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span>Dark mode</span>
+        <button type="button" class="side__switch" role="switch" aria-checked="false" aria-label="Dark mode"><i></i></button>
+      </div>
+      <a class="side-project-link" href="projektinfo.html">Über dieses Projekt</a>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+  <div class="main">
+    <header class="top">
+      <div class="top__in">
+        <button class="btn btn--ghost" id="mobileMenuBtn" aria-label="Menü öffnen" aria-expanded="false" aria-controls="sidebar">
+          <svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        </button>
+        <div class="top__hello">
+          <span class="admin-eyebrow">Interner Bereich</span>
+          <h1 class="fs-4xl fw-bold">Admin Panel</h1>
+        </div>
+        <div class="tools">
+          <span class="admin-live-status"><i></i> Datenübersicht</span>
+        </div>
+      </div>
+    </header>
+    <main class="content admin-content">
+      <section id="adminAccessDenied" class="card admin-state-card" hidden>
+        <div class="admin-state-icon">⌑</div>
+        <h2>Kein Zugriff</h2>
+        <p class="muted">Das Admin Panel ist nur über den freigeschalteten internen Bereich erreichbar.</p>
+        <a class="btn btn--primary" href="index.html">Zurück zur Webseite</a>
+      </section>
+
+      <div id="adminDashboard" hidden>
+        <div class="admin-intro">
+          <div>
+            <p class="muted">Systemübersicht</p>
+            <h2>Fehlerprotokoll & Datenstatus</h2>
+            <p class="muted">Gesammelte Fehler aus der Comunio NAS App – neueste Einträge zuerst.</p>
+          </div>
+          <button type="button" class="btn btn--ghost admin-refresh" id="adminRefresh"><span aria-hidden="true">↻</span> Aktualisieren</button>
+        </div>
+
+        <div class="admin-security-note" role="note">
+          <strong>Hinweis zum Zugriff:</strong> Die bestehende Freischaltung der Webseite steuert hier nur die Anzeige. Die JSON-Dateien liegen in einem öffentlichen GitHub-Repository und sind dadurch auch ohne dieses Panel direkt abrufbar.
+        </div>
+
+        <section class="db-kpi-group admin-kpis" aria-label="Fehlerkennzahlen">
+          <article class="card p-3"><div class="db-kpi-label">Fehler gesamt</div><div class="db-kpi-value" id="adminTotalErrors">—</div></article>
+          <article class="card p-3"><div class="db-kpi-label">Heute</div><div class="db-kpi-value" id="adminTodayErrors">—</div></article>
+          <article class="card p-3"><div class="db-kpi-label">Fehlertypen</div><div class="db-kpi-value" id="adminErrorTypes">—</div></article>
+          <article class="card p-3"><div class="db-kpi-label">Letzter Fehler</div><div class="db-kpi-value admin-kpi-date" id="adminLastError">—</div></article>
+        </section>
+
+        <section class="card admin-section">
+          <div class="admin-section-head">
+            <div><h3>Fehlerentwicklung</h3><p class="muted">Fehler pro Tag · letzte 14 Tage</p></div>
+            <span class="admin-section-meta" id="adminChartTotal">—</span>
+          </div>
+          <div class="admin-chart" id="adminErrorChart" role="img" aria-label="Fehler pro Tag"></div>
+        </section>
+
+        <section class="card admin-section">
+          <div class="admin-section-head">
+            <div><h3>Error DB</h3><p class="muted">Alle protokollierten Einträge chronologisch absteigend</p></div>
+            <span class="admin-section-meta" id="adminVisibleCount">—</span>
+          </div>
+          <div class="admin-filters">
+            <label class="admin-search"><span>Suche</span><input class="input input--glass" id="adminSearch" type="search" placeholder="Fehlermeldung, Typ, Methode …" autocomplete="off"></label>
+            <label><span>Fehlertyp</span><select class="input input--glass" id="adminTypeFilter"><option value="">Alle Fehlertypen</option></select></label>
+            <label><span>Von</span><input class="input input--glass" id="adminDateFrom" type="date"></label>
+            <label><span>Bis</span><input class="input input--glass" id="adminDateTo" type="date"></label>
+            <button type="button" class="btn btn--ghost btn--sm" id="adminResetFilters">Filter zurücksetzen</button>
+          </div>
+          <div class="admin-error-list" id="adminErrorList" aria-live="polite">
+            <div class="admin-loading"><span class="admin-spinner"></span> Fehlerdaten werden geladen …</div>
+          </div>
+          <div class="admin-list-footer"><span class="muted" id="adminListSummary"></span><button type="button" class="btn btn--ghost btn--sm" id="adminLoadMore" hidden>Weitere Einträge laden</button></div>
+        </section>
+
+        <section class="card admin-section">
+          <div class="admin-section-head"><div><h3>Letzte Datenaktualisierungen</h3><p class="muted">Zeitstempel aus LastUpdatesList.json</p></div><span class="admin-section-meta" id="adminUpdateCount">—</span></div>
+          <div class="admin-updates-grid" id="adminUpdatesList"><div class="admin-loading">Datenstatus wird geladen …</div></div>
+        </section>
+        <p class="admin-footnote" id="adminLastLoaded"></p>
+      </div>
+    </main>
+  </div>
+  <script src="js/config.js?v=20261222-admin"></script>
+  <script src="js/utils.js?v=20261222-admin"></script>
+  <script src="js/hamburgerMenu.js?v=20261222-admin"></script>
+  <script src="js/theme-manager.js"></script>
+  <script src="js/admin.js?v=20261222-1"></script>
+</body>
+</html>
