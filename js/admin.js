@@ -7,7 +7,7 @@
 
   const PAGE_SIZE = 40;
   const $ = id => document.getElementById(id);
-  const state = { errors: [], filtered: [], visible: PAGE_SIZE, updates: null };
+  const state = { errors: [], filtered: [], visible: PAGE_SIZE, updates: null, runs: [] };
 
   const UPDATE_LABELS = {
     news: 'News',
@@ -213,6 +213,103 @@
     }).join('');
   }
 
+
+  /** Formatiert eine Laufzeit kompakt für die Admin-Übersicht. */
+  function formatDuration(milliseconds) {
+    const ms = Math.max(0, Number(milliseconds) || 0);
+    const seconds = Math.floor(ms / 1000);
+    if (seconds < 60) return seconds + ' s';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return minutes + ' min ' + (seconds % 60) + ' s';
+    const hours = Math.floor(minutes / 60);
+    return hours + ' h ' + (minutes % 60) + ' min';
+  }
+
+  /** Ordnet Error-DB-Einträge anhand ihrer Zeitstempel einem NAS-Lauf zu. */
+  function getErrorsForRun(run) {
+    const start = parseTimestamp(run.startedAt);
+    const end = parseTimestamp(run.finishedAt) || Date.now();
+    if (!Number.isFinite(start)) return [];
+    return state.errors.filter(error => Number.isFinite(error._time) && error._time >= start && error._time <= end);
+  }
+
+  /** Rendert Laufstatus, Laufzeiten, Verarbeitungsschritte und zeitlich passende Fehler. */
+  function renderNasRuns(data) {
+    const summary = $('adminRunSummary');
+    const list = $('adminRunList');
+    if (!summary || !list) return;
+
+    const rawRuns = data && Array.isArray(data.runs) ? data.runs : [];
+    state.runs = rawRuns.slice().sort((a, b) => parseTimestamp(b.startedAt) - parseTimestamp(a.startedAt));
+    setText('adminRunCount', state.runs.length.toLocaleString('de-DE') + ' Läufe');
+
+    if (!state.runs.length) {
+      summary.innerHTML = '<div class="admin-empty"><strong>Noch keine NAS-Läufe protokolliert.</strong><span>Die Übersicht füllt sich automatisch, sobald die aktualisierte Java-Anwendung auf der NAS gestartet wurde.</span></div>';
+      list.innerHTML = '';
+      return;
+    }
+
+    const successful = state.runs.filter(run => run.status === 'SUCCESS').length;
+    const failed = state.runs.filter(run => run.status === 'FAILED' || run.status === 'INTERRUPTED').length;
+    const latest = state.runs[0];
+    const latestStatus = latest.status || 'UNKNOWN';
+    const latestStatusLabel = latestStatus === 'SUCCESS' ? 'Erfolgreich' :
+      latestStatus === 'FAILED' ? 'Fehlgeschlagen' :
+      latestStatus === 'INTERRUPTED' ? 'Abgebrochen' :
+      latestStatus === 'RUNNING' ? 'Läuft gerade' : 'Unbekannt';
+
+    summary.innerHTML =
+      '<div class="admin-run-kpi"><span>Letzter Lauf</span><strong>' + escapeHtml(latestStatusLabel) + '</strong><small>' + escapeHtml(formatDateTime(latest.startedAt)) + '</small></div>' +
+      '<div class="admin-run-kpi"><span>Erfolgreich</span><strong>' + successful.toLocaleString('de-DE') + '</strong><small>von ' + state.runs.length.toLocaleString('de-DE') + ' protokollierten Läufen</small></div>' +
+      '<div class="admin-run-kpi"><span>Fehlgeschlagen / abgebrochen</span><strong>' + failed.toLocaleString('de-DE') + '</strong><small>inklusive unerwartet beendeter Prozesse</small></div>';
+
+    list.innerHTML = state.runs.map(run => {
+      const status = run.status || 'UNKNOWN';
+      const statusLabels = { SUCCESS: 'Erfolgreich', FAILED: 'Fehlgeschlagen', INTERRUPTED: 'Abgebrochen', RUNNING: 'Läuft gerade' };
+      const statusClass = status === 'SUCCESS' ? 'success' : status === 'RUNNING' ? 'running' : 'failed';
+      const start = parseTimestamp(run.startedAt);
+      const end = parseTimestamp(run.finishedAt) || (status === 'RUNNING' ? Date.now() : start);
+      const duration = Number.isFinite(Number(run.durationMs)) ? Number(run.durationMs) : (Number.isFinite(start) && Number.isFinite(end) ? end - start : 0);
+      const matchedErrors = getErrorsForRun(run);
+      const steps = Array.isArray(run.steps) ? run.steps : [];
+      const stepHtml = steps.map(step => {
+        const stepStatus = step.status || 'UNKNOWN';
+        const stepClass = stepStatus === 'SUCCESS' ? 'success' : stepStatus === 'RUNNING' ? 'running' : 'failed';
+        const stepLabel = stepStatus === 'SUCCESS' ? 'OK' : stepStatus === 'RUNNING' ? 'Läuft' : stepStatus === 'ERROR' ? 'Fehler' : stepStatus === 'INTERRUPTED' ? 'Abgebrochen' : '—';
+        const stepDuration = step.durationMs == null ? '' : formatDuration(step.durationMs);
+        return '<div class="admin-run-step">' +
+          '<span class="admin-run-step-dot is-' + stepClass + '"></span>' +
+          '<span class="admin-run-step-name">' + escapeHtml(step.name || 'Unbekannter Schritt') + '</span>' +
+          '<span class="admin-run-step-duration">' + escapeHtml(stepDuration) + '</span>' +
+          '<span class="admin-run-step-status is-' + stepClass + '">' + escapeHtml(stepLabel) + '</span>' +
+          (step.message ? '<small class="admin-run-step-message">' + escapeHtml(step.message) + '</small>' : '') +
+        '</div>';
+      }).join('');
+
+      const errorHtml = matchedErrors.length ? '<div class="admin-run-errors"><strong>' + matchedErrors.length + ' passende Error-DB-Einträge</strong>' +
+        matchedErrors.slice(0, 8).map(error => '<div class="admin-run-error"><span>' + escapeHtml(error.errorType || 'UNBEKANNT') + '</span><small>' + escapeHtml(formatDateTime(error.timestamp || error.date)) + '</small><p>' + escapeHtml(error.message || 'Keine Fehlermeldung') + '</p></div>').join('') +
+        (matchedErrors.length > 8 ? '<small>Weitere ' + (matchedErrors.length - 8) + ' Fehler sind in der Error DB aufgeführt.</small>' : '') +
+        '</div>' : '<p class="admin-run-no-errors">Keine zeitlich zugeordneten Error-DB-Einträge.</p>';
+
+      return '<details class="admin-run-entry">' +
+        '<summary>' +
+          '<span class="admin-run-status-dot is-' + statusClass + '"></span>' +
+          '<span class="admin-run-main">' +
+            '<span class="admin-run-title-row"><strong>' + escapeHtml(statusLabels[status] || status) + '</strong><time>' + escapeHtml(formatDateTime(run.startedAt)) + '</time></span>' +
+            '<span class="admin-run-meta">' + (run.matchday != null ? 'Spieltag ' + escapeHtml(run.matchday) + ' · ' : '') + escapeHtml(formatDuration(duration)) + ' · ' + steps.length + ' Schritte · ' + matchedErrors.length + ' Fehler im Zeitraum</span>' +
+          '</span>' +
+          '<span class="admin-run-chevron" aria-hidden="true">⌄</span>' +
+        '</summary>' +
+        '<div class="admin-run-details">' +
+          '<div class="admin-run-times"><span>Start: ' + escapeHtml(formatDateTime(run.startedAt)) + '</span><span>Ende: ' + escapeHtml(run.finishedAt ? formatDateTime(run.finishedAt) : 'Noch nicht beendet') + '</span></div>' +
+          (run.failureMessage ? '<div class="admin-run-failure"><strong>' + escapeHtml(run.failureType || 'Fehler') + '</strong><span>' + escapeHtml(run.failureMessage) + '</span></div>' : '') +
+          '<h4>Verarbeitungsschritte</h4>' + (stepHtml || '<p class="admin-run-no-errors">Keine Schrittdetails vorhanden.</p>') +
+          '<h4>Fehler während dieses Laufs</h4>' + errorHtml +
+        '</div>' +
+      '</details>';
+    }).join('');
+  }
+
   async function loadData() {
     const refresh = $('adminRefresh');
     if (refresh) {
@@ -221,9 +318,10 @@
     }
     setText('adminLastLoaded', 'Daten werden aktualisiert …');
     try {
-      const [errorResponse, updateResponse] = await Promise.all([
+      const [errorResponse, updateResponse, runResponse] = await Promise.all([
         fetch(DATA_URLS.errorDb + '?t=' + Date.now(), { cache: 'no-store' }),
-        fetch(DATA_URLS.lastUpdates + '?t=' + Date.now(), { cache: 'no-store' })
+        fetch(DATA_URLS.lastUpdates + '?t=' + Date.now(), { cache: 'no-store' }),
+        fetch(DATA_URLS.nasRunHistory + '?t=' + Date.now(), { cache: 'no-store' })
       ]);
       if (!errorResponse.ok) throw new Error('Error DB konnte nicht geladen werden (HTTP ' + errorResponse.status + ').');
       const errorData = await errorResponse.json();
@@ -238,6 +336,15 @@
         renderUpdates(state.updates);
       } else {
         $('adminUpdatesList').innerHTML = '<div class="admin-empty">Aktualisierungsdaten konnten nicht geladen werden.</div>';
+      }
+
+      if (runResponse.ok) {
+        renderNasRuns(await runResponse.json());
+      } else if (runResponse.status === 404) {
+        renderNasRuns({ runs: [] });
+      } else {
+        $('adminRunSummary').innerHTML = '<div class="admin-empty">NAS-Laufhistorie konnte nicht geladen werden (HTTP ' + runResponse.status + ').</div>';
+        $('adminRunList').innerHTML = '';
       }
       setText('adminLastLoaded', 'Zuletzt geladen: ' + new Date().toLocaleString('de-DE'));
     } catch (error) {
