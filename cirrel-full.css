@@ -11434,7 +11434,7 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
 .admin-load-error button { margin-top: 6px; }
 .admin-spinner { width: 20px; height: 20px; border: 2px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: admin-spin .8s linear infinite; }
 .admin-updates-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
-.admin-update-item { display: grid; grid-template-columns: 8px minmax(0, 1fr) minmax(0,, auto); align-items: center; gap: 9px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.admin-update-item { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
 .admin-update-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .admin-update-dot.is-current { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
 .admin-update-dot.is-empty { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
