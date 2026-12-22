@@ -34,7 +34,10 @@ const DATA_URLS = {
   matchdayInfo: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/MatchdayDataList.json`,
   // Spieler, die nicht (mehr) in der Liga-/Spielerdatenbank stehen, aber weiterhin
   // Usern zugeordnet sein koennen (NotInLigaDB.json; enthaelt u.a. data.retired).
-  notInLiga: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/NotInLigaDB.json`
+  notInLiga: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/NotInLigaDB.json`,
+  // Interne Systemprotokolle für das Admin Panel.
+  errorDb: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/ErrorDb.json`,
+  lastUpdates: `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO_Data}/main/data/LastUpdatesList.json`
 };
 
 const WEBSITE_URLS = {
