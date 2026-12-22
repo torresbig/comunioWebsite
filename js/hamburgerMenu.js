@@ -1,21 +1,42 @@
-// Helfer: fügt den ?access=torresbig-Parameter an interne Links an,
-// DAMIT der Zugriff auf versteckte Finanzdaten beim Navigieren erhalten bleibt.
-// WICHTIG: nur anhängen, wenn die AKTUELLE Seite bereits mit dem Parameter
-// geöffnet wurde. Ein bloßer Klick auf ein Menü-Link setzt den Parameter
-// niemals von selbst – er ist kein Standard.
+// KI-Änderung (ChatGPT), 22.12.2026:
+// Interne Navigation übernimmt jetzt sämtliche Query-Parameter der aktuellen URL.
+// Zielparameter haben Vorrang; der Finanzzugriff wird weiterhin nur ergänzt,
+// wenn er auf der aktuellen Seite bereits freigeschaltet ist.
+
+/**
+ * Übernimmt vorhandene URL-Parameter in einen internen Navigationslink.
+ *
+ * Ablauf:
+ * - Übernimmt alle Parameter der aktuellen URL, sofern das Ziel sie nicht selbst setzt.
+ * - Bewahrt einen eventuell vorhandenen Hash-Anker.
+ * - Ergänzt access=torresbig nur bei bereits vorhandenem Finanzzugriff.
+ *
+ * @param {string} url Relativer oder absoluter Ziel-Link.
+ * @returns {string} Ziel-Link mit erhaltenen URL-Parametern; bei leerer Eingabe unverändert.
+ */
 function appendAccessParam(url) {
   if (!url) return url;
-  if (!window.hasFinanceAccess()) return url;
 
-  const key = window.ACCESS_KEY || 'torresbig';
   const hashIndex = url.indexOf('#');
   const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
   const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
   const queryIndex = base.indexOf('?');
   const path = queryIndex === -1 ? base : base.slice(0, queryIndex);
   const params = new URLSearchParams(queryIndex === -1 ? '' : base.slice(queryIndex + 1));
-  params.set('access', key);
-  return path + '?' + params.toString() + hash;
+
+  // Bestehende Parameter vollständig übernehmen, ohne explizite Zielwerte zu überschreiben.
+  const currentParams = new URLSearchParams(window.location.search);
+  currentParams.forEach((value, key) => {
+    if (!params.has(key)) params.set(key, value);
+  });
+
+  // Den Finanzzugriff nur weiterreichen, wenn er auf der aktuellen Seite aktiv ist.
+  if (typeof window.hasFinanceAccess === 'function' && window.hasFinanceAccess()) {
+    params.set('access', window.ACCESS_KEY || 'torresbig');
+  }
+
+  const query = params.toString();
+  return path + (query ? '?' + query : '') + hash;
 }
 /**
  * Sidebar Collapse / Rail Mode
