@@ -11542,7 +11542,12 @@ body[data-theme="light"]:has(#lineupList) .lineup-filter-panel .mobile-disclosur
 }
 
 
-/* Admin Error DB: fachliche Gruppierung */
+/*
+ * Admin Error DB: fachliche Gruppierung
+ * Änderungsvermerk – ChatGPT, 22.12.2026:
+ * Ergänzt Gruppenabstände, Überschriften und Zähler für die in admin.js
+ * eingeführte Gruppierung der Fehler nach fachlichem Bereich.
+ */
 .admin-error-list { gap: 16px; }
 .admin-error-group { min-width: 0; }
 .admin-error-group-head {
