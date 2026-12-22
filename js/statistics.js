@@ -665,7 +665,17 @@
           datasets: [{
             label: 'Liegen gelassene Punkte',
             data: days.map(day => safeByDay.get(day).reduce((sum,entry) => sum + entry.points, 0)),
-            backgroundColor: 'rgba(38, 153, 214, 0.72)',
+            // Vertikaler Verlauf wie bei den übrigen Statistik- und Trendbalken.
+            backgroundColor: context => {
+              const chart = context.chart;
+              const area = chart.chartArea;
+              if (!area) return 'rgba(38, 153, 214, 0.72)';
+              const gradient = chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+              const styles = getComputedStyle(document.documentElement);
+              gradient.addColorStop(0, styles.getPropertyValue('--chart-bar-start').trim() || '#258ed0');
+              gradient.addColorStop(1, styles.getPropertyValue('--chart-bar-end').trim() || '#39c3c0');
+              return gradient;
+            },
             borderColor: '#2699d6',
             borderWidth: 1,
             borderRadius: 5,
@@ -675,6 +685,8 @@
         options: {
           responsive: true, maintainAspectRatio: false, locale: 'de-DE',
           animation: { duration: 950, easing: 'easeOutQuart' },
+          // Säulen starten auf der Nulllinie und wachsen nach oben.
+          animations: { y: { from: context => context.chart.scales.y.getPixelForValue(0) } },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => fmt(context.parsed.y) + ' Punkte' } } },
           scales: {
             x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() } },

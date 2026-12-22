@@ -281,7 +281,15 @@ function renderTable(data) {
 }
 
 /**
- * Rendert die Sparklines für die Punkte der letzten 5 Spiele.
+ * Rendert die Sparklines für die Punkte der letzten zehn Spieltage.
+ *
+ * Die Darstellung entspricht bewusst der zentralen Spielerdatenbank:
+ * gleiche Anzahl an Spieltagen, Balkenabstände, Höhen-Skalierung und
+ * blau-türkiser SVG-Verlauf. Die bestehende Motion-Initialisierung bleibt
+ * für dynamisch nachgeladene Tabellenzeilen erhalten.
+ *
+ * @param {Array<Object>} players Transfermarkt-Spieler der aktuell gerenderten Tabelle
+ * @returns {Promise<void>} Wird abgeschlossen, sobald die Sparklines gerendert sind
  */
 async function renderTableSparklines(players) {
     try {
@@ -292,36 +300,47 @@ async function renderTableSparklines(players) {
             const cell = document.querySelector(`.sparkline-cell[data-player-id="${playerId}"]`);
             if (!cell) return;
             const found = pointsMap[String(playerId)] ?? pointsMap[playerId] ?? pointsMap[Number(playerId)];
-            const entries = Array.isArray(found) ? found : (found ? Object.entries(found).map(([key, v]) => ({ ...v, key })) : []);
+            const entries = Array.isArray(found)
+                ? found
+                : (found ? Object.entries(found).map(([key, value]) => ({ ...value, key })) : []);
             if (entries.length === 0) {
                 cell.innerHTML = '<span class="muted" style="font-size: var(--fs-2xs);">—</span>';
                 return;
             }
+
+            // Nur die zehn aktuellsten Spieltage berücksichtigen – passend zum Tabellenkopf.
             entries.sort((a, b) => Number(a.key) - Number(b.key));
-            const last5 = entries.slice(-5);
-            const values = last5.map(e => Number(e.points) || 0);
+            const last10 = entries.slice(-10);
+            const values = last10.map(entry => Number(entry.points) || 0);
             const maxV = Math.max(...values, 1);
             const minV = Math.min(...values, 0);
             const range = Math.max(maxV - minV, 1);
-            const barCount = last5.length;
-            const barGap = 4;
-            const availableWidth = 140;
-            const barWidth = Math.max(8, Math.floor((availableWidth - (barCount - 1) * barGap) / barCount));
+            const barCount = last10.length;
+            const barGap = 6;
+            const availableWidth = 176;
+            const barWidth = Math.max(6, Math.floor((availableWidth - (barCount - 1) * barGap) / barCount));
             const totalWidth = barCount * barWidth + (barCount - 1) * barGap;
-            const barsHtml = values.map((v, i) => {
-                const h = Math.max(4, (v - minV) / range * 24);
-                const x = i * (barWidth + barGap);
-                const tip = `${last5[i].key}. Spieltag - ${v} Punkte`;
-                return `<rect x="${x}" y="${30 - h}" width="${barWidth}" height="${h}" fill="var(--accent)" rx="2"><title>${tip}</title></rect>`;
+            const gradientId = 'tableTrendGradient-' + String(playerId).replace(/[^a-zA-Z0-9_-]/g, '');
+
+            const barsHtml = values.map((value, index) => {
+                const height = Math.max(4, (value - minV) / range * 34);
+                const x = index * (barWidth + barGap);
+                const tip = `${last10[index].key}. Spieltag - ${value} Punkte`;
+                return `<rect class="table-trend-bar" x="${x}" y="${40 - height}" width="${barWidth}" height="${height}" fill="url(#${gradientId})" rx="2"><title>${tip}</title></rect>`;
             }).join('');
-            const labelsHtml = last5.map((e, i) => {
-                const x = i * (barWidth + barGap) + barWidth / 2;
-                return `<text x="${x}" y="40" text-anchor="middle" font-size="8px" fill="var(--muted)" font-family="Urbanist, sans-serif">${Number(e.points) || 0}</text>`;
+
+            const labelsHtml = last10.map((entry, index) => {
+                const x = index * (barWidth + barGap) + barWidth / 2;
+                return `<text x="${x}" y="50" text-anchor="middle" font-size="8px" fill="var(--muted)" font-family="Urbanist, sans-serif">${Number(entry.points) || 0}</text>`;
             }).join('');
-            cell.innerHTML = `<svg width="${totalWidth}" height="42" viewBox="0 0 ${totalWidth} 42" xmlns="http://www.w3.org/2000/svg">${barsHtml}${labelsHtml}</svg>`;
+
+            cell.innerHTML = `<svg class="table-trend-chart" width="${totalWidth}" height="48" viewBox="0 0 ${totalWidth} 48" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${gradientId}" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="var(--chart-bar-start)"/><stop offset="100%" stop-color="var(--chart-bar-end)"/></linearGradient></defs>${barsHtml}${labelsHtml}</svg>`;
+
+            // Die zentrale Motion-Engine initialisiert die vertikale Animation auch nach Filter-/Sortieraktionen.
+            window.CirrelMotion?.refresh(cell);
         });
-    } catch (e) {
-        addDebug('Sparkline-Fehler: ' + e.message);
+    } catch (error) {
+        addDebug('Sparkline-Fehler: ' + error.message);
     }
 }
 
