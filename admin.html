@@ -112,6 +112,18 @@
           <div class="admin-list-footer"><span class="muted" id="adminListSummary"></span><button type="button" class="btn btn--ghost btn--sm" id="adminLoadMore" hidden>Weitere Einträge laden</button></div>
         </section>
 
+        <section class="card admin-section admin-runs-section">
+          <div class="admin-section-head">
+            <div><h3>NAS-Läufe</h3><p class="muted">Tatsächliche Programmstarts, Laufzeiten und Verarbeitungsschritte</p></div>
+            <span class="admin-section-meta" id="adminRunCount">—</span>
+          </div>
+          <div class="admin-run-summary" id="adminRunSummary">
+            <div class="admin-loading">NAS-Laufhistorie wird geladen …</div>
+          </div>
+          <div class="admin-run-list" id="adminRunList"></div>
+          <p class="admin-run-note">Fehler werden anhand ihrer Zeitstempel den jeweiligen NAS-Läufen zugeordnet. Ein erfolgreicher Lauf kann daher trotzdem protokollierte Einzelprobleme enthalten.</p>
+        </section>
+
         <section class="card admin-section">
           <div class="admin-section-head"><div><h3>Letzte Datenaktualisierungen</h3><p class="muted">Zeitstempel aus LastUpdatesList.json</p></div><span class="admin-section-meta" id="adminUpdateCount">—</span></div>
           <div class="admin-updates-grid" id="adminUpdatesList"><div class="admin-loading">Datenstatus wird geladen …</div></div>
